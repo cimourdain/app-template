@@ -10,13 +10,13 @@
   },
   "ignores": [
     "node_modules/",
-    // The trailing "**" also covers the packages' own, such as template/frontend/node_modules/.
+    // The trailing "**" also covers the packages' own, such as gorfou/frontend/node_modules/.
     "**/node_modules/**",
     "dist/",
     "**/dist/",
     "target/",
     "**/target/",
-    "template/backend/host/gen/",
+    "gorfou/backend/host/gen/",
     "docs/.vitepress/cache/",
     "**/.vitepress/cache/",
     "CHANGELOG.md"

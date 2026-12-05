@@ -1,5 +1,5 @@
 // The build configuration's TypeScript settings: the template's, then the repository's own (see
 // tsconfig.json).
 {
-  "extends": "./template/config/tsconfig.node.json"
+  "extends": "./gorfou/config/tsconfig.node.json"
 }

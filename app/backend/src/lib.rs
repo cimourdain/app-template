@@ -1,7 +1,7 @@
 //! The application's Tauri plugin, named `application`: the backend code specific to this
 //! application.
 //!
-//! The template's Tauri project (`template/backend/host/`) registers it with [`init`], and the
+//! The template's Tauri project (`gorfou/backend/host/`) registers it with [`init`], and the
 //! folder's `backend/capabilities/` grant its commands with the `application:default`
 //! permission in a capability. The frontend calls a command as `plugin:application|<command>`,
 //! which the application's frontend package wraps. A new command is added here only: to

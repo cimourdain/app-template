@@ -6,7 +6,7 @@
 import { existsSync } from 'node:fs'
 import type { DefaultTheme } from 'vitepress'
 import { describe, expect, it } from 'vitest'
-import { templateSiteConfig } from '../../template/vitepress/config'
+import { templateSiteConfig } from '../../gorfou/vitepress/config'
 import siteConfig from './config.mts'
 
 /**

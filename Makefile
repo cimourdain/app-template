@@ -1,4 +1,4 @@
-# The repository's Makefile: the template's targets (template/template.mk, which a template update
+# The repository's Makefile: the template's targets (gorfou/template.mk, which a template update
 # replaces) and the repository's own. `make` (or `make help`) lists them all.
 #
 # Add the repository's targets below the include, where they can use its variables, such as
@@ -14,4 +14,4 @@
 # the application folder's and any crate of the repository's own, which joins them by being listed
 # in `members` of the root Cargo.toml (or being a path dependency of one of them).
 
-include template/template.mk
+include gorfou/template.mk

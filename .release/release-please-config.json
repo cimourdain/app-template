@@ -65,7 +65,7 @@
       "extra-files": [
         {
           "type": "json",
-          "path": "template/template.json",
+          "path": "gorfou/template.json",
           "jsonpath": "$.version"
         }
       ]

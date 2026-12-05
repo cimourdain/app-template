@@ -199,7 +199,7 @@ importers:
         version: 2.14.1
       '@template/frontend':
         specifier: workspace:*
-        version: link:template/frontend
+        version: link:gorfou/frontend
       vue:
         specifier: ^3.5.13
         version: 3.5.47(typescript@6.0.3)
@@ -266,12 +266,12 @@ importers:
         version: 2.13.0
       '@template/frontend':
         specifier: workspace:*
-        version: link:../../template/frontend
+        version: link:../../gorfou/frontend
       vue:
         specifier: ^3.5.13
         version: 3.5.47(typescript@6.0.3)
 
-  template/frontend:
+  gorfou/frontend:
     dependencies:
       '@tauri-apps/api':
         specifier: ^2

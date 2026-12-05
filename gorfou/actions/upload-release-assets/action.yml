@@ -1,0 +1,52 @@
+# Composite action: attaches built packages to an existing GitHub release, with the GitHub CLI.
+#
+# Content: every pattern must match at least one file, so that a package that was not built fails
+# the job instead of being silently missing from the release. File names may hold spaces (Tauri
+# names packages after the app's display name; GitHub then shows each space as a period). An asset
+# already on the release is replaced, so that a failed job can be run again.
+#
+# Exports: the action itself, with the inputs below and no output. The job needs
+# "contents: write":
+#   - uses: ./gorfou/actions/upload-release-assets
+#     with:
+#       tag: v1.0.0
+#       files: |
+#         target/release/bundle/deb/*.deb
+name: Upload release assets
+description: Attach files to a GitHub release
+
+inputs:
+  tag:
+    description: Tag of the release
+    required: true
+  files:
+    description: Glob patterns of the files to attach, one per line, relative to the workspace
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Attach the files to the release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        TAG: ${{ inputs.tag }}
+        PATTERNS: ${{ inputs.files }}
+      run: |
+        shopt -s nullglob
+        files=()
+        # An empty IFS: a pattern is expanded as a glob but never split on spaces.
+        IFS=''
+        while read -r pattern; do
+          [ -n "$pattern" ] || continue
+          matches=($pattern)
+          if [ "${#matches[@]}" -eq 0 ]; then
+            echo "::error::No file matches $pattern"
+            exit 1
+          fi
+          files+=("${matches[@]}")
+        done <<< "$PATTERNS"
+        echo "Attaching to the release $TAG:"
+        printf '  %s\n' "${files[@]##*/}"
+        gh release upload "$TAG" "${files[@]}" --clobber

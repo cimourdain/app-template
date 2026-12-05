@@ -13,12 +13,12 @@
 #     release goes on, with a notice.
 #   - build-linux, build-windows, build-macos: only when a release was just created. Each checks
 #     out the release's tag, builds the packages of the release flavor (no flavor overlay, through
-#     template/scripts/tauri.mjs) and
+#     gorfou/scripts/tauri.mjs) and
 #     attaches them to the release:
 #       Linux    AppImage, deb, rpm           x86_64
 #       Windows  NSIS and MSI installers      x86_64
 #       macOS    disk image (dmg), universal  Apple Silicon (aarch64) and Intel (x86_64)
-#     Nothing is code signed. When updates are signed (template/backend/host/tauri.updater.conf.json), each
+#     Nothing is code signed. When updates are signed (gorfou/backend/host/tauri.updater.conf.json), each
 #     also attaches the update bundles' signatures, and macOS the app.tar.gz bundle itself.
 #   - publish-update-manifest: only when updates are signed and the three desktop builds
 #     succeeded. Attaches latest.json, which installed apps read from the latest release.
@@ -123,7 +123,7 @@ jobs:
           set -euo pipefail
           owner="${REPOSITORY%%/*}"
           repo="${REPOSITORY#*/}"
-          # The path template/vitepress/siteBase.ts builds the site for: the <owner>.github.io
+          # The path gorfou/vitepress/siteBase.ts builds the site for: the <owner>.github.io
           # repository is served at the root. GitHub compares these names ignoring case.
           path="$repo/"
           shopt -s nocasematch
@@ -165,7 +165,7 @@ jobs:
         id: signing
         env:
           HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
-        run: node template/scripts/updater-signing.mjs
+        run: node gorfou/scripts/updater-signing.mjs
 
   build-linux:
     needs: [release-please, updater-signing]
@@ -181,7 +181,7 @@ jobs:
           ref: refs/tags/${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
 
-      - uses: ./template/actions/setup-build
+      - uses: ./gorfou/actions/setup-build
         with:
           cache: 'false'
 
@@ -195,10 +195,10 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ needs.updater-signing.outputs.enabled == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         run: |
           args=(--bundles appimage,deb,rpm)
-          if [ "$UPDATER" = true ]; then args+=(--config template/backend/host/tauri.updater.conf.json); fi
-          node template/scripts/tauri.mjs build --flavor release "${args[@]}"
+          if [ "$UPDATER" = true ]; then args+=(--config gorfou/backend/host/tauri.updater.conf.json); fi
+          node gorfou/scripts/tauri.mjs build --flavor release "${args[@]}"
 
-      - uses: ./template/actions/upload-release-assets
+      - uses: ./gorfou/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: |
@@ -208,7 +208,7 @@ jobs:
 
       - name: Attach the update bundles and signatures
         if: needs.updater-signing.outputs.enabled == 'true'
-        uses: ./template/actions/upload-release-assets
+        uses: ./gorfou/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: |
@@ -228,7 +228,7 @@ jobs:
           ref: refs/tags/${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
 
-      - uses: ./template/actions/setup-build
+      - uses: ./gorfou/actions/setup-build
         with:
           cache: 'false'
 
@@ -242,10 +242,10 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ needs.updater-signing.outputs.enabled == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         run: |
           args=(--bundles nsis,msi)
-          if [ "$UPDATER" = true ]; then args+=(--config template/backend/host/tauri.updater.conf.json); fi
-          node template/scripts/tauri.mjs build --flavor release "${args[@]}"
+          if [ "$UPDATER" = true ]; then args+=(--config gorfou/backend/host/tauri.updater.conf.json); fi
+          node gorfou/scripts/tauri.mjs build --flavor release "${args[@]}"
 
-      - uses: ./template/actions/upload-release-assets
+      - uses: ./gorfou/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: |
@@ -254,7 +254,7 @@ jobs:
 
       - name: Attach the update bundles and signatures
         if: needs.updater-signing.outputs.enabled == 'true'
-        uses: ./template/actions/upload-release-assets
+        uses: ./gorfou/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: |
@@ -273,7 +273,7 @@ jobs:
           ref: refs/tags/${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
 
-      - uses: ./template/actions/setup-build
+      - uses: ./gorfou/actions/setup-build
         with:
           cache: 'false'
 
@@ -292,10 +292,10 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ needs.updater-signing.outputs.enabled == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         run: |
           args=(--target universal-apple-darwin --bundles app,dmg)
-          if [ "$UPDATER" = true ]; then args+=(--config template/backend/host/tauri.updater.conf.json); fi
-          node template/scripts/tauri.mjs build --flavor release "${args[@]}"
+          if [ "$UPDATER" = true ]; then args+=(--config gorfou/backend/host/tauri.updater.conf.json); fi
+          node gorfou/scripts/tauri.mjs build --flavor release "${args[@]}"
 
-      - uses: ./template/actions/upload-release-assets
+      - uses: ./gorfou/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: |
@@ -303,7 +303,7 @@ jobs:
 
       - name: Attach the update bundles and signatures
         if: needs.updater-signing.outputs.enabled == 'true'
-        uses: ./template/actions/upload-release-assets
+        uses: ./gorfou/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: |
@@ -332,10 +332,10 @@ jobs:
         run: |
           gh release view "$TAG" --json assets,body,publishedAt > "$RUNNER_TEMP/release.json"
           gh release download "$TAG" --pattern '*.sig' --dir "$RUNNER_TEMP/signatures"
-          node template/scripts/updater-manifest.mjs --release "$RUNNER_TEMP/release.json" \
+          node gorfou/scripts/updater-manifest.mjs --release "$RUNNER_TEMP/release.json" \
             --signatures "$RUNNER_TEMP/signatures" --output latest.json
 
-      - uses: ./template/actions/upload-release-assets
+      - uses: ./gorfou/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: latest.json
