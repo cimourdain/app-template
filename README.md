@@ -23,10 +23,12 @@ one file, `app.identity.json`. The other files that repeat them are generated fr
    It writes the values into `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
    To check without writing anything, run `node scripts/sync-identity.mjs --check`. It exits with an
    error if any generated field is out of sync.
-3. **Replace the icons.** The icon sources are not in the repository yet: the backlog item
-   "Multi-Environment Identification" in [TODO.md](./TODO.md) will add them, planned as
-   `resources/app-icon.svg`, `resources/app-icon-local.svg` and `resources/app-icon-dev.svg`.
-   Once they exist, replace them with your own artwork.
+3. **Replace the icons.** The icon sources are in `resources/`: `app-icon.svg` (release),
+   `app-icon-local.svg` (local) and `app-icon-dev.svg` (dev). Render each one into its flavor's
+   icon folder with `pnpm tauri icon <svg> -o src-tauri/icons-<flavor>`, for example
+   `pnpm tauri icon resources/app-icon.svg -o src-tauri/icons-release`. The command writes more
+   files than the five the configs use (`32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.icns`
+   and `icon.ico`), so keep only those five.
 4. **Update the Rust lock file:** run `cargo check` in `src-tauri/`, so `Cargo.lock` takes the new
    package name.
 5. **Commit** your changes.

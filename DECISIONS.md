@@ -61,6 +61,10 @@ user request, it is added to the section of its topic (and removed from the ques
   all three. The documentation site mirrors it: its own title and favicon depend on how it was
   built (`docs:dev`, local `docs:build`, CI `docs:build`).
 
+- **Flavor mechanics** (2026-12-05): `pnpm tauri:dev` and `pnpm tauri:build:local` add a config
+  overlay; `pnpm tauri:build` and a bare `pnpm tauri dev` use the release identity, so developers use
+  `make run-dev`. The binary name is the same in every flavor. The documentation site takes the local
+  flavor from `APP_BUILD=local`.
 - **Log levels** (2026-12-05): the default level is `verbose` in dev, `debug` in a local build and
   `info` in a release. The `LOG_LEVEL` environment variable overrides it at startup (Story LLM).
 - **Code documentation and logging** (2026-12-05): every code file and function has a docstring, and

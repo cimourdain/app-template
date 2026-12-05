@@ -38,6 +38,22 @@ const TAURI_CONF = `{
 }
 `
 
+const overlay = (flavor) => `{
+  "productName": "Old",
+  "bundle": { "icon": ["icons-${flavor}/32x32.png"] }
+}
+`
+const DEV_CONF = overlay('dev')
+const LOCAL_CONF = overlay('local')
+
+const FILES = [
+  'package.json',
+  'src-tauri/tauri.conf.json',
+  'src-tauri/Cargo.toml',
+  'src-tauri/tauri.dev.conf.json',
+  'src-tauri/tauri.local.conf.json'
+]
+
 const CARGO_TOML = `# name = "comment"
 [lib]
 name = "app_lib"
@@ -69,7 +85,14 @@ afterEach(() => {
 })
 
 function project(files = {}) {
-  const { identity = IDENTITY, pkg = PACKAGE_JSON, tauri = TAURI_CONF, cargo = CARGO_TOML } = files
+  const {
+    identity = IDENTITY,
+    pkg = PACKAGE_JSON,
+    tauri = TAURI_CONF,
+    cargo = CARGO_TOML,
+    dev = DEV_CONF,
+    local = LOCAL_CONF
+  } = files
   const root = mkdtempSync(join(tmpdir(), 'sync-identity-'))
   directories.push(root)
   mkdirSync(join(root, 'src-tauri'))
@@ -78,14 +101,15 @@ function project(files = {}) {
   write('package.json', pkg)
   write('src-tauri/tauri.conf.json', tauri)
   write('src-tauri/Cargo.toml', cargo)
+  write('src-tauri/tauri.dev.conf.json', dev)
+  write('src-tauri/tauri.local.conf.json', local)
   const read = (file) => readFileSync(join(root, file), 'utf8')
   return {
     read,
     write,
     run: (...args) =>
       spawnSync(process.execPath, [SCRIPT, '--root', root, ...args], { encoding: 'utf8' }),
-    snapshot: () =>
-      ['package.json', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml'].map(read)
+    snapshot: () => FILES.map(read)
   }
 }
 
@@ -116,6 +140,14 @@ test('writes the managed fields and preserves everything else', () => {
       .replace(/authors = \[[\s\S]*?\n\]/, 'authors = ["Ada Example"]')
       .replace('license = "MIT"', 'license = "Apache-2.0"')
   )
+  assert.equal(
+    p.read('src-tauri/tauri.dev.conf.json'),
+    DEV_CONF.replace('"Old"', '"New Name - DEV"')
+  )
+  assert.equal(
+    p.read('src-tauri/tauri.local.conf.json'),
+    LOCAL_CONF.replace('"Old"', '"New Name - Local Build"')
+  )
 })
 
 test('is idempotent and passes --check once synced', () => {
@@ -143,7 +175,9 @@ test('--check lists every out-of-sync field and writes nothing', () => {
     'src-tauri/Cargo.toml: name',
     'src-tauri/Cargo.toml: description',
     'src-tauri/Cargo.toml: authors',
-    'src-tauri/Cargo.toml: license'
+    'src-tauri/Cargo.toml: license',
+    'src-tauri/tauri.dev.conf.json: productName',
+    'src-tauri/tauri.local.conf.json: productName'
   ]) {
     assert.ok(result.stderr.includes(field), `${field} not listed`)
   }
@@ -186,7 +220,13 @@ test('appends a missing field after a last member that is itself replaced', () =
 
 test('keeps CRLF line endings', () => {
   const crlf = (text) => text.replaceAll('\n', '\r\n')
-  const p = project({ pkg: crlf(PACKAGE_JSON), tauri: crlf(TAURI_CONF), cargo: crlf(CARGO_TOML) })
+  const p = project({
+    pkg: crlf(PACKAGE_JSON),
+    tauri: crlf(TAURI_CONF),
+    cargo: crlf(CARGO_TOML),
+    dev: crlf(DEV_CONF),
+    local: crlf(LOCAL_CONF)
+  })
   assertOk(p.run())
   for (const text of p.snapshot()) assert.doesNotMatch(text, /(?<!\r)\n/)
   assertOk(p.run('--check'))
@@ -240,7 +280,8 @@ for (const [label, files, message] of [
   ['a duplicate TOML key', { cargo: '[package]\nname = "a"\nname = "b"\n' }, /twice/],
   ['an unterminated string', { cargo: '[package]\nname = "a\n' }, /unterminated string/],
   ['a duplicate JSON key', { tauri: '{ "identifier": "a", "identifier": "b" }' }, /twice/],
-  ['invalid JSON', { tauri: '{' }, /tauri\.conf\.json is not valid JSON/]
+  ['invalid JSON', { tauri: '{' }, /tauri\.conf\.json is not valid JSON/],
+  ['an invalid overlay', { local: '{' }, /tauri\.local\.conf\.json is not valid JSON/]
 ]) {
   test(`fails and writes nothing on ${label}`, () => {
     const p = project(files)
@@ -251,6 +292,13 @@ for (const [label, files, message] of [
     assert.deepEqual(p.snapshot(), before)
   })
 }
+
+// With the Vitest test comparing these overlays to src/shared/appFlavor.ts, this fails when the
+// suffixes of the script and of that module diverge.
+test('the repository is in sync, flavor overlays included', () => {
+  const result = spawnSync(process.execPath, [SCRIPT, '--check'], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+})
 
 test('rejects an unknown argument instead of writing', () => {
   const p = project()

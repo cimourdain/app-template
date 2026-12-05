@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Local build icon: a list on a tile of the flavor's accent color (Catppuccin Frappé green). -->
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="#a6d189"/>
+  <rect x="160" y="160" width="704" height="704" rx="112" fill="#303446"/>
+  <g fill="#a6d189">
+    <rect x="256" y="272" width="112" height="112" rx="32"/>
+    <rect x="432" y="272" width="336" height="112" rx="32"/>
+    <rect x="256" y="456" width="112" height="112" rx="32"/>
+    <rect x="432" y="456" width="336" height="112" rx="32"/>
+    <rect x="256" y="640" width="112" height="112" rx="32"/>
+    <rect x="432" y="640" width="336" height="112" rx="32"/>
+  </g>
+</svg>

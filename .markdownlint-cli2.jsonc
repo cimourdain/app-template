@@ -1,0 +1,23 @@
+{
+  // Long lines and wide tables are intentional in prose (TODO.md, guide pages).
+  "config": {
+    "default": true,
+    // LICENSE.md is verbatim license text with no top-level heading by design.
+    "MD041": false,
+    "MD013": false,
+    "MD055": false,
+    "MD056": false
+  },
+  "ignores": [
+    "node_modules/",
+    "**/node_modules/",
+    "dist/",
+    "**/dist/",
+    "target/",
+    "**/target/",
+    "src-tauri/gen/",
+    "docs/.vitepress/cache/",
+    "**/.vitepress/cache/",
+    "CHANGELOG.md"
+  ]
+}

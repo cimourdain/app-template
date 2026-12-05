@@ -1,0 +1,131 @@
+# Every local development, test, lint, build and docs command, run with the project's pinned
+# toolchains. `make` (or `make help`) lists the targets.
+#
+# Node: the major version is read from package.json's "engines.node". When nvm has it installed
+# (`nvm install <major>`) it is selected for the command, no `nvm use` needed first; otherwise the
+# `node` of $PATH is used if it is recent enough. pnpm must be on $PATH.
+#
+# Rust: the version is read from rust-toolchain.toml. rustup applies that pin by itself; a Rust
+# installed without rustup ignores it, so a different version only prints a warning.
+
+SHELL := /bin/bash
+
+NODE_MAJOR := $(shell sed -nE 's/.*"node":[[:space:]]*"[^0-9"]*([0-9]+).*/\1/p' package.json)
+RUST_VERSION := $(shell sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' rust-toolchain.toml)
+ifeq ($(NODE_MAJOR),)
+$(error Cannot read the Node version from package.json's "engines.node")
+endif
+ifeq ($(RUST_VERSION),)
+$(error Cannot read the Rust version from rust-toolchain.toml's "channel")
+endif
+
+# What the local build is called: its binary (Windows) and its app bundle (macOS, with spaces).
+BINARY_NAME := $(shell sed -nE 's/.*"packageName":[[:space:]]*"([^"]+)".*/\1/p' app.identity.json)
+LOCAL_PRODUCT_NAME := $(shell sed -nE 's/.*"productName":[[:space:]]*"([^"]+)".*/\1/p' src-tauri/tauri.local.conf.json)
+TARGET_DIR := $(or $(CARGO_TARGET_DIR),src-tauri/target)
+WINDOWS_EXE := $(TARGET_DIR)/release/$(BINARY_NAME).exe
+MAC_APP := $(TARGET_DIR)/release/bundle/macos/$(LOCAL_PRODUCT_NAME).app
+
+# Where nvm is installed; an already-exported $NVM_DIR wins.
+NVM_DIR ?= $(HOME)/.nvm
+
+# Put before every Node command of a recipe. The nvm bin directory goes first in $PATH, so that
+# another version manager's shims can't win over it.
+WITH_NODE = if [ -s "$(NVM_DIR)/nvm.sh" ]; then \
+		. "$(NVM_DIR)/nvm.sh" --no-use; \
+		if node_bin="$$(nvm which $(NODE_MAJOR) 2>/dev/null)"; then PATH="$$(dirname "$$node_bin"):$$PATH"; fi; \
+	fi; \
+	node_major="$$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null)"; \
+	if [ "$${node_major:-0}" -lt $(NODE_MAJOR) ]; then \
+		echo "Node $(NODE_MAJOR) or later is required (package.json engines.node), found: $$(node -v 2>/dev/null || echo none). Install it with: nvm install $(NODE_MAJOR)" >&2; \
+		exit 1; \
+	fi; \
+	if ! command -v pnpm >/dev/null; then echo "pnpm is required and was not found in PATH." >&2; exit 1; fi
+
+CARGO_MANIFEST := --manifest-path src-tauri/Cargo.toml
+
+# The OS checks, run before anything is built.
+REQUIRE_LINUX = if [ "$$(uname -s)" != "Linux" ]; then echo "$@ only works on Linux." >&2; exit 1; fi
+REQUIRE_WINDOWS = if [ "$$OS" != "Windows_NT" ]; then echo "$@ only works on Windows." >&2; exit 1; fi
+REQUIRE_MAC = if [ "$$(uname -s)" != "Darwin" ]; then echo "$@ only works on macOS." >&2; exit 1; fi
+
+.DEFAULT_GOAL := help
+
+.PHONY: help check-rust install tests lint typecheck run-dev docs-dev build-system-unpacked \
+	build-linux build-win run-build-win build-mac run-build-mac build-android build-docs \
+	run-build-docs
+
+help: ## List the targets
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-23s %s\n", $$1, $$2 }' $(firstword $(MAKEFILE_LIST))
+
+check-rust:
+	@if ! command -v cargo >/dev/null || ! rust_found="$$(rustc --version)"; then \
+		echo "Rust $(RUST_VERSION) is required (rust-toolchain.toml): cargo and rustc must be in PATH." >&2; \
+		exit 1; \
+	fi; \
+	case "$(RUST_VERSION)" in [0-9]*) \
+		case "$$rust_found" in "rustc $(RUST_VERSION)"|"rustc $(RUST_VERSION)"[.\ -]*) ;; \
+			*) echo "Warning: rust-toolchain.toml pins Rust $(RUST_VERSION), found: $$rust_found." >&2 ;; \
+		esac ;; \
+	esac
+
+install: check-rust ## Install the dependencies
+	@$(WITH_NODE); pnpm install
+
+tests: check-rust ## Run the frontend, identity script and Rust tests
+	@$(WITH_NODE); pnpm test && pnpm test:identity && cargo test $(CARGO_MANIFEST)
+
+lint: check-rust ## ESLint (fixes files), rustfmt, clippy, identity sync and Markdown checks
+	@$(WITH_NODE); pnpm lint && pnpm lint:identity && pnpm lint:md \
+		&& cargo fmt $(CARGO_MANIFEST) --check \
+		&& cargo clippy $(CARGO_MANIFEST) --all-targets -- -D warnings
+
+typecheck: check-rust ## Type check the frontend (vue-tsc) and the backend (cargo check)
+	@$(WITH_NODE); pnpm typecheck && cargo check $(CARGO_MANIFEST) --all-targets
+
+run-dev: check-rust ## Run the app in development (dev flavor)
+	@$(WITH_NODE); pnpm tauri:dev
+
+docs-dev: ## Serve the documentation with live reload
+	@$(WITH_NODE); pnpm docs:dev
+
+build-system-unpacked: check-rust ## Build the app for this system, without packages (local flavor)
+	@$(WITH_NODE); pnpm tauri:build:local --no-bundle
+
+build-linux: ## Build the Linux packages (local flavor, on Linux only)
+	@$(REQUIRE_LINUX)
+	@$(MAKE) --no-print-directory check-rust
+	@$(WITH_NODE); pnpm tauri:build:local
+
+build-win: ## Build the Windows installers (local flavor, on Windows only)
+	@$(REQUIRE_WINDOWS)
+	@$(MAKE) --no-print-directory check-rust
+	@$(WITH_NODE); pnpm tauri:build:local
+
+# From a shell such as Git Bash: `start` opens the app detached from the terminal.
+run-build-win: ## Build the Windows installers, then run the app (on Windows only)
+	@$(REQUIRE_WINDOWS)
+	@$(MAKE) --no-print-directory build-win
+	@cmd.exe //c start "" "$(subst /,\,$(WINDOWS_EXE))"
+
+build-mac: ## Build the macOS app and disk image (local flavor, on macOS only)
+	@$(REQUIRE_MAC)
+	@$(MAKE) --no-print-directory check-rust
+	@$(WITH_NODE); pnpm tauri:build:local
+
+run-build-mac: ## Build the macOS app, then run it (on macOS only)
+	@$(REQUIRE_MAC)
+	@$(MAKE) --no-print-directory build-mac
+	@open "$(MAC_APP)"
+
+build-android: ## Not available yet: Android is not initialized
+	@echo "build-android is not available yet: the Android project is not initialized (Story AND in TODO.md)." >&2
+	@exit 1
+
+build-docs run-build-docs: export APP_BUILD := local
+
+build-docs: ## Build the documentation site (local flavor)
+	@$(WITH_NODE); pnpm docs:build
+
+run-build-docs: build-docs ## Build the documentation site, then serve it
+	@$(WITH_NODE); pnpm docs:preview

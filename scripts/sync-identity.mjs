@@ -14,6 +14,17 @@ import { fileURLToPath } from 'node:url'
 
 const IDENTITY_FILE = 'app.identity.json'
 
+// Same suffixes as src/shared/appFlavor.ts, repeated here because this script cannot import
+// TypeScript. The tests compare the overlays with that module.
+const FLAVOR_SUFFIXES = { dev: ' - DEV', local: ' - Local Build' }
+
+// The `--config` overlays of tauri.conf.json; the release flavor has none.
+const OVERLAY_TARGETS = Object.entries(FLAVOR_SUFFIXES).map(([flavor, suffix]) => ({
+  file: `src-tauri/tauri.${flavor}.conf.json`,
+  patch: patchJson,
+  fields: (id) => ({ productName: `${id.name}${suffix}` })
+}))
+
 const TARGETS = [
   {
     file: 'package.json',
@@ -43,7 +54,8 @@ const TARGETS = [
       authors: [id.author],
       license: id.license
     })
-  }
+  },
+  ...OVERLAY_TARGETS
 ]
 
 // --- Identity -------------------------------------------------------------

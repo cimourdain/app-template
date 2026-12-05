@@ -39,24 +39,6 @@ file you write or change, tests and scripts included:
   steps), through the application's logger once Story LLM of [TODO.md](./TODO.md) provides it.
   Never log a password, a secret or the content of the user's data.
 
-## Code Best Practices
-
-Follow the established best practices of Rust (the API guidelines, idiomatic error handling with
-`Result`, no `unwrap`/`expect` on failures that can happen at runtime, `clippy` clean) and of
-TypeScript (strict typing, no `any`, errors handled, ESLint clean). In addition, for every code
-file you write or change, tests and scripts included:
-
-- **File docstring:** the file starts with a docstring explaining its purpose, its content and what
-  it exports (`//!` in Rust; a `/** ... */` block in TypeScript and JavaScript; the same block at
-  the top of `<script>` in a Vue component).
-- **Function docstrings:** every function has a docstring explaining its purpose, its arguments,
-  what it returns (and the errors it can raise) and at least one example (`///` in Rust, TSDoc with
-  `@param`, `@returns` and `@example` in TypeScript).
-- **Logs:** every step the code performs is logged, with the level that fits it (`error`, `warn`,
-  `info` for what the user did or the app achieved, `debug` and `verbose` for the detail of the
-  steps), through the application's logger once Story LLM of [TODO.md](./TODO.md) provides it.
-  Never log a password, a secret or the content of the user's data.
-
 ## Build and Test
 
 Read [docs/en/contributing/local-usage.md](./docs/en/contributing/local-usage.md) before building

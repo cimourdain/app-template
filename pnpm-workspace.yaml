@@ -1,0 +1,4 @@
+# Dependency build scripts pnpm must not run. esbuild (pulled in by VitePress) ships its binary as
+# an optional dependency, so its install script isn't needed.
+allowBuilds:
+  esbuild: false

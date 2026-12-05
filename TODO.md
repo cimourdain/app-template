@@ -79,15 +79,17 @@ minimal; a `Refinement` task sets it on each `Action` task it builds. The tiers 
 tiers, not a specific vendor's model name, so the convention stays usable whichever coding agent a
 project ends up using. Rule of thumb:
 
-    | Task                                                                                                      | Agent                           |
-    | --------------------------------------------------------------------------------------------------------- | -------------------------------- |
-    | Mechanical change: rename, wording, one-file fix, doc update following a known change                     | `small/fast model, low effort`   |
-    | Usual feature or bug fix on a few files, with its tests and docs                                          | `capable model, medium effort`   |
-    | Large but well-specified work: many files, long docs rewritten to match the code                          | `capable model, high effort`     |
-    | Analysis and task writing (`Refinement`), cross-cutting refactor, a subtle UI/UX rule                      | `most-capable model, medium effort` |
-    | Only when a cheaper level failed or the design is open: deep investigation, hard debugging                | `most-capable model, high effort` |
+```text
+| Task                                                                                                      | Agent                           |
+| --------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Mechanical change: rename, wording, one-file fix, doc update following a known change                     | `small/fast model, low effort`   |
+| Usual feature or bug fix on a few files, with its tests and docs                                          | `capable model, medium effort`   |
+| Large but well-specified work: many files, long docs rewritten to match the code                          | `capable model, high effort`     |
+| Analysis and task writing (`Refinement`), cross-cutting refactor, a subtle UI/UX rule                      | `most-capable model, medium effort` |
+| Only when a cheaper level failed or the design is open: deep investigation, hard debugging                | `most-capable model, high effort` |
 
-    A higher effort/tier than these is never set by default.
+A higher effort/tier than these is never set by default.
+```
 
 **Persisted data impact:** a task whose change touches what the app persists (a new settings file,
 a new field of a JSON file already written, the exported/imported format) states it in a
@@ -216,169 +218,18 @@ presets) is in place.
 
 ### 2.1 - Priority 1 — Identity, scaffolding, tooling and pipeline
 
-#### Story MEI - Multi-Environment Identification
-
-Tells apart a development run (`make run-dev`), a local build (`make build-*`) and a release (what
-CI publishes), by the window title and the app icon — the same idea as the inspiration projects,
-adapted to Tauri's own mechanism: `tauri dev`/`tauri build` accept a `-c/--config` flag merging an
-extra JSON file onto `tauri.conf.json`, explicitly documented by Tauri as fit for "different build
-flavors", so no runtime icon-swapping hack is needed. See
-[DECISIONS.md](./DECISIONS.md) section 2.
-
-##### MEI-01 - Action - Define the flavor type and the three icon sets
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — icon generation plus a small shared module.
-- **Pre-requisites:** none.
-- **Context:** the project has only one (release) icon so far.
-- **Functional description:** three visually distinct icon sets exist (release: the app's own
-  icon; local: a visibly different accent color; dev: another one again), and a typed `AppFlavor`
-  (`'release' | 'local' | 'dev'`) with its display-name-suffix and icon-folder-name helpers exists
-  for the frontend and the build configs to share.
-- **Functional requirements:**
-  - `resources/app-icon.svg` (release), `app-icon-local.svg` and `app-icon-dev.svg` exist, each
-    rendered through `tauri icon` into its own `src-tauri/icons-<flavor>/` set.
-  - A small TypeScript module exposes `appDisplayName(flavor)` (`"App Template"`, `"App Template -
-    Local Build"`, `"App Template - DEV"`) and `appIconFolder(flavor)`, reading the base name from
-    `app.identity.json` rather than repeating it.
-- **Technical details:** release's suffix is empty, mirroring the inspiration projects'
-  `AppFlavor`/`SUFFIXES` pattern.
-
-##### MEI-02 - Action - Add the per-flavor Tauri config overlays
-
-The window title is set from `productName` in `src-tauri/src/lib.rs`, which overrides any
-window `title` of the configuration.
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — `tauri.conf.json` overlay files and script wiring.
-- **Pre-requisites:** MEI-01.
-- **Context:** `tauri dev`/`tauri build` currently always use the plain, release identity.
-- **Functional description:** running the app in dev or as a local build shows the suffixed title
-  and the matching icon; a release build shows neither.
-- **Functional requirements:**
-  - `src-tauri/tauri.dev.conf.json` and `src-tauri/tauri.local.conf.json` each override
-    `productName` (with the flavor's suffix) and the bundle/window icon path to the flavor's icon
-    set.
-  - The `dev`/`run-dev` and local-build `package.json` scripts pass `--config
-    src-tauri/tauri.<flavor>.conf.json` to the Tauri CLI; the release build scripts (what CI uses)
-    pass neither, so they get the plain config.
-- **Acceptance criteria:** `pnpm tauri dev` shows the DEV-suffixed title/icon; a plain `pnpm tauri
-  build` (no flavor) shows the release ones.
-
-##### MEI-03 - Action - Carry the same flavor distinction to the documentation site
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — mirrors MEI-01/02's module for VitePress.
-- **Pre-requisites:** MEI-01, DCS-01.
-- **Context:** the documentation site (Story DCS) has one favicon/title once it exists; it should
-  be told apart the same way the app is.
-- **Functional description:** `docs:dev` shows the dev icon/title, a local `docs:build` the local
-  one (set by an env var the Makefile exports, mirroring the inspiration projects' `GREPO_BUILD`),
-  and the CI's `docs:build` (no env var) the release one.
-- **Functional requirements:**
-  - `docs/.vitepress/config.mts` inlines the right flavor's SVG as the favicon (a data URI, no
-    `base`-relative path needed) and sets the page title from the same `appDisplayName` helper.
-
-##### MEI-04 - Action - Document the three flavors
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — documentation only, following MEI-01..03.
-- **Pre-requisites:** MEI-02, MEI-03, MDW-03.
-- **Context:** a contributor needs to know why their dev window looks different from a packaged
-  build, and that it's expected.
-- **Functional description:** `docs/en/contributing/local-usage.md` explains the three flavors,
-  their icons and titles, and that they share the same data directory.
-
-#### Story MDW - Makefile and Developer Workflow
-
-##### MDW-01 - Action - Write the Makefile
-
-The `package.json` scripts to wrap already exist: `lint`, `typecheck`, `test`, `test:identity`,
-`lint:identity` and `build`.
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — many small targets, each thin, following the
-  inspiration projects' Makefile shape.
-- **Pre-requisites:** none.
-- **Context:** there is no single entry point for local commands yet; a contributor would have to
-  know the exact `pnpm`/`cargo` invocations.
-- **Functional description:** `make <target>` runs every local development, test, lint, build and
-  docs command, using the pinned Node/Rust versions without the contributor having to switch
-  manually first.
-- **Functional requirements:**
-  - Targets: `install`, `tests` (`pnpm test` + `pnpm test:identity` + `cargo test`), `lint` (ESLint, `cargo fmt --check`,
-    `cargo clippy`, the identity sync check (`pnpm lint:identity`), the Markdown lint of Story CIC),
-    `typecheck` (`vue-tsc` + `cargo check`), `run-dev` (`tauri dev`, the `dev` flavor config),
-    `docs-dev`, `build-system-unpacked` (an unpacked local build, the `local` flavor config),
-    `build-linux`, `build-win`, `build-mac`, `build-android` (Story AND), `build-docs`,
-    `run-build-docs`.
-  - Each target reads the Node major version from `package.json`'s `engines.node` and the Rust
-    version from `rust-toolchain.toml`, the same way the inspiration projects read Node's from
-    `package.json` — never a hardcoded version repeated in the Makefile.
-  - `build-win`/`run-build-win` and `build-mac`/`run-build-mac` refuse with a clear message when
-    run on the wrong OS (Windows/macOS builds need their native toolchains), mirroring the
-    inspiration projects.
-
-##### MDW-02 - Action - Pin the Node and Rust versions
-
-Already in place: `engines.node`, `packageManager` and `rust-toolchain.toml`. This task checks
-them against the requirements below. A Rust installed without `rustup` ignores the pin.
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — two small pin files.
-- **Pre-requisites:** none.
-- **Context:** nothing pins a specific toolchain version yet, so a contributor's result could
-  depend on whatever they happen to have installed.
-- **Functional description:** every local command and every CI job use the exact same Node and
-  Rust versions.
-- **Functional requirements:**
-  - `package.json`'s `engines.node` and `packageManager` (pnpm) are set.
-  - `rust-toolchain.toml` pins the Rust channel/version.
-
-##### MDW-03 - Action - Write the local usage documentation
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — a documentation page listing MDW-01's targets.
-- **Pre-requisites:** MDW-01, MDW-02.
-- **Context:** `docs/en/contributing/local-usage.md` doesn't exist yet.
-- **Functional description:** a new contributor installs the prerequisites and runs every
-  command from one page, without guessing a `pnpm`/`cargo` invocation.
-- **Functional requirements:**
-  - Lists the prerequisites (Node + pnpm, Rust + the platform's Tauri system dependencies, per
-    [Tauri's prerequisites guide](https://v2.tauri.app/start/prerequisites/)) and a table of every
-    Make target with the command it runs and what it does, mirroring the inspiration projects'
-    `local-usage.md`.
-
 #### Story DCS - Documentation Site Scaffolding
 
 Builds the VitePress documentation site under `docs/en/`, with the two top-level menus the
 request specifies: **Usage** (Installation, Quickstart, one page per feature) and **Contributing**
 (Local, Workflow, Application architecture, Roadmap).
 
-##### DCS-01 - Action - Initialize the VitePress site
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — VitePress scaffolding plus the nav/sidebar structure.
-- **Pre-requisites:** none.
-- **Context:** `docs/` doesn't exist yet.
-- **Functional description:** `pnpm docs:dev` serves a documentation site locally with the two
-  menus (Usage, Contributing) and a sidebar per menu, even if most pages are still stubs.
-- **Functional requirements:**
-  - `docs:dev`, `docs:build`, `docs:preview` scripts exist, served from/building `docs/en/`.
-  - The nav has **Usage** (`/guide/`) and **Contributing** (`/contributing/`); the Usage sidebar
-    has Installation, Quickstart and a Features group (one entry per feature page, populated as
-    each feature Story closes); the Contributing sidebar has Introduction, Local usage, Workflow,
-    Architecture, Roadmap.
-  - Heading anchors are generated the same way GitHub does (so a page's links to its own headings
-    work on both), as in the inspiration projects.
-  - A dead internal link fails `pnpm docs:build`.
-
 ##### DCS-02 - Action - Write the Installation and Quickstart pages
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — per-OS install scripts, following the inspiration
   projects' pattern.
-- **Pre-requisites:** DCS-01.
+- **Pre-requisites:** none.
 - **Context:** there is nothing built to install yet (no release exists before Story REL), so this
   task writes the page's structure and scripts against the release assets Story REL will produce,
   not against an existing release.
@@ -399,7 +250,7 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — foundational docs several other tasks will extend.
-- **Pre-requisites:** DCS-01.
+- **Pre-requisites:** none.
 - **Context:** the architecture isn't documented anywhere yet, and the public roadmap has no page.
 - **Functional description:** a contributor reads one page to understand the frontend/backend
   split and the code style rules, and the public documentation links out to the project's backlog
@@ -420,9 +271,12 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
 
 ##### DCS-04 - Action - Add the per-feature guide page stubs
 
+The stub files and their sidebar entries already exist under `docs/en/guide/`. This task checks
+them against the requirements below and links `guide/features.md`, which nothing links to yet.
+
 - **Type:** Feature.
 - **Agent:** small/fast model / low effort — mechanical stub creation, one per feature.
-- **Pre-requisites:** DCS-01.
+- **Pre-requisites:** none.
 - **Context:** the Usage → Features group needs one page per feature, most of them empty until
   their Story closes.
 - **Functional description:** the sidebar already lists every planned feature page; each stub
@@ -453,26 +307,12 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
   - `.github/workflows/conventional-commits.yml` runs `commitlint` on every pull request's
     commits, skipping branches named `release-please*`.
 
-##### CIC-02 - Action - Add the Markdown lint
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — configuration only.
-- **Pre-requisites:** none.
-- **Context:** Markdown files (this one included) have no lint yet.
-- **Functional description:** `pnpm lint:md` (part of `make lint`) reports Markdown style issues
-  across the repository.
-- **Functional requirements:**
-  - `markdownlint-cli2` configured to ignore `node_modules/`, build outputs, the VitePress cache
-    and `CHANGELOG.md` (release-please generated, never hand-edited).
-  - Long lines/wide tables are allowed in documentation prose (as in the inspiration projects),
-    since `TODO.md` and the guide pages intentionally keep paragraphs/table rows on one line.
-
 ##### CIC-03 - Action - Add the shared CI setup actions
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — two composite actions, one straightforward, one
   needing the Android SDK/NDK toolchain researched and pinned.
-- **Pre-requisites:** MDW-02.
+- **Pre-requisites:** none.
 - **Context:** every CI job needs the same Node/pnpm/Rust setup; the Android jobs additionally
   need the Android SDK/NDK and a Java runtime.
 - **Functional description:** every workflow's job starts from the same, single source of truth
@@ -490,7 +330,7 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
 - **Type:** Feature.
 - **Agent:** capable model / high effort — several parallel jobs across 4 platforms, each with
   platform-specific quirks to get right.
-- **Pre-requisites:** CIC-03, MDW-01.
+- **Pre-requisites:** CIC-03.
 - **Context:** `.github/workflows/ci.yml` doesn't exist yet; nothing currently blocks a broken
   pull request from merging.
 - **Functional description:** every pull request is checked (lint, type check, tests, and an
@@ -531,7 +371,7 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
 - **Type:** Feature.
 - **Agent:** capable model / high effort — one job per platform, each building and uploading
   release assets, plus the gating logic.
-- **Pre-requisites:** REL-01, CIC-03, MDW-01.
+- **Pre-requisites:** REL-01, CIC-03.
 - **Context:** merging the release pull request only tags and creates the GitHub release so far;
   nothing attaches packages to it.
 - **Functional description:** once the release pull request is merged, the Linux, Windows, macOS
@@ -571,7 +411,7 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
 
 - **Type:** Feature.
 - **Agent:** small/fast model / low effort — one extra step appending a line via `gh release edit`.
-- **Pre-requisites:** REL-02, DCS-01.
+- **Pre-requisites:** REL-02.
 - **Context:** release-please's own release notes have no notion of the documentation site; the
   request explicitly asks for that link to appear in the release message.
 - **Functional description:** opening a GitHub release's page shows, in addition to the usual
@@ -587,7 +427,7 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — ties CIC and REL together into one page.
 - **Pre-requisites:** CIC-01, CIC-04, REL-01, REL-02, REL-03, REL-04.
-- **Context:** `docs/en/contributing/workflow.md` doesn't exist yet.
+- **Context:** `docs/en/contributing/dev-workflow.md` doesn't exist yet.
 - **Functional description:** a contributor reads one page to understand the whole path from
   opening a pull request to a published, documented, auto-updatable release.
 - **Functional requirements:**
@@ -649,7 +489,7 @@ from the application belongs to Story LOG.
 
 - **Type:** Feature.
 - **Agent:** small/fast model / low effort — documentation following LLM-01 and LLM-02.
-- **Pre-requisites:** LLM-02, MDW-03.
+- **Pre-requisites:** LLM-02.
 - **Context:** nobody knows the default levels or how to change them.
 - **Functional description:** contributors and users find the defaults and how to set another
   level.
@@ -682,7 +522,7 @@ from the application belongs to Story LOG.
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — a navigation component read by several later
   Stories (LPR, SPM).
-- **Pre-requisites:** NAV-01, MEI-01.
+- **Pre-requisites:** NAV-01.
 - **Context:** there is no persistent navigation chrome yet.
 - **Functional description:** a sidebar, always visible, lists Home, List, Settings and About; a
   "Presets" group under List is reserved (empty for now; Story LPR/SPM populate it); the window's
@@ -1610,7 +1450,7 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — reads identity via the built-in Tauri `app` API.
-- **Pre-requisites:** NAV-03, DCS-01.
+- **Pre-requisites:** NAV-03.
 - **Context:** `/about` is still an empty placeholder (Story NAV).
 - **Functional description:** the About page shows the current flavor's app name and icon, its
   version, a link to the GitHub repository and a link to the published documentation site.
@@ -1711,9 +1551,11 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 
 ##### AND-01 - Action - Initialize the Android project
 
+`make build-android` exists and always fails with a message naming Story AND: replace it.
+
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — `tauri android init` plus icon generation.
-- **Pre-requisites:** AND-00, MEI-01.
+- **Pre-requisites:** AND-00.
 - **Context:** no Android project exists yet; `tauri android init` generates one from the existing
   `src-tauri/` configuration.
 - **Functional description:** `make run-android`-equivalent (`tauri android dev`) opens the app on
