@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.1.0](https://github.com/cimourdain/app-template/compare/v1.0.0...v1.1.0) (2026-12-05)
+
+
+### :rocket: Features
+
+* **icons:** draw a hammer on the application icons ([dd4ba3e](https://github.com/cimourdain/app-template/commit/dd4ba3ec02a1e0216dee44f8be2fed0611daa0d7))
+* **template:** update repositories from template releases ([e99735f](https://github.com/cimourdain/app-template/commit/e99735fa27de6f299b44de4c2884c1dad53d5cd2))
+
+
+### :recycle: Refactoring
+
+* **template:** move the shared tooling into template/ ([531200f](https://github.com/cimourdain/app-template/commit/531200f18f2b324bf99749ec7c061d683376543b))
+
+
+### :memo: Documentation
+
+* close Priority 1 and move signed updates to Priority 5 ([ccd98fb](https://github.com/cimourdain/app-template/commit/ccd98fb3670c54eff28a49c7c385e42f3b906d88))
+* keep what the template update tasks still have to verify ([c85643d](https://github.com/cimourdain/app-template/commit/c85643de636fc9c6138efd38950b98f66e8f034d))
+* plan the template update process ([c76eac8](https://github.com/cimourdain/app-template/commit/c76eac8b3f60bd505735174059b8bb9b8911b169))
+
+
+### :construction_worker: CI
+
+* publish the documentation from main and recover failed releases ([c8fc677](https://github.com/cimourdain/app-template/commit/c8fc6774cbf41422767b8a3c67e24c70a5290e73))
+
 ## 1.0.0 (2026-12-05)
 
 
