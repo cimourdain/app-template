@@ -1,5 +1,5 @@
 // The documentation site's TypeScript settings: the template's, then the repository's own (see
 // ../tsconfig.json).
 {
-  "extends": "../template/config/tsconfig.docs.json"
+  "extends": "../gorfou/config/tsconfig.docs.json"
 }

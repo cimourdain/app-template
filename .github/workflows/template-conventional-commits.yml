@@ -1,7 +1,7 @@
 # Rejects pull requests containing commits that don't follow
 # https://www.conventionalcommits.org/, as a reusable workflow that the repository's
 # conventional-commits.yml calls. The rules are the repository's commitlint.config.cjs, which
-# extends template/config/commitlint.cjs (`@commitlint/config-conventional`). release-please, run by
+# extends gorfou/config/commitlint.cjs (`@commitlint/config-conventional`). release-please, run by
 # template-release.yml, parses these messages to compute version bumps and changelog entries, so
 # they are checked before merge.
 #

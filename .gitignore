@@ -2,7 +2,7 @@
 node_modules/
 
 # Rust build output: the Cargo workspace's, at the root, and the icon generator's. What the
-# template's tools write inside template/ is ignored by template/.gitignore.
+# template's tools write inside gorfou/ is ignored by gorfou/.gitignore.
 target/
 
 # Documentation site cache (its build output is covered by dist/)

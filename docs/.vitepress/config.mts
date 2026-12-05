@@ -1,6 +1,6 @@
 /**
  * The repository's VitePress configuration of the documentation site, generated from the Markdown
- * files of `docs/en/`: the template's settings (`template/vitepress/config.ts`) and the repository's
+ * files of `docs/en/`: the template's settings (`gorfou/vitepress/config.ts`) and the repository's
  * own, here its two menus (Usage and Contributing) and their sidebars, which name its pages.
  *
  * Add or replace settings in the object passed to `mergeSiteConfig`: a value replaces the
@@ -10,7 +10,7 @@
  * function as the default.
  */
 import { defineConfig } from 'vitepress'
-import { mergeSiteConfig, templateSiteConfig } from '../../template/vitepress/config'
+import { mergeSiteConfig, templateSiteConfig } from '../../gorfou/vitepress/config'
 
 // A function rather than an object, for Vite to pass it the mode.
 export default ({ mode }: { mode: string }) =>

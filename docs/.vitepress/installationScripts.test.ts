@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { describe, expect, it } from 'vitest'
 import identity from '../../app.identity.json' with { type: 'json' }
-import { replaceIdentityPlaceholders } from '../../template/vitepress/identityPlaceholders'
+import { replaceIdentityPlaceholders } from '../../gorfou/vitepress/identityPlaceholders'
 
 const PAGE = readFileSync(new URL('../en/guide/usage/installation.md', import.meta.url), 'utf8')
 

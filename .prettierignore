@@ -1,5 +1,5 @@
 dist
 node_modules
 target
-template/backend/host/gen
+gorfou/backend/host/gen
 docs/.vitepress/cache

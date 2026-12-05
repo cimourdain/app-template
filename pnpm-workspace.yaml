@@ -1,5 +1,5 @@
 # The workspace's packages, besides the repository's root one: the frontend packages of the template
-# (template/frontend/, @template/frontend) and of the application folder (@application/frontend),
+# (gorfou/frontend/, @template/frontend) and of the application folder (@application/frontend),
 # which src/ imports by their names. The pattern spares naming the application folder here.
 packages:
   - '*/frontend'

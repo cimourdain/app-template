@@ -1,19 +1,19 @@
-# The repository's Cargo workspace: the template's crates (template/backend/), the application
+# The repository's Cargo workspace: the template's crates (gorfou/backend/), the application
 # folder's and any crate of the repository's own, built together with one Cargo.lock and one
 # target/ folder, both at the root. It is the repository's: a template update never writes it.
 #
-# sync-identity (node template/scripts/sync-identity.mjs) writes the application folder's path (in
+# sync-identity (node gorfou/scripts/sync-identity.mjs) writes the application folder's path (in
 # [workspace.dependencies]) and the description, authors and license from app.identity.json: change
 # them there. A crate of your own joins the workspace in `members`, and then the make targets' Rust
-# checks and tests. The icon generator (template/tools/icon-generator/) is a workspace of its own.
+# checks and tests. The icon generator (gorfou/tools/icon-generator/) is a workspace of its own.
 
 [workspace]
 resolver = "2"
 # The template's crates. The application folder's crate is a member as a path dependency of the
 # template's Tauri project.
-members = ["template/backend/*"]
+members = ["gorfou/backend/*"]
 
-# What the application's bundles show, read by the template's Tauri project (template/backend/host/).
+# What the application's bundles show, read by the template's Tauri project (gorfou/backend/host/).
 [workspace.package]
 description = "A starting point for desktop and mobile applications built with Tauri and Vue."
 authors = ["Gabriel Oger"]

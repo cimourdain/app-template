@@ -1,4 +1,4 @@
-# The application's icons, one per build flavor, drawn by template/tools/icon-generator/.
+# The application's icons, one per build flavor, drawn by gorfou/tools/icon-generator/.
 # After a change, regenerate the SVGs and the icons-<flavor>/ files next to this one with:
 #
 #     make icons

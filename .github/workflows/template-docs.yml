@@ -31,7 +31,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./template/actions/setup-build
+      - uses: ./gorfou/actions/setup-build
         with:
           cache: 'false'
           rust: 'false'

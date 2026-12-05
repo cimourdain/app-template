@@ -1,5 +1,5 @@
 # The application's Tauri plugin: its own backend code, commands and their permissions. The
-# template's Tauri project (template/backend/host/) depends on it through the root Cargo.toml's
+# template's Tauri project (gorfou/backend/host/) depends on it through the root Cargo.toml's
 # [workspace.dependencies] and registers it with `tauri_plugin_application::init()`; a template
 # update never writes this folder.
 #

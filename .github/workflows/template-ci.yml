@@ -17,7 +17,7 @@
 # the event and branch names read below are those of the run. No concurrency group is declared
 # here: it is the caller's, and the same group in both would deadlock.
 #
-# Toolchains come from ./template/actions/setup-build; the checks are the Makefile's targets.
+# Toolchains come from ./gorfou/actions/setup-build; the checks are the Makefile's targets.
 name: Template CI
 
 on:
@@ -36,7 +36,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./template/actions/setup-build
+      - uses: ./gorfou/actions/setup-build
 
       # Not `make lint`: that one rewrites files (eslint --fix) instead of failing on them.
       - name: Lint
@@ -53,7 +53,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./template/actions/setup-build
+      - uses: ./gorfou/actions/setup-build
 
       - name: Type check
         run: make typecheck
@@ -66,7 +66,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./template/actions/setup-build
+      - uses: ./gorfou/actions/setup-build
 
       - name: Test
         run: make tests
@@ -83,10 +83,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./template/actions/setup-build
+      - uses: ./gorfou/actions/setup-build
 
       - name: Build
-        run: node template/scripts/tauri.mjs build --flavor local --no-bundle
+        run: node gorfou/scripts/tauri.mjs build --flavor local --no-bundle
 
       - name: Read the binary name
         id: identity
@@ -111,10 +111,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./template/actions/setup-build
+      - uses: ./gorfou/actions/setup-build
 
       - name: Build
-        run: node template/scripts/tauri.mjs build --flavor local --no-bundle
+        run: node gorfou/scripts/tauri.mjs build --flavor local --no-bundle
 
       - name: Read the binary name
         id: identity
@@ -139,10 +139,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./template/actions/setup-build
+      - uses: ./gorfou/actions/setup-build
 
       - name: Build
-        run: node template/scripts/tauri.mjs build --flavor local --no-bundle
+        run: node gorfou/scripts/tauri.mjs build --flavor local --no-bundle
 
       - name: Read the binary name
         id: identity
@@ -160,7 +160,7 @@ jobs:
           retention-days: 7
 
   # A stub, so that pull requests don't fail while there is no Android project. AND-03 replaces it
-  # with a real build: setup-build, then ./template/actions/setup-android, then an APK artifact.
+  # with a real build: setup-build, then ./gorfou/actions/setup-android, then an APK artifact.
   build-android:
     if: ${{ github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please') && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest

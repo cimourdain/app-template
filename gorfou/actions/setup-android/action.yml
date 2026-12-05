@@ -1,0 +1,86 @@
+# Composite action: what an Android job needs on top of setup-build.
+#
+# Content: a Java runtime, the Android SDK packages and NDK, the ANDROID_HOME and NDK_HOME
+# environment variables, and the Rust Android targets "tauri android build" compiles for. The
+# input defaults below are the one place where the Android toolchain versions are pinned.
+#
+# Exports: the action itself, with the inputs below and no output. Use it after setup-build, which
+# installs the Rust toolchain the targets are added to:
+#   - uses: ./gorfou/actions/setup-build
+#   - uses: ./gorfou/actions/setup-android
+#
+# Sources of the pins, to check on a bump:
+#   - Android Gradle plugin compatibility (JDK, Build Tools, maximum API level):
+#     https://developer.android.com/build/releases/gradle-plugin
+#   - NDK (latest LTS): https://developer.android.com/ndk/downloads
+#   - Command-line tools: https://github.com/android-actions/setup-android#version-table
+#   - compileSdk of Tauri's Android project template:
+#     https://github.com/tauri-apps/tauri/tree/dev/crates/tauri-cli/templates/mobile/android
+name: Set up Android
+description: Install Java, the Android SDK and NDK, and the Rust Android targets
+
+inputs:
+  java-version:
+    description: Major version of the Temurin JDK
+    default: '17'
+  cmdline-tools-version:
+    description: Build number of the Android command-line tools (15859902 is 22.0)
+    default: '15859902'
+  platform-version:
+    description: Android SDK platform, matching the Android project's compileSdk
+    default: '37.0'
+  build-tools-version:
+    description: Android SDK Build Tools version
+    default: '36.0.0'
+  ndk-version:
+    description: Android NDK version (r30 LTS)
+    default: '30.0.16248370'
+
+runs:
+  using: composite
+  steps:
+    - name: Install Java
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: ${{ inputs.java-version }}
+
+    # Also accepts the SDK licenses and exports ANDROID_HOME.
+    - name: Install the Android SDK and NDK
+      uses: android-actions/setup-android@v4
+      with:
+        cmdline-tools-version: ${{ inputs.cmdline-tools-version }}
+        log-accepted-android-sdk-licenses: 'false'
+        packages: >-
+          platform-tools
+          platforms;android-${{ inputs.platform-version }}
+          build-tools;${{ inputs.build-tools-version }}
+          ndk;${{ inputs.ndk-version }}
+
+    # GitHub's runners preset ANDROID_NDK_HOME and ANDROID_NDK_ROOT to another NDK: they are
+    # overridden so that every tool uses the pinned one.
+    - name: Point to the NDK
+      shell: bash
+      env:
+        NDK_VERSION: ${{ inputs.ndk-version }}
+      run: |
+        ndk="${ANDROID_HOME:?ANDROID_HOME is not set}/ndk/$NDK_VERSION"
+        if [ ! -d "$ndk" ]; then
+          echo "::error::The Android NDK was not found in $ndk"
+          exit 1
+        fi
+        {
+          echo "NDK_HOME=$ndk"
+          echo "ANDROID_NDK_HOME=$ndk"
+          echo "ANDROID_NDK_ROOT=$ndk"
+        } >> "$GITHUB_ENV"
+
+    # Added to the toolchain rust-toolchain.toml pins, since it is the active one here.
+    - name: Add the Rust Android targets
+      shell: bash
+      run: |
+        rustup target add \
+          aarch64-linux-android \
+          armv7-linux-androideabi \
+          i686-linux-android \
+          x86_64-linux-android

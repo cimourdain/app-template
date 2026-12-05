@@ -42,7 +42,7 @@ jobs:
 
   # The template's own releases attach builds of its example application: say so at the top of the
   # release notes. It does nothing in a repository created from the template, whose name is not the
-  # one of template/template.json.
+  # one of gorfou/template.json.
   describe-release:
     needs: release
     # Also when a build failed: the release exists as soon as release-please creates it.
@@ -61,7 +61,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.release.outputs.tag_name }}
         run: |
-          template=$(jq -r .repository template/template.json)
+          template=$(jq -r .repository gorfou/template.json)
           if [ "$template" != "$GH_REPO" ]; then
             echo "Not the template's repository: the release notes are left as they are."
             exit 0
