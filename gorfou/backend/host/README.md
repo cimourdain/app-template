@@ -69,7 +69,7 @@ Not here:
 
 A third-party Tauri plugin whose permissions the application grants can't be added by an
 application yet: Tauri's build reads the permissions of this crate's direct dependencies only. See
-[Using the template](../../../docs/en/contributing/template.md#customizing).
+[the template](../../../docs/en/contributing/template.md).
 
 See [Application architecture](../../../docs/en/contributing/architecture.md) and
-[Using the template](../../../docs/en/contributing/template.md).
+[the template](../../../docs/en/contributing/template.md).

@@ -14,6 +14,12 @@ keep the paths of the versions they describe: follow them with those paths.
 
 ## Unreleased
 
+### The template's documentation has a Gorfou section
+
+Its published page `contributing/template.html` is split into pages under `gorfou/`, such as
+`gorfou/ownership.html` and `gorfou/updating.html`. If pages of yours, such as the starting
+`docs/en/contributing/template.md`, link to it, point them to the new pages.
+
 ### The template is renamed Gorfou
 
 The template's repository is now `cimourdain/gorfou`, formerly `cimourdain/app-template`, and its

@@ -1,8 +1,8 @@
 # Using the template
 
 %APP_NAME% was set up from the template
-[{{TEMPLATE_REPOSITORY}}](https://github.com/{{TEMPLATE_REPOSITORY}}), whose page
-[Using the template]({{TEMPLATE_DOCS}}contributing/template.html) is the full reference. This page
+[{{TEMPLATE_REPOSITORY}}](https://github.com/{{TEMPLATE_REPOSITORY}}), whose
+[documentation]({{TEMPLATE_DOCS}}gorfou/) is the full reference. This page
 sums up what to know in this project.
 
 ## Ownership
@@ -16,7 +16,7 @@ sums up what to know in this project.
 - **Written for you:** the identity's values, the release configuration, the icons, the version and
   the changelog.
 
-See [Ownership]({{TEMPLATE_DOCS}}contributing/template.html#ownership).
+See [Ownership]({{TEMPLATE_DOCS}}gorfou/ownership.html).
 
 ## Customizing
 
@@ -31,7 +31,7 @@ See [Ownership]({{TEMPLATE_DOCS}}contributing/template.html#ownership).
 - Make targets, workflow jobs and release settings: the root `Makefile`, the workflows that are not
   `template-*.yml` and `.release/release-please.app.json`.
 
-See [Customizing]({{TEMPLATE_DOCS}}contributing/template.html#customizing).
+See [Customizing]({{TEMPLATE_DOCS}}gorfou/customizing.html).
 
 ## Updating from the template
 
@@ -44,11 +44,11 @@ make template-update VERSION=vX.Y.Z
 Nothing is committed: do what the printed upgrade notes ask, run `make install`, `make typecheck`,
 `make tests` and `make lint-check`, review, then commit. The version this project holds is in
 `gorfou/template.json`. See
-[Updating from the template]({{TEMPLATE_DOCS}}contributing/template.html#updating-from-the-template).
+[Updating from the template]({{TEMPLATE_DOCS}}gorfou/updating.html).
 
 ## Upgrade notes
 
 `gorfou/UPGRADE_NOTES.md` says what to change by hand when you take a newer version. The
 [latest one](https://github.com/{{TEMPLATE_REPOSITORY}}/blob/main/gorfou/UPGRADE_NOTES.md) is in
 the template's repository. See
-[Upgrade notes]({{TEMPLATE_DOCS}}contributing/template.html#upgrade-notes).
+[Upgrade notes]({{TEMPLATE_DOCS}}gorfou/updating.html#upgrade-notes).

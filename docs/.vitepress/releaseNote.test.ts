@@ -68,7 +68,7 @@ describe.skipIf(process.platform === 'win32')('release note of the example appli
 
     expect(status).toBe(0)
     expect(notes).toMatch(/^> \[!NOTE\]\n> .*\*\*example application\*\*/)
-    expect(notes).toContain('(https://acme.github.io/template/contributing/template.html).')
+    expect(notes).toContain('(https://acme.github.io/template/gorfou/new-repository.html).')
     expect(notes?.endsWith('\n\n## 1.2.0\n\n* a change\n')).toBe(true)
   })
 

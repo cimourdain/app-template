@@ -95,8 +95,9 @@ user request, it is added to the section of its topic (and removed from the ques
   since whose it is can't be told. The starting README links to no page of the template's
   documentation, as `sync-identity` would point those links at the project's site.
 - **Template documentation** (2026-12-05): creating a repository, ownership, customizing, updating
-  and the upgrade notes are in one page, `docs/en/contributing/template.md`, moved out of the
-  development workflow. A repository created from the template gets a short starting version at the
+  and the upgrade notes are in the documentation's Gorfou section, `docs/en/gorfou/`.
+  `docs/en/contributing/template.md` keeps what concerns working on the template, such as naming the
+  upgrade notes. A repository created from the template gets a short starting version at the
   same path, which links to the template's published one.
 - **Naming the upgrade notes** (2026-12-05): the maintainer renames "Unreleased" to the proposed
   version in a pull request of its own before merging the release pull request, as release-please
