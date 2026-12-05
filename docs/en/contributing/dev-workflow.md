@@ -12,9 +12,10 @@ desktop apps can update to:
 
 The workflows are in `.github/workflows/`, and the local actions they share in `.github/actions/`.
 
-::: warning Not run on GitHub yet
-None of these workflows has run on GitHub: no check, release, package, signature or published site
-has been verified there. What follows describes what the files are written to do.
+::: warning No release published yet
+The checks and the opening of the release pull request have run on GitHub. No release has been
+published: its packages, signatures, release notes link and documentation site are not verified, and
+what follows describes what the files are written to do there.
 :::
 
 Before the first release, two repository settings must be changed by hand, since no file of the

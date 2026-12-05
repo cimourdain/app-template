@@ -218,28 +218,11 @@ presets) is in place.
 
 ### 2.1 - Priority 1 — Identity, scaffolding, tooling and pipeline
 
-#### Story CIC - Continuous Integration and Conventional Commits
-
-The workflows (`.github/workflows/ci.yml`, `conventional-commits.yml`) and the setup actions are
-written but have never run on GitHub.
-
-##### CIC-05 - Action - Verify the workflows on GitHub
-
-- **Type:** Precision.
-- **Agent:** capable model / medium effort — reading real run logs and fixing what they show.
-- **Pre-requisites:** the repository is pushed to GitHub.
-- **Context:** only Linux commands were run, locally on Arch.
-- **Functional description:** a pull request and a push to `main` run the expected jobs, all green.
-- **Functional requirements:**
-  - The Ubuntu, Windows and macOS jobs pass and upload their artifacts.
-  - A commit message that breaks the convention fails the pull request.
-  - A `release-please*` branch skips every job; consider also requiring that the head repository is
-    this one, so that a fork can't skip the checks with such a branch name.
-
 #### Story REL - Release Process
 
 The release configuration and workflow are written
-([development workflow](./docs/en/contributing/dev-workflow.md)) but have never run on GitHub.
+([development workflow](./docs/en/contributing/dev-workflow.md)). The release pull request is
+opened on GitHub, but no release has been published yet.
 
 ##### REL-03 - Action - Set up signed desktop auto-updates
 
@@ -273,12 +256,13 @@ The release configuration and workflow are written
 - **Agent:** capable model / medium effort — reading real run logs and fixing what they show.
 - **Pre-requisites:** the repository is pushed, Actions may create pull requests, and Pages uses
   "GitHub Actions" as its source.
-- **Context:** the release pull request, the packages, the release notes link and the Pages
-  deployment have never run.
+- **Context:** the release pull request is open (1.0.0), and Actions may already create pull
+  requests; the packages, the release notes link and the Pages deployment have never run.
 - **Functional description:** merging the release pull request publishes a release with its
   packages and its documentation.
 - **Functional requirements:**
   - The release pull request proposes the expected version and changelog.
+  - Its checks, once approved on GitHub, skip every job.
   - The Linux, Windows and macOS packages are attached, with the names the Installation page gives.
   - The release notes link to the documentation site, and the site works at that address.
   - A failure of the `release-please` job after the release is created doesn't leave a release that
