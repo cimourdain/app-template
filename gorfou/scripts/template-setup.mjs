@@ -9,8 +9,9 @@
  * the identity's "emoji" (another emoji is kept), writes the starting versions of
  * gorfou/starter/ over the template's own files (each at the same path from the root: README,
  * AGENTS, TODO, DECISIONS and documentation pages), resets CHANGELOG.md, the release manifest, the
- * app's version and the template's own release settings, runs sync-identity and records the
- * template files' checksums. Nothing is committed.
+ * app's version and the template's own release settings, removes the template's Gorfou
+ * documentation (docs/en/gorfou/ and its entries of the site's configuration), runs sync-identity
+ * and records the template files' checksums. Nothing is committed.
  *
  * It changes nothing when it refuses: outside a git working tree with a commit, in the template's
  * own repository, in a project already set up (it has gorfou/checksums.json), over uncommitted
@@ -29,6 +30,7 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  rmdirSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
@@ -51,6 +53,12 @@ const STARTER = 'gorfou/starter'
 const CARGO_FILE = 'Cargo.toml'
 const RELEASE_APP_FILE = '.release/release-please.app.json'
 const MANIFEST_FILE = '.release/release-please-manifest.json'
+// The documentation about the template, and what names it in the site's configuration.
+const GORFOU_PAGES = 'docs/en/gorfou'
+const SITE_CONFIG = 'docs/.vitepress/config.mts'
+const GORFOU_ENTRIES =
+  /^[ \t]*\/\/ gorfou-section:start\r?\n[\s\S]*?^[ \t]*\/\/ gorfou-section:end\r?\n/gm
+const GORFOU_LINK = /['"`]\/gorfou\//
 const PLACEHOLDER_PUBKEY = 'REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY'
 const FIRST_VERSION = '0.0.0'
 // The template's own "emoji", which a new repository doesn't keep.
@@ -326,6 +334,36 @@ function releaseSettings(root) {
 }
 
 /**
+ * Takes the template's own documentation out of the site: its pages and images, and the entries of
+ * the site's configuration between the `gorfou-section` comments.
+ *
+ * @param {string} root - the project directory.
+ * @returns {Record<string, string | null>} each file of the section, null to delete it, and the new
+ * content of the configuration; empty when there is neither.
+ * @throws {Error} when a file cannot be read, or the configuration still links to the section.
+ * @example
+ * gorfouSection('/path/to/project')['docs/en/gorfou/index.md'] // null
+ */
+function gorfouSection(root) {
+  const files = {}
+  if (existsSync(join(root, GORFOU_PAGES))) {
+    for (const file of listFiles(join(root, GORFOU_PAGES))) files[`${GORFOU_PAGES}/${file}`] = null
+  }
+  console.debug(`[template] ${Object.keys(files).length} files in ${GORFOU_PAGES}/ to remove`)
+  if (!existsSync(join(root, SITE_CONFIG))) return files
+  const config = read(root, SITE_CONFIG)
+  const kept = config.replace(GORFOU_ENTRIES, '')
+  if (GORFOU_LINK.test(kept)) {
+    throw new Error(
+      `${SITE_CONFIG} links to /gorfou/ outside the "// gorfou-section:start" and ` +
+        '"// gorfou-section:end" comments: put those entries between them, or remove them'
+    )
+  }
+  if (kept !== config) files[SITE_CONFIG] = kept
+  return files
+}
+
+/**
  * Prepares every change, writing nothing.
  *
  * @param {string} root - the project directory.
@@ -375,7 +413,7 @@ function plan(root) {
   files['package.json'] = versioned
   files['CHANGELOG.md'] = '# Changelog\n'
   files[MANIFEST_FILE] = toJson({ '.': FIRST_VERSION })
-  Object.assign(files, releaseSettings(root))
+  Object.assign(files, releaseSettings(root), gorfouSection(root))
   const own = { ...written }
   if (own.appFolder !== undefined) own.appFolder = to
   if (own.emoji === TEMPLATE_EMOJI) delete own.emoji
@@ -398,7 +436,31 @@ function save(root, file) {
   const content = existsSync(path) ? readFileSync(path) : null
   return () => {
     if (content === null) rmSync(path, { force: true })
-    else writeFileSync(path, content)
+    else {
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(path, content)
+    }
+  }
+}
+
+/**
+ * Removes a file, then the folders it leaves empty.
+ *
+ * @param {string} root - the project directory.
+ * @param {string} file - its path from it.
+ * @returns {void}
+ * @throws {Error} when the file or a folder cannot be removed.
+ * @example
+ * remove('/path/to/project', 'docs/en/gorfou/images/a.png')
+ */
+function remove(root, file) {
+  console.info(`[template] Removing ${file}`)
+  rmSync(join(root, file), { force: true })
+  for (let folder = dirname(file); folder !== '.'; folder = dirname(folder)) {
+    const path = join(root, folder)
+    if (!existsSync(path) || readdirSync(path).length > 0) return
+    console.debug(`[template] Removing the empty folder ${folder}/`)
+    rmdirSync(path)
   }
 }
 
@@ -426,10 +488,8 @@ function apply(root, { from, to, files }) {
     for (const file of saved) undo.push(save(root, file))
     for (const [file, content] of Object.entries(files)) {
       const path = join(root, file)
-      if (content === null) {
-        console.info(`[template] Removing ${file}`)
-        rmSync(path, { force: true })
-      } else {
+      if (content === null) remove(root, file)
+      else {
         console.info(`[template] Writing ${file}`)
         mkdirSync(dirname(path), { recursive: true })
         writeFileSync(path, content)

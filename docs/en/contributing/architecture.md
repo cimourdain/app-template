@@ -101,7 +101,10 @@ root `Makefile` only includes `gorfou/template.mk`, followed by the repository's
 `make template-setup` (see [Creating a repository](../gorfou/new-repository.md))
 runs `gorfou/scripts/template-setup.mjs`, dependency-free like the other scripts. It prepares every
 file before the first change, and undoes its changes if a step fails. It removes the template's 🐧
-from the identity's `emoji`. The files of
+from the identity's `emoji`. It deletes
+`docs/en/gorfou/` and, in `docs/.vitepress/config.mts`, the lines between each pair of
+`// gorfou-section:start` and `// gorfou-section:end` comments: an entry about the Gorfou section
+goes between them. The files of
 `gorfou/starter/` are copied to the same paths, their `{{NAME}}` placeholders filled from the
 identity and `gorfou/template.json`; the documentation's `%APP_NAME%`-like placeholders are kept
 for the site's build. A starting version is changed there: README links to the template's

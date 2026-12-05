@@ -1,7 +1,7 @@
 /**
  * The application's pages and settings sections: what it adds to the template's lists, and which of
  * the template's it hides or replaces, each named by its identifier (see the "Frontend extension
- * point" of docs/en/contributing/architecture.md, and docs/en/gorfou/pages.md). An unknown identifier stops the application with
+ * point" of docs/en/contributing/architecture.md). An unknown identifier stops the application with
  * an error naming the template's.
  *
  * Here the template's empty `home` page shows the starter screen. For instance, a customization can

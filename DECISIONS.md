@@ -91,7 +91,7 @@ user request, it is added to the section of its topic (and removed from the ques
   needs a git working tree with only `app.identity.json` uncommitted, undoes its changes when a step
   fails, and refuses a second run, told by `gorfou/checksums.json`, which it records. The
   application folder takes the package name, whatever `appFolder` said. The guide pages, the site's
-  configuration and `LICENSE.md` are kept; the updater's public key is reported, never changed,
+  configuration (but for the Gorfou section's entries) and `LICENSE.md` are kept; the updater's public key is reported, never changed,
   since whose it is can't be told. The starting README links to no page of the template's
   documentation, as `sync-identity` would point those links at the project's site.
 - **Template documentation** (2026-12-05): creating a repository, ownership, customizing, updating
@@ -101,6 +101,13 @@ user request, it is added to the section of its topic (and removed from the ques
   `docs/en/contributing/template.md` keeps what concerns working on the template, such as naming the
   upgrade notes. A repository created from the template gets a short starting version at the
   same path, which links to the template's published one.
+- **No Gorfou section in applications** (2026-12-05): the setup deletes `docs/en/gorfou/` and the
+  lines of `docs/.vitepress/config.mts` between `// gorfou-section:start` and
+  `// gorfou-section:end`, and refuses if the file links to `/gorfou/` elsewhere. Comments rather
+  than a starting version of the configuration, which would repeat the Usage and Contributing
+  menus, or a menu shown only when the pages exist, which would leave it in the application's file.
+  An update brings nothing back, as `docs/` is not the template's. Existing repositories have
+  nothing to do, so there is no upgrade note.
 - **Naming the upgrade notes** (2026-12-05): the maintainer renames "Unreleased" to the proposed
   version in a pull request of its own before merging the release pull request, as release-please
   can't. An update still prints a non-empty "Unreleased" section, in case it was forgotten.
