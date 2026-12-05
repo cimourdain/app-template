@@ -173,6 +173,17 @@ test("writes the starting versions, with no placeholder of the setup's left", ()
   assert.doesNotMatch(read(root, 'TODO.md'), /^#### Story [A-Z]+ /m)
 })
 
+test("does not carry the repository's own documentation index over", () => {
+  // The name's explanation lives in the template's docs/en/index.md only: the setup writes the
+  // starting index over it, so the section is replaced, not kept.
+  const root = copy({
+    files: { 'docs/en/index.md': '# Gorfou\n\n## About the name\n\nEudyptes\n' }
+  })
+  assert.equal(runScript(root, 'template-setup.mjs').status, 0)
+  assert.doesNotMatch(read(root, 'docs/en/index.md'), /Eudyptes|About the name/)
+  assert.match(read(root, 'docs/en/index.md'), /%APP_NAME%|My App/)
+})
+
 test("keeps the repository's own release settings", () => {
   const root = copy({
     files: {
