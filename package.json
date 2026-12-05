@@ -4,7 +4,7 @@
   "author": "Gabriel Oger",
   "license": "MIT",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "packageManager": "pnpm@12.24.0",
   "engines": {
