@@ -218,78 +218,6 @@ presets) is in place.
 
 ### 2.1 - Priority 1 — Identity, scaffolding, tooling and pipeline
 
-#### Story DCS - Documentation Site Scaffolding
-
-Builds the VitePress documentation site under `docs/en/`, with the two top-level menus the
-request specifies: **Usage** (Installation, Quickstart, one page per feature) and **Contributing**
-(Local, Workflow, Application architecture, Roadmap).
-
-##### DCS-02 - Action - Write the Installation and Quickstart pages
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — per-OS install scripts, following the inspiration
-  projects' pattern.
-- **Pre-requisites:** none.
-- **Context:** there is nothing built to install yet (no release exists before Story REL), so this
-  task writes the page's structure and scripts against the release assets Story REL will produce,
-  not against an existing release.
-- **Functional description:** a user picks their OS (Linux, Windows, macOS, Android) and gets a
-  copy-pasteable way to install the latest release, plus a two-minute Quickstart of the app's main
-  pages.
-- **Functional requirements:**
-  - One Installation subsection per OS, each with its prerequisites and a script (`curl`-based on
-    Linux/macOS, a PowerShell one-liner on Windows) that finds the latest GitHub release and
-    installs/places the right artifact, mirroring grepo's installation scripts; Android links to
-    downloading the APK/AAB asset (and, once relevant, the Play Store listing).
-  - Quickstart walks through opening the app for the first time, the Home, List and Settings
-    pages, and where to find the About page.
-- **Out of scope:** the exact script contents are finalized once Story REL's artifact names are
-  final; this task may use placeholders for the artifact name pattern, precision tasks fill them in.
-
-##### DCS-03 - Action - Write the Contributing: Introduction, Architecture and Roadmap pages
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — foundational docs several other tasks will extend.
-- **Pre-requisites:** none.
-- **Context:** the architecture isn't documented anywhere yet, and the public roadmap has no page.
-- **Functional description:** a contributor reads one page to understand the frontend/backend
-  split and the code style rules, and the public documentation links out to the project's backlog
-  instead of duplicating it.
-- **Functional requirements:**
-  - `docs/en/contributing/index.md`: a short orientation page linking to the other four.
-  - `docs/en/contributing/architecture.md`: the Vue frontend / Tauri Rust backend process
-    boundary, the Tauri command contract (how the frontend calls into Rust, where commands are
-    declared), what the app persists and where (Story settings-storage decisions), a "Code
-    patterns" section (the ESLint/Prettier/rustfmt/clippy rules, from their configuration files, restated as prose
-    rules, not just config), and a "Theme tokens" section (filled in by Story THM).
-  - `docs/en/contributing/roadmap.md`: a short page stating that the day-to-day backlog is
-    [TODO.md](../../../TODO.md) on GitHub (linked), plus an "Ideas not yet planned" section for
-    anything explicitly out of the current backlog, mirroring the inspiration projects'
-    `roadmap.md` semantics for that part — including, from the start, **iOS packaging for Apple
-    App Store distribution**, parallel to Android (Story AND) but not yet a Story (per
-    [DECISIONS.md](./DECISIONS.md) section 1).
-
-##### DCS-04 - Action - Add the per-feature guide page stubs
-
-The stub files and their sidebar entries already exist under `docs/en/guide/`. This task checks
-them against the requirements below and links `guide/features.md`, which nothing links to yet.
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — mechanical stub creation, one per feature.
-- **Pre-requisites:** none.
-- **Context:** the Usage → Features group needs one page per feature, most of them empty until
-  their Story closes.
-- **Functional description:** the sidebar already lists every planned feature page; each stub
-  says "not yet available" until its Story fills it in, so the navigation structure never needs
-  to change again as features land.
-- **Functional requirements:**
-  - One stub page per feature area: Home, List (search/filters/sort/view/multi-select/presets),
-    Settings (General — including its configuration path and password sections, Story CPP —,
-    Presets, Themes, Import/Export, Notifications, Background Tasks — with its per-task subpage
-    covered on the same stub —, Logs), About.
-  - Each feature Story (NAV/HOM onward) replaces its stub's content and screenshot as part of its
-    own last task, per the Per-Change Checklist (AGENTS.md).
-
 #### Story CIC - Continuous Integration and Conventional Commits
 
 ##### CIC-01 - Action - Add the Conventional Commits convention and its CI check
@@ -565,7 +493,7 @@ from the application belongs to Story LOG.
   state.
 - **Functional requirements:**
   - The Home route renders inside the shell with no content beyond it.
-- **Technical details:** replace DCS-04's "Home" stub with a short page stating it's intentionally
+- **Technical details:** replace the "Home" stub with a short page stating it's intentionally
   minimal, with its screenshot.
 
 ### 2.3 - Priority 3 — The List page
@@ -647,7 +575,7 @@ from the application belongs to Story LOG.
 - **Functional requirements:**
   - A single composable (e.g. `useListState()`) holds the state and (de)serializes it to/from the
     route's query string.
-  - `docs/en/guide/usage/features/list.md` (DCS-04's stub) gains a short "Search" section with its
+  - `docs/en/guide/usage/features/list.md` (its stub) gains a short "Search" section with its
     screenshot; the rest of the page is filled in as LVM/LSR/LFT/LMA/LPR close.
 
 #### Story LVM - List View Modes and Attributes
@@ -906,7 +834,7 @@ from the application belongs to Story LOG.
 - **Functional description:** `/settings/general` renders inside the Settings shell with no
   content beyond it, reserved for future settings.
 - **Functional requirements:**
-  - Replace DCS-04's "Settings" stub's General part with a short note and screenshot.
+  - Replace the "Settings" stub's General part with a short note and screenshot.
 
 #### Story SPM - Settings: Presets Management
 
@@ -938,7 +866,7 @@ from the application belongs to Story LOG.
 - **Functional description:** the sidebar's Presets group shows only the presets with "Show in
   sidebar" on, in the configured order, using each one's sidebar name when set (else its own
   name), live as Settings → Presets changes it.
-- **Technical details:** close out the Presets guide page (DCS-04's stub) with its screenshot.
+- **Technical details:** close out the Presets guide page (its stub) with its screenshot.
 
 #### Story THM - Settings: Themes
 
@@ -1042,7 +970,7 @@ from the application belongs to Story LOG.
 - **Functional requirements:**
   - Included themes can't be deleted.
 - **Technical details:** fill in `architecture.md`'s "Theme tokens" section (THM-00's full list)
-  and close out the Themes guide page (DCS-04's stub) with its screenshots (gallery, creation
+  and close out the Themes guide page (its stub) with its screenshots (gallery, creation
   form, the app in a couple of the included themes).
 
 #### Story IEX - Settings: Import/Export
@@ -1092,7 +1020,7 @@ from the application belongs to Story LOG.
   the same presets and themes back.
 - **Functional requirements:**
   - An automated test covers this round trip for both options on and both off.
-- **Technical details:** close out the Import/Export guide page (DCS-04's stub) with its
+- **Technical details:** close out the Import/Export guide page (its stub) with its
   screenshot.
 
 #### Story CPP - Settings General: Configuration Path and Password Protection
@@ -1219,7 +1147,7 @@ encrypts everything the app persists. See [DECISIONS.md](./DECISIONS.md) section
   forgetting the password itself (which, per CPP-02's warning, is unrecoverable).
 - **Functional requirements:**
   - No page, including Home, renders before a required unlock succeeds.
-- **Technical details:** close out the General guide page (DCS-04's stub) with the configuration
+- **Technical details:** close out the General guide page (its stub) with the configuration
   path/password sections and their screenshots.
 
 #### Story NOT - Settings: Notifications
@@ -1242,7 +1170,7 @@ encrypts everything the app persists. See [DECISIONS.md](./DECISIONS.md) section
 - **Technical details:** `tauri-plugin-notification`'s `isPermissionGranted()` /
   `requestPermission()` / `sendNotification()`. Note, where relevant (e.g. the local-usage docs),
   that Windows only shows notifications for an **installed** app, not a `dev`/local run, per the
-  plugin's own documented limitation. Close out the Notifications guide page (DCS-04's stub) with
+  plugin's own documented limitation. Close out the Notifications guide page (its stub) with
   its screenshot.
 - **Out of scope:** any notification preference beyond this single test button (e.g. per-event
   toggles) — this page is a placeholder a concrete project extends with its own notification
@@ -1361,7 +1289,7 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 - **Type:** Feature.
 - **Agent:** small/fast model / low effort — documentation following BGT-01..05.
 - **Pre-requisites:** BGT-04, BGT-05.
-- **Context:** the Background Tasks guide page (DCS-04's stub) is still a stub.
+- **Context:** the Background Tasks guide page (its stub) is still a stub.
 - **Functional description:** the guide page explains the two dummy tasks are placeholders, the
   Queued/Planned/History tabs, a task's own subpage, and that a concrete project adds its own
   tasks through the same registry (BGT-00's design).
@@ -1438,7 +1366,7 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 - **Type:** Feature.
 - **Agent:** small/fast model / low effort — documentation following LOG-01..03.
 - **Pre-requisites:** LOG-02, LOG-03.
-- **Context:** the Logs guide page (DCS-04's stub) is still a stub.
+- **Context:** the Logs guide page (its stub) is still a stub.
 - **Functional description:** the guide page covers the search/range filters, their defaults, and
   the two clear-logs modes.
 - **Functional requirements:**
@@ -1525,7 +1453,7 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 - **Functional description:** per ABT-02's rule, the page offers either **Update and restart**
   (downloads and installs the update via `tauri-plugin-updater`, then restarts the app, settings
   kept) or **See the release** (opens the GitHub release page in the system browser).
-- **Technical details:** close out the About guide page (DCS-04's stub) with its screenshot.
+- **Technical details:** close out the About guide page (its stub) with its screenshot.
 
 ### 2.5 - Priority 5 — Platform reach
 
@@ -1546,7 +1474,7 @@ concrete project replaces the two dummy tasks with its own, through the same reg
   - Builds AND-01 (project init), AND-02 (responsive pass), AND-03 (CI + release wiring), AND-04
     (docs), each an `Action` task.
 - **Out of scope:** iOS — tracked as a documented roadmap idea
-  (`docs/en/contributing/roadmap.md`, Story DCS-03), not a Story, per
+  (`docs/en/contributing/roadmap.md`), not a Story, per
   [DECISIONS.md](./DECISIONS.md) section 1.
 
 ##### AND-01 - Action - Initialize the Android project
@@ -1608,4 +1536,4 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 - **Context:** `local-usage.md` and the Installation guide page don't mention Android yet.
 - **Functional description:** a contributor finds Android's prerequisites and commands in
   `local-usage.md`; a user finds how to install the APK/AAB in the Installation guide page
-  (DCS-02), including that self-update doesn't apply there (About page shows "See the release").
+  , including that self-update doesn't apply there (About page shows "See the release").

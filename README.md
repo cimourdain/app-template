@@ -17,12 +17,14 @@ one file, `app.identity.json`. The other files that repeat them are generated fr
    - `description`: a short description of the app.
    - `author`: the author's name.
    - `license`: the license identifier, e.g. `MIT`.
-   - `repository`: the GitHub repository as `org/repo`. This field is only informative: the
-     sync script does not copy it anywhere.
+   - `repository`: the GitHub repository as `org/repo`. The sync script does not copy it into any
+     file, but the documentation site reads it for its release links and install scripts, so set it
+     to your own repository.
 2. **Run the sync script:** `node scripts/sync-identity.mjs`. It needs only Node, no install step.
    It writes the values into `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
    To check without writing anything, run `node scripts/sync-identity.mjs --check`. It exits with an
-   error if any generated field is out of sync.
+   error if any generated field is out of sync. The documentation needs no sync: its pages write
+   `%APP_NAME%`, `%PACKAGE_NAME%` and `%REPOSITORY%`, which are replaced when the site is built.
 3. **Replace the icons.** The icon sources are in `resources/`: `app-icon.svg` (release),
    `app-icon-local.svg` (local) and `app-icon-dev.svg` (dev). Render each one into its flavor's
    icon folder with `pnpm tauri icon <svg> -o src-tauri/icons-<flavor>`, for example
@@ -35,11 +37,32 @@ one file, `app.identity.json`. The other files that repeat them are generated fr
 
 ## Quickstart
 
-Quickstart instructions will be added here once the documentation is in place.
+No release has been published yet, so run the app from its source code. Install the
+[prerequisites](./docs/en/contributing/local-usage.md#prerequisites), then, from the repository
+root:
+
+```sh
+make install
+make run-dev
+```
+
+The app currently shows only a starter screen: its pages are not built yet. See the
+[Quickstart guide](./docs/en/guide/usage/quickstart.md) for what to expect, and the
+[Installation guide](./docs/en/guide/usage/installation.md) for how releases are meant to be
+installed.
 
 ## Documentation
 
-The documentation will be published here later; its links will be added once it exists.
+The documentation site is not published yet. Read its pages here, or run `make docs-dev` to browse
+it locally (on GitHub, placeholders such as `%APP_NAME%` show unreplaced):
+
+- [Installation](./docs/en/guide/usage/installation.md)
+- [Quickstart](./docs/en/guide/usage/quickstart.md)
+- [Features](./docs/en/guide/features.md)
+- [Local usage](./docs/en/contributing/local-usage.md)
+- [Architecture](./docs/en/contributing/architecture.md)
+- [Development workflow](./docs/en/contributing/dev-workflow.md)
+- [Roadmap](./docs/en/contributing/roadmap.md)
 
 ## License
 

@@ -25,7 +25,7 @@ export default defineConfig(() => ({
   // use node:test and run with `pnpm test:identity` instead.
   test: {
     environment: "happy-dom",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "docs/.vitepress/**/*.test.ts"],
   },
   server: {
     port: 1420,

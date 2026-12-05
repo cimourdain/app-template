@@ -104,3 +104,10 @@ same app data as a release installed on the same machine.
 On Linux, the local and release packages likely share the same binary name (`packageName` in
 `app.identity.json`, `app-template`), so they likely cannot be installed side by side. This is an
 untested inference.
+
+## Documentation placeholders
+
+In any page under `docs/en/`, the site replaces the app name, package name and repository placeholders (listed in
+`docs/.vitepress/identityPlaceholders.ts`)
+with the values of `app.identity.json` when it is built, code blocks included. Use them instead of
+typing those values. `make tests` also runs the tests of the documentation helpers.

@@ -4,7 +4,8 @@
  * sidebars, and heading anchors built like GitHub's, so the pages' links to
  * their own headings work on both. The site's description comes from
  * `app.identity.json`. A dead internal link fails the build (VitePress's
- * default, `ignoreDeadLinks` is left unset).
+ * default, `ignoreDeadLinks` is left unset). The pages' identity placeholders
+ * (see `identityPlaceholders.ts`) are filled from `app.identity.json` too.
  *
  * The title and favicon tell the build flavors apart: `docs:dev` is `dev`,
  * `docs:build` is `local` with the environment variable `APP_BUILD=local` and
@@ -18,6 +19,7 @@ import process from 'node:process'
 import { defineConfig } from 'vitepress'
 import identity from '../../app.identity.json'
 import { appDisplayName, type AppFlavor } from '../../src/shared/appFlavor'
+import { identityPlaceholders } from './identityPlaceholders'
 
 /** Each flavor's icon, inside `resources/`. */
 const ICON_FILES: Record<AppFlavor, string> = {
@@ -81,7 +83,8 @@ export default ({ mode }: { mode: string }) => {
     head: [['link', { rel: 'icon', type: 'image/svg+xml', href: faviconDataUri(flavor) }]],
     srcDir: 'en',
     markdown: {
-      anchor: { slugify: githubAnchor }
+      anchor: { slugify: githubAnchor },
+      config: (md) => identityPlaceholders(md, identity)
     },
     themeConfig: {
       nav: [
