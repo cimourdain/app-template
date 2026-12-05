@@ -11,7 +11,7 @@
 # `background-style` and `text-style`. Styles are CSS declarations, e.g.
 # "color: white; border-radius: 25%". A flavor's style replaces the shared one as a whole.
 
-text = "🔨"
+text = "🐧"
 
 # Light purple (Catppuccin Frappé mauve).
 [flavors.release]
