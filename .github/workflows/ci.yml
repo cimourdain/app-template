@@ -7,8 +7,8 @@
 #     documentation, which fails on a dead link.
 #   - build-linux, build-windows, build-macos, build-android: on pull requests only.
 #     build-android is a stub that builds nothing yet (Story AND, task AND-03, in TODO.md).
-# Every job is skipped on a release-please branch's pull request, which only bumps the version and
-# the changelog.
+# Every job is skipped on the pull request of a release-please branch of this repository (never a
+# fork's), which only bumps the version and the changelog.
 #
 # Toolchains come from ./.github/actions/setup-build; the checks are the Makefile's targets.
 name: CI
@@ -29,7 +29,7 @@ concurrency:
 jobs:
   lint:
     # github.head_ref is empty on a push.
-    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    if: ${{ !(startsWith(github.head_ref, 'release-please') && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -46,7 +46,7 @@ jobs:
         run: pnpm docs:build
 
   typecheck:
-    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    if: ${{ !(startsWith(github.head_ref, 'release-please') && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -59,7 +59,7 @@ jobs:
         run: make typecheck
 
   test:
-    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    if: ${{ !(startsWith(github.head_ref, 'release-please') && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -75,7 +75,7 @@ jobs:
   # never mistaken for a release), calling pnpm directly since Windows runners can't be relied on
   # for make. The binary's name is app.identity.json's "packageName".
   build-linux:
-    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
+    if: ${{ github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please') && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -103,7 +103,7 @@ jobs:
           retention-days: 7
 
   build-windows:
-    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
+    if: ${{ github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please') && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -131,7 +131,7 @@ jobs:
           retention-days: 7
 
   build-macos:
-    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
+    if: ${{ github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please') && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -161,7 +161,7 @@ jobs:
   # A stub, so that pull requests don't fail while there is no Android project. AND-03 replaces it
   # with a real build: setup-build, then ./.github/actions/setup-android, then an APK artifact.
   build-android:
-    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
+    if: ${{ github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please') && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     steps:
       - name: Report that Android is not built yet

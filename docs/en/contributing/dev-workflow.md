@@ -81,7 +81,7 @@ The `CI` workflow (`ci.yml`) publishes nothing.
 - Each desktop build job keeps its binary as a workflow artifact for 7 days.
 - A newer commit on the same pull request, or on `main`, cancels the run still in progress.
 - Both this workflow and the commit check skip all their jobs on a pull request whose branch name
-  starts with `release-please`. Don't give your own branches such a name.
+  starts with `release-please` (a fork's branch of that name is checked). Don't give your own branches such a name.
 - The `.github/actions/setup-build` action installs the toolchains, from the versions the project
   files pin.
 
