@@ -244,6 +244,9 @@ keeps its own name, README title and documentation index.
 
 ##### GR-01 - Action - Rename the application to Gorfou
 
+- **Remaining:** the owner renames the repository on GitHub; then point `origin` at it and check
+  that the documentation site is published and loads at its new address. `AGENTS.md`'s title still
+  says "App Template".
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — one identity file, then the names it doesn't generate.
 - **Pre-requisites:** None.
@@ -265,48 +268,12 @@ keeps its own name, README title and documentation index.
   The owner renames the repository on GitHub by hand: ask them to when the task starts, and wait for
   their confirmation before pushing anything that names the new address.
 
-##### GR-02 - Action - Draw a penguin on the application icons
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — one value, then the generator.
-- **Pre-requisites:** None.
-- **Context:** the icons draw a hammer.
-- **Functional description:** the icons of the three flavors draw 🐧, still told apart by their
-  background color.
-- **Functional requirements:**
-  - `resources/app-icons.toml` has the text `🐧`, and `make icons` regenerates the icons and the
-    documentation favicon from it.
-  - The documentation and `DECISIONS.md` name the penguin where they named the former emoji.
-
-##### GR-03 - Action - Explain the name in the documentation index
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — one short section.
-- **Pre-requisites:** GR-01.
-- **Context:** the documentation index says "Not yet available" and nothing explains the name.
-- **Functional description:** a reader of the documentation's first page learns what a gorfou is.
-- **Functional requirements:**
-  - `docs/en/index.md` has a short section explaining that "gorfou" is the French name of the
-    crested penguins (genus _Eudyptes_, rockhoppers among them).
-  - It links to the [Wikipedia article](https://en.wikipedia.org/wiki/Crested_penguin).
-  - The setup of a new repository doesn't carry the section over.
-
-##### GR-04 - Action - Put the penguin in the README's title
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — one title and the sentences around it.
-- **Pre-requisites:** GR-01.
-- **Context:** the README is titled "App Template".
-- **Functional description:** the README is titled "🐧 Gorfou".
-- **Functional requirements:**
-  - The title is `# 🐧 Gorfou`, and the introduction names the template Gorfou.
-  - The setup of a new repository doesn't carry the penguin over.
-
 ##### GR-05 - Action - Show the penguin in the window title
 
+- **Remaining:** see the window's title on screen.
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — one new identity field, read where the title is set.
-- **Pre-requisites:** GR-01.
+- **Pre-requisites:** None.
 - **Context:** the window title is the application's name only.
 - **Functional description:** the application's window is titled "🐧 Gorfou", followed by the
   flavor's suffix in dev and local builds ("🐧 Gorfou - DEV").
@@ -318,24 +285,6 @@ keeps its own name, README title and documentation index.
   - Tests cover the title with and without the field, in each flavor.
 - **Technical details:** the title is set from the product name at startup; update
   `docs/en/contributing/architecture.md` and the README's description of the identity fields.
-
-##### GR-06 - Action - Rename the template folder to `gorfou`
-
-- **Type:** Precision.
-- **Agent:** capable model / high effort — every tool, workflow and page that names the folder.
-- **Pre-requisites:** GR-01.
-- **Context:** the template's files are in `template/`, as the update process requires.
-- **Functional description:** the template's files are in `gorfou/`, and everything works as before,
-  the setup and update of a derived repository included.
-- **Functional requirements:**
-  - The folder is moved with its history, and no path to `template/` remains: Makefile, workflows,
-    configuration files, ownership and checksum rules, release-please settings and documentation.
-  - The update command replaces `gorfou/`.
-  - `make tests`, `make lint-check`, `make typecheck`, `make build-docs`,
-    `make build-system-unpacked` and a trial update of a customized copy pass.
-- **Technical details:** do it before any repository is created from the template, or the update
-  command must also move that repository's folder. Names inside the folder and the
-  `template-*.yml` workflows are unchanged.
 
 #### Story DR - Documentation Refactor
 
@@ -355,9 +304,12 @@ It follows Story GR, which sets the names it uses.
 
 ##### DR-01 - Action - Add the Gorfou section
 
+- **Remaining:** run the examples never run as written: the workflow examples that add jobs of the
+  application's own or use the release outputs (on GitHub), the backend command example in the
+  application's window and the dev overlay example. Check the published links once the site is.
 - **Type:** Feature.
 - **Agent:** capable model / high effort — many pages, links and screenshots move.
-- **Pre-requisites:** GR-06.
+- **Pre-requisites:** None.
 - **Context:** how to use the template is spread over the README and the contributing pages.
 - **Functional description:** a "Gorfou" menu leads someone from creating a repository to
   customizing and updating it.
@@ -375,9 +327,11 @@ It follows Story GR, which sets the names it uses.
 
 ##### DR-04 - Action - Document how to upgrade Gorfou
 
+- **Remaining:** after the next release, run the example upgrade against GitHub and replace its
+  made-up versions.
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — a guide checked by running it.
-- **Pre-requisites:** DR-01.
+- **Pre-requisites:** None.
 - **Context:** the update command is described among the contributing pages, without a walkthrough
   of an upgrade from start to finish.
 - **Functional description:** a page of the Gorfou section takes the maintainer of an application
@@ -393,34 +347,6 @@ It follows Story GR, which sets the names it uses.
     previous state.
   - It covers skipping several versions at once, and what a major version means.
   - It shows a complete example upgrade with its output, run as written.
-
-##### DR-02 - Action - Keep the Gorfou section out of applications' documentation
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — an extension of the new repository setup.
-- **Pre-requisites:** DR-01.
-- **Context:** a new repository would copy the section.
-- **Functional description:** the documentation of an application built from Gorfou shows only its
-  Usage and Contributing sections.
-- **Functional requirements:**
-  - The setup of a new repository removes the Gorfou pages, their images and their menu and sidebar
-    entries; its pages that need them link to Gorfou's published documentation.
-  - A template update doesn't bring them back.
-  - A test sets a repository up and builds its documentation: no Gorfou page or menu, no broken
-    link.
-
-##### DR-03 - Action - Make Usage the guide of the example application
-
-- **Type:** Precision.
-- **Agent:** capable model / medium effort — rewrites a few pages for another reader.
-- **Pre-requisites:** DR-01.
-- **Context:** the usage pages mix the example application and the template.
-- **Functional description:** Usage explains installing and using the example application, and
-  nothing about the template.
-- **Functional requirements:**
-  - Its pages speak to the application's user; template topics are in the Gorfou section.
-  - `AGENTS.md` says which section a new page or example goes to, and the starting `AGENTS.md` that
-    an application has only Usage and Contributing.
 
 #### Story WPB - Windows Portable Build
 
