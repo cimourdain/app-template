@@ -4,25 +4,25 @@ Rules every AI coding agent must follow when making changes in this repository. 
 [TODO.md](./TODO.md) for the backlog this template is built from, and
 [DECISIONS.md](./DECISIONS.md) for the decisions already taken (stack, packaging, identity,
 licensing). This repository is itself a **template**: a repository created from it receives
-`template/` by updates, and starts with its own version of this file,
-[template/starter/AGENTS.md](./template/starter/AGENTS.md).
+`gorfou/` by updates, and starts with its own version of this file,
+[gorfou/starter/AGENTS.md](./gorfou/starter/AGENTS.md).
 
 ## Template Layout
 
 Read [docs/en/contributing/template.md](./docs/en/contributing/template.md) before adding or moving
 code. It says who owns which file.
 
-- Code every application shares goes to the **template**: `template/` (frontend in
-  `template/frontend/`, backend in `template/backend/plugin/`, the application's start in
-  `template/frontend/src/main.ts` and `template/backend/host/`, scripts, configuration bases) and
+- Code every application shares goes to the **template**: `gorfou/` (frontend in
+  `gorfou/frontend/`, backend in `gorfou/backend/plugin/`, the application's start in
+  `gorfou/frontend/src/main.ts` and `gorfou/backend/host/`, scripts, configuration bases) and
   the `.github/workflows/template-*.yml` workflows. It names no application and holds nothing an
   application changes or generates: it reads the identity and the application folder.
 - What is specific to this application goes in the application folder, `app/`: its frontend,
   backend, Rust dependencies, Tauri configuration, capabilities and icons (`app/resources/`).
 - A change a repository created from the template must follow by hand, such as a new dependency or
   permission in its own files, gets a note under "Unreleased" in
-  [template/UPGRADE_NOTES.md](./template/UPGRADE_NOTES.md).
-- A new repository starts with the files of `template/starter/`: when a change affects one of them,
+  [gorfou/UPGRADE_NOTES.md](./gorfou/UPGRADE_NOTES.md).
+- A new repository starts with the files of `gorfou/starter/`: when a change affects one of them,
   or adds a contributing page, update its starting version too.
 
 ## Template Identity
@@ -37,7 +37,7 @@ ever touches that one source (plus the icon files it points to).
 
 Read [docs/en/contributing/architecture.md](./docs/en/contributing/architecture.md) before
 changing code: its "Code patterns" section holds the code style rules (Vue/TypeScript on the
-frontend, Rust in the backend crates: `template/backend/host/`, `template/backend/plugin/` and
+frontend, Rust in the backend crates: `gorfou/backend/host/`, `gorfou/backend/plugin/` and
 `app/backend/`), and the rest of the page the process boundaries and how they talk to each other
 through Tauri commands.
 
@@ -106,7 +106,7 @@ a word, and what remains when it is not simply done.
 Before considering any change complete:
 
 1. The change is covered by tests (Vitest for the frontend, `cargo test` for the backend crates,
-   Node's test runner for the scripts of `template/scripts/`).
+   Node's test runner for the scripts of `gorfou/scripts/`).
 2. `make tests`, `make lint` and `make typecheck` all pass, `make build-system-unpacked` when the
    change could affect packaging, and `make build-docs` when the documentation changed (it fails
    on a dead link).

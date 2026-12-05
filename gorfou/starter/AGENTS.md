@@ -7,7 +7,7 @@ taken.
 ## Template Files
 
 This project is built from the template [{{TEMPLATE_REPOSITORY}}](https://github.com/{{TEMPLATE_REPOSITORY}}).
-**Never edit, add or remove a file of `template/` or a `.github/workflows/template-*.yml`
+**Never edit, add or remove a file of `gorfou/` or a `.github/workflows/template-*.yml`
 workflow:** a template update replaces them, and `make lint` fails when one differs from its recorded
 checksum. Extend them from the repository's own files (see
 [docs/en/contributing/template.md](./docs/en/contributing/template.md)). A fix to template code is
@@ -15,13 +15,13 @@ made in the template, then received with `make template-update`.
 
 What is specific to the application goes in the application folder, `{{APP_FOLDER}}/`: its
 frontend, backend, Rust dependencies, Tauri configuration, capabilities and icons. The template's
-`template/frontend/` and `template/backend/host/` only start the application.
+`gorfou/frontend/` and `gorfou/backend/host/` only start the application.
 
 ## Template Identity
 
 The app's display name, package name, identifier, description, author, license and repository are
 read from their single source, `app.identity.json`, or from what is generated from it: never
-hardcode them a second time. After a change to it, run `node template/scripts/sync-identity.mjs`.
+hardcode them a second time. After a change to it, run `node gorfou/scripts/sync-identity.mjs`.
 
 ## Code Patterns
 

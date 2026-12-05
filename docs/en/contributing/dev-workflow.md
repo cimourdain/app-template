@@ -11,7 +11,7 @@ can update to:
    the packages.
 
 The [workflows](#workflow-files) are in `.github/workflows/`, and the local actions they share in
-`template/actions/`. Creating a repository from the template and updating it from the template are
+`gorfou/actions/`. Creating a repository from the template and updating it from the template are
 in [Using the template](./template.md).
 
 Two repository settings must be changed by hand, since no file of the
@@ -100,7 +100,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./template/actions/setup-build
+      - uses: ./gorfou/actions/setup-build
         with:
           rust: 'false'
       - run: make check-seed
@@ -146,7 +146,7 @@ jobs:
         with:
           ref: refs/tags/${{ needs.release.outputs.tag_name }}
           persist-credentials: false
-      - uses: ./template/actions/upload-release-assets
+      - uses: ./gorfou/actions/upload-release-assets
         with:
           tag: ${{ needs.release.outputs.tag_name }}
           files: LICENSE.md
@@ -212,7 +212,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./template/actions/setup-build
+      - uses: ./gorfou/actions/setup-build
         with:
           rust: 'false'
       - env:
@@ -230,13 +230,13 @@ jobs:
   cancel the run as a deadlock.
 
 `make tests` checks the permissions, the secrets and the concurrency groups
-(`template/scripts/workflows.test.mjs`). It reads the files without a YAML parser, so write the
+(`gorfou/scripts/workflows.test.mjs`). It reads the files without a YAML parser, so write the
 callers' `jobs`, `permissions`, `secrets` and `concurrency` as indented blocks, not between braces.
 
 ## Commit messages
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), with the rules
-of `@commitlint/config-conventional`. They are in `template/config/commitlint.cjs`, which
+of `@commitlint/config-conventional`. They are in `gorfou/config/commitlint.cjs`, which
 `commitlint.config.cjs` extends with the repository's own rules (see
 [Configuration](./architecture.md#configuration)):
 
@@ -296,7 +296,7 @@ The `CI` workflow (`ci.yml`, calling `template-ci.yml`) publishes nothing.
 - A newer commit on the same pull request, or on `main`, cancels the run still in progress.
 - Both this workflow and the commit check skip all their jobs on a pull request whose branch name
   starts with `release-please` (a fork's branch of that name is checked). Don't give your own branches such a name.
-- The `template/actions/setup-build` action installs the toolchains, from the versions the project
+- The `gorfou/actions/setup-build` action installs the toolchains, from the versions the project
   files pin.
 
 ## Releases
@@ -316,13 +316,13 @@ release-please reads `.release/release-please-config.json` and cannot extend a b
 file is generated and committed. Don't edit it. It is built from, each one winning over the ones
 above it:
 
-| Source                                     | Owner      | Holds                                                  |
-| ------------------------------------------ | ---------- | ------------------------------------------------------ |
-| `template/config/release-please.base.json` | Template   | The release type, tag format and changelog sections    |
-| `app.identity.json`                        | Repository | `packageName`, as `packages["."]["package-name"]`      |
-| `.release/release-please.app.json`         | Repository | Optional: the repository's own release-please settings |
+| Source                                   | Owner      | Holds                                                  |
+| ---------------------------------------- | ---------- | ------------------------------------------------------ |
+| `gorfou/config/release-please.base.json` | Template   | The release type, tag format and changelog sections    |
+| `app.identity.json`                      | Repository | `packageName`, as `packages["."]["package-name"]`      |
+| `.release/release-please.app.json`       | Repository | Optional: the repository's own release-please settings |
 
-`node template/scripts/sync-identity.mjs` writes it. With `--check`, which `make lint` and
+`node gorfou/scripts/sync-identity.mjs` writes it. With `--check`, which `make lint` and
 `make lint-check` run, it fails when the file is out of date.
 
 `release-please.app.json` has the shape of a release-please configuration, with only what it adds or
@@ -347,7 +347,7 @@ For instance, to also update the version written in a file of your own:
 }
 ```
 
-The template repository uses this to update `version` in `template/template.json` at each of its
+The template repository uses this to update `version` in `gorfou/template.json` at each of its
 releases. According to release-please's
 [JSON updater](https://github.com/googleapis/release-please/blob/main/src/updaters/generic-json.ts),
 only the `X.Y.Z` part of the string at `jsonpath` is replaced, so the tag keeps its `v`. The
@@ -376,8 +376,8 @@ If your file already has settings, such as `extra-files`, add these next to them
 configuration, check it, and commit both files:
 
 ```sh
-node template/scripts/sync-identity.mjs
-node template/scripts/sync-identity.mjs --check
+node gorfou/scripts/sync-identity.mjs
+node gorfou/scripts/sync-identity.mjs --check
 git diff .release/
 ```
 
@@ -392,11 +392,11 @@ app's version: only release-please does, in its release pull request.
 On a push to `main` with changes to release, release-please opens a release pull request, or updates
 the open one. It holds the new version in `package.json` and
 `.release/release-please-manifest.json`, and the new entries of `CHANGELOG.md`. Never edit those by
-hand. In the template repository, it also holds the new tag in `template/template.json`.
+hand. In the template repository, it also holds the new tag in `gorfou/template.json`.
 
 - **First version.** The manifest starts at `0.0.0`. The first release's version is the one the
   first release pull request proposes.
-- **The app's version** is `package.json`'s: `template/backend/host/tauri.conf.json` reads it from
+- **The app's version** is `package.json`'s: `gorfou/backend/host/tauri.conf.json` reads it from
   there. The crates' `Cargo.toml` are not bumped, so their version does not tell which release you
   have.
 - **Its checks.** The workflow opens the pull request with the default `GITHUB_TOKEN`. According to
@@ -414,15 +414,15 @@ Merging the release pull request is what releases. release-please tags the versi
 the version number) and creates the GitHub release. The release is public at once, before any
 package is attached. The other jobs then run, only when a release was created:
 
-| Job                       | What it does                                                                                                          |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `release-please`          | After creating the release, appends the documentation site's address to its notes                                     |
-| `updater-signing`         | Runs `template/scripts/updater-signing.mjs` to decide whether the builds sign [updates](#desktop-auto-update-signing) |
-| `build-linux`             | Attaches the AppImage, deb and rpm packages (x86_64), built on Ubuntu 24.04                                           |
-| `build-windows`           | Attaches the NSIS and MSI installers (x86_64)                                                                         |
-| `build-macos`             | Attaches a universal disk image (Apple Silicon and Intel)                                                             |
-| `publish-update-manifest` | Signed releases only, after the three desktop builds: attaches `latest.json`                                          |
-| `build-android`           | A stub: it attaches nothing, and succeeds with a notice saying so                                                     |
+| Job                       | What it does                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `release-please`          | After creating the release, appends the documentation site's address to its notes                                   |
+| `updater-signing`         | Runs `gorfou/scripts/updater-signing.mjs` to decide whether the builds sign [updates](#desktop-auto-update-signing) |
+| `build-linux`             | Attaches the AppImage, deb and rpm packages (x86_64), built on Ubuntu 24.04                                         |
+| `build-windows`           | Attaches the NSIS and MSI installers (x86_64)                                                                       |
+| `build-macos`             | Attaches a universal disk image (Apple Silicon and Intel)                                                           |
+| `publish-update-manifest` | Signed releases only, after the three desktop builds: attaches `latest.json`                                        |
+| `build-android`           | A stub: it attaches nothing, and succeeds with a notice saying so                                                   |
 
 The builds check out the release's tag, use the `release` [flavor](./local-usage.md#build-flavors)
 and no cache.
@@ -467,7 +467,7 @@ the app checks for updates yet (Story ABT in the backlog).
 `REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY`. Until the setup below is done, releases go on, but they
 carry no update signature and no `latest.json`.
 
-`template/scripts/updater-signing.mjs` enables signing only when the public key is not the
+`gorfou/scripts/updater-signing.mjs` enables signing only when the public key is not the
 placeholder (nor empty) and the `TAURI_SIGNING_PRIVATE_KEY` secret exists. Otherwise it says what is
 missing, in a notice while there is no public key, and in a warning when there is one but no secret.
 It never receives the private key.
@@ -511,7 +511,7 @@ build log when they don't. After the first signed release, check that log for th
 ### What a release publishes
 
 When the secret exists and the public key is not the placeholder, the release workflow builds with
-`template/backend/host/tauri.updater.conf.json`, which sets `bundle.createUpdaterArtifacts`. Local builds and
+`gorfou/backend/host/tauri.updater.conf.json`, which sets `bundle.createUpdaterArtifacts`. Local builds and
 pull request builds never use that file, so they need no key.
 
 | System  | Update bundle                       | Attached with it |
@@ -521,7 +521,7 @@ pull request builds never use that file, so they need no key.
 | macOS   | The universal app, as `.app.tar.gz` | Its `.sig`       |
 
 Once the three desktop builds have succeeded, the workflow downloads the release's `.sig` files and
-runs `template/scripts/updater-manifest.mjs`, then attaches the `latest.json` it writes. The
+runs `gorfou/scripts/updater-manifest.mjs`, then attaches the `latest.json` it writes. The
 manifest holds the version (from `package.json`), the release's notes and date and, for each system,
 processor and package type, the address of the bundle and its signature. The AppImage (Linux) and
 the NSIS installer (Windows) are also the choice when the package type has no entry of its own. The
@@ -530,7 +530,7 @@ a bundle or a signature is missing.
 
 The app reads
 `https://github.com/%REPOSITORY%/releases/latest/download/latest.json`, an address
-`template/scripts/sync-identity.mjs` writes from `app.identity.json`. Therefore:
+`gorfou/scripts/sync-identity.mjs` writes from `app.identity.json`. Therefore:
 
 - The repository's releases must be public: the app sends no credentials.
 - From the moment a release is created until `latest.json` is attached, and for a release made

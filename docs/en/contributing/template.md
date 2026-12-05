@@ -9,7 +9,7 @@ as long as each side stays in its own files. This page says which files are whos
 
 | Files                              | Owner      | A template update                  |
 | ---------------------------------- | ---------- | ---------------------------------- |
-| `template/`                        | Template   | Replaces it                        |
+| `gorfou/`                          | Template   | Replaces it                        |
 | `.github/workflows/template-*.yml` | Template   | Replaces them                      |
 | Everything else                    | Repository | Only rewrites the generated values |
 
@@ -22,9 +22,9 @@ What is yours includes:
 
 - the [application folder](./architecture.md#application-folder): what makes your application its
   own, its frontend, backend, Tauri configuration, capabilities and `resources/` (the icons). A
-  template update never writes it. The template's Tauri project, `template/backend/host/`, builds
+  template update never writes it. The template's Tauri project, `gorfou/backend/host/`, builds
   the application from it: its
-  [README](https://github.com/%REPOSITORY%/blob/main/template/backend/host/README.md) explains how.
+  [README](https://github.com/%REPOSITORY%/blob/main/gorfou/backend/host/README.md) explains how.
 - the root `Cargo.toml`, the Cargo workspace of the template's crates and of yours, and its
   `Cargo.lock`, which changes when you add a Rust dependency.
 - `app.identity.json`, `docs/`, the README and the other files of the root.
@@ -36,10 +36,10 @@ Some of your files are written for you, so don't edit these by hand:
 
 | What                                                                                                                                                      | Written by                                    |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| The identity's values in `package.json`, the root `Cargo.toml`, the application folder's `backend/tauri.*.conf.json` and the README's documentation links | `node template/scripts/sync-identity.mjs`     |
+| The identity's values in `package.json`, the root `Cargo.toml`, the application folder's `backend/tauri.*.conf.json` and the README's documentation links | `node gorfou/scripts/sync-identity.mjs`       |
 | `.release/release-please-config.json`                                                                                                                     | The same script                               |
 | The application folder's `resources/icons-<flavor>/` and `resources/app-icon*.svg`                                                                        | `make icons`                                  |
-| `template/checksums.json`, which each repository records for itself                                                                                       | `make template-setup`, `make template-update` |
+| `gorfou/checksums.json`, which each repository records for itself                                                                                         | `make template-setup`, `make template-update` |
 | The version, `CHANGELOG.md` and the release manifest                                                                                                      | release-please                                |
 
 ## Creating a repository
@@ -57,7 +57,7 @@ Once:
    make template-setup
    ```
 
-   It runs `template/scripts/template-setup.mjs`, which needs only Node and git (the make target
+   It runs `gorfou/scripts/template-setup.mjs`, which needs only Node and git (the make target
    also checks that pnpm is on your `PATH`), no `make install`, and commits nothing.
 
 4. Do the next steps it prints: install and type check, icons, license holder, update signing key,
@@ -97,16 +97,16 @@ git add -A
 git commit -m "chore: set up reading-list"
 ```
 
-The setup renames `app/` to `reading-list/`, records `template/checksums.json` and prints the next
+The setup renames `app/` to `reading-list/`, records `gorfou/checksums.json` and prints the next
 steps. Running `make template-setup` again is [refused](#when-the-setup-refuses), with
-`this project is already set up (template/checksums.json exists)`.
+`this project is already set up (gorfou/checksums.json exists)`.
 
 ### What the setup changes
 
 - **Application folder.** It renames it after `packageName` (setting `appFolder` to it when the file
   has that field), and the identity sync writes the new path into the root `Cargo.toml` and the
   folder's icon paths into its `backend/tauri.*.conf.json`.
-- **Starting versions.** Each file of `template/starter/` replaces the one at the same path from the
+- **Starting versions.** Each file of `gorfou/starter/` replaces the one at the same path from the
   root: `README.md`, `AGENTS.md`, `TODO.md` (the backlog's conventions, with no Story nor question),
   `DECISIONS.md`, the documentation's index, the quickstart and the contributing pages, which link to
   this documentation for the template, the tooling and the releases. The other pages stay, as does
@@ -116,7 +116,7 @@ steps. Running `make template-setup` again is [refused](#when-the-setup-refuses)
 - **History.** `CHANGELOG.md` is emptied, and the release manifest and the app's version are set to
   `0.0.0`. The entry of `.release/release-please.app.json` that records the template's releases is
   removed, and the file when nothing else is in it.
-- **Identity and checksums.** It runs `template/scripts/sync-identity.mjs`, then records the
+- **Identity and checksums.** It runs `gorfou/scripts/sync-identity.mjs`, then records the
   [checksums](#checksums) of the template's files.
 
 It leaves `LICENSE.md`, the icons and the updater's public key for you: it can't tell whether the
@@ -130,8 +130,8 @@ It changes nothing when:
 
 - the project is not a git working tree with a commit;
 - it is the template's own repository: `repository` in `app.identity.json` still names the one of
-  `template/template.json`;
-- it is already set up: `template/checksums.json` exists, so running it twice can't replace your
+  `gorfou/template.json`;
+- it is already set up: `gorfou/checksums.json` exists, so running it twice can't replace your
   files;
 - anything but `app.identity.json` has an uncommitted change, or an untracked file is where it
   writes;
@@ -140,7 +140,7 @@ It changes nothing when:
 
 If a later step fails, it puts everything back. If it is killed, or you change your mind before
 committing, `git restore -- . ':(exclude)app.identity.json'` restores the tracked files, and
-`git status` lists the untracked ones to remove: the renamed folder and `template/checksums.json`.
+`git status` lists the untracked ones to remove: the renamed folder and `gorfou/checksums.json`.
 
 ## Customizing
 
@@ -153,7 +153,7 @@ Add to the template from your own files:
 | Add a Rust dependency to the backend             | The application folder's `backend/Cargo.toml` ([how](./architecture.md#backend-dependencies))                            |
 | Grant a permission to a window                   | A file of the application folder's `backend/capabilities/` ([how](./architecture.md#capabilities))                       |
 | Change a Tauri setting, such as the window       | The application folder's `backend/tauri.app.conf.json` ([how](./architecture.md#tauri-configuration))                    |
-| Change the names, identifier or repository       | `app.identity.json`, then `node template/scripts/sync-identity.mjs`                                                      |
+| Change the names, identifier or repository       | `app.identity.json`, then `node gorfou/scripts/sync-identity.mjs`                                                        |
 | Change the icons                                 | The application folder's `resources/app-icons.toml`, then `make icons` ([how](./local-usage.md#application-icons))       |
 | Change the lint, type check, build or site rules | The tool's [configuration file](./architecture.md#configuration)                                                         |
 | Add a make target                                | The root `Makefile` ([how](./local-usage.md#make-targets))                                                               |
@@ -164,11 +164,11 @@ Add to the template from your own files:
 
 The template's pages and sections are changed by identifier, so that an update can change what they
 show without touching your files. To change a template behaviour that none of these allows, ask for
-it in the template rather than editing `template/`.
+it in the template rather than editing `gorfou/`.
 
 **A third-party Tauri plugin** that the frontend calls can't be added from your files yet: Tauri's
 build reads the permissions of the Tauri project's direct dependencies only, and that project
-(`template/backend/host/`) is the template's. The template brings the plugins it needs (today the
+(`gorfou/backend/host/`) is the template's. The template brings the plugins it needs (today the
 opener and the updater). A plugin used only from Rust can be a dependency of the application
 folder's crate, which registers it, as long as no capability grants its permissions.
 
@@ -184,10 +184,17 @@ make template-update VERSION=v1.2.0
 committing your work: GitHub's default Actions token can't push workflow changes. It needs `git`,
 Node, pnpm on your `PATH` and the network, and nothing installed by `make install`. In the
 template's own repository, whose `app.identity.json` names the repository of
-`template/template.json`, it refuses to run.
+`gorfou/template.json`, it refuses to run.
 
-The version your repository holds is `version` in `template/template.json`, next to the template's
+The version your repository holds is `version` in `gorfou/template.json`, next to the template's
 `repository`. It is independent of your app's version.
+
+**Exception: from v1.1.0 to a version with `gorfou/`.** Up to v1.1.0 the template's folder was
+`template/`, and the update command of v1.1.0 can't bring a version where it is `gorfou/`: it exits
+with code 2 and changes nothing. A repository on v1.1.0 moves to such a version by hand, once, with
+the steps of the
+[upgrade notes](https://github.com/%REPOSITORY%/blob/main/gorfou/UPGRADE_NOTES.md). The command
+described here works again from there.
 
 ### Example: updating a project
 
@@ -215,20 +222,20 @@ make template-update VERSION=v9.9.9 TEMPLATE_SOURCE=../gorfou
 ```
 
 The update warns that the tag records another version, then records `v9.9.9` in
-`template/template.json`. Don't push such a tag, and don't commit that update to your project:
+`gorfou/template.json`. Don't push such a tag, and don't commit that update to your project:
 discard it once you have tried it.
 
 ### What an update does
 
-1. It downloads the tag from the GitHub repository named in `template/template.json`.
+1. It downloads the tag from the GitHub repository named in `gorfou/template.json`.
    `TEMPLATE_SOURCE=<address or path>` takes another git repository, such as a local clone or a fork.
-2. It replaces `template/` and `.github/workflows/template-*.yml` with the version's, deleting the
+2. It replaces `gorfou/` and `.github/workflows/template-*.yml` with the version's, deleting the
    files the version no longer has, and lists what it added, changed and removed. It writes nothing
-   else itself, and never deletes a file outside these. Ignored files of `template/`, such as build
+   else itself, and never deletes a file outside these. Ignored files of `gorfou/`, such as build
    output and `node_modules`, stay. The
    [application folder](./architecture.md#application-folder) is never written.
 3. The received version then prints its [upgrade notes](#upgrade-notes) since the version you had,
-   regenerates the generated files (`template/scripts/sync-identity.mjs`) and records the checksums
+   regenerates the generated files (`gorfou/scripts/sync-identity.mjs`) and records the checksums
    of its files.
 
 Nothing is committed. Then:
@@ -256,11 +263,11 @@ It changes nothing when:
 If a step fails after the files were replaced, it puts them back, and the tracked files the
 generation changed. A file made outside the template's folders is kept and named. If the command is
 killed, or the computer stops, restore with `git restore .`, then remove the untracked files of
-`template/` and `.github/workflows/template-*.yml` that `git status` lists.
+`gorfou/` and `.github/workflows/template-*.yml` that `git status` lists.
 
 ### Checksums
 
-`template/checksums.json` holds the checksum of each template file. Commit it. `make lint` and
+`gorfou/checksums.json` holds the checksum of each template file. Commit it. `make lint` and
 `make lint-check` fail when a template file differs from it, is missing or is not listed:
 fix template code in the template, then receive the fix by an update. A project without this file,
 as the template's own repository, is not checked. The [setup](#creating-a-repository) records it,
@@ -268,20 +275,20 @@ or else the first update, and until then can't detect committed edits, which it 
 
 - Ignored files are left out, and line endings are not compared, so a checkout with CRLF line
   endings passes.
-- The files the app's build regenerates in `template/backend/plugin/permissions/` (`autogenerated/`
-  and `schemas/`) are not checked. What the build and the tools write elsewhere in `template/`, such
-  as `template/backend/host/gen/`, is ignored by `template/.gitignore`, so it is not checked either. With another Tauri version than the template's, a build may rewrite
+- The files the app's build regenerates in `gorfou/backend/plugin/permissions/` (`autogenerated/`
+  and `schemas/`) are not checked. What the build and the tools write elsewhere in `gorfou/`, such
+  as `gorfou/backend/host/gen/`, is ignored by `gorfou/.gitignore`, so it is not checked either. With another Tauri version than the template's, a build may rewrite
   them: commit or restore them before an update, which replaces them.
-- `make lint` runs `eslint . --fix`, which also covers `template/`: a rule of your own that rewrites
+- `make lint` runs `eslint . --fix`, which also covers `gorfou/`: a rule of your own that rewrites
   a template file makes the check fail. Limit such rules to your own folders.
 
 ## Upgrade notes
 
-`template/UPGRADE_NOTES.md` tells what a repository must change by hand: its own files and GitHub
+`gorfou/UPGRADE_NOTES.md` tells what a repository must change by hand: its own files and GitHub
 settings. It has one `## vX.Y.Z` section per version, newest first, under `## Unreleased` for the
 changes no release holds yet. An update prints the sections after your version, up to the one
 received. After an update, the file is in your repository; the
-[latest one](https://github.com/%REPOSITORY%/blob/main/template/UPGRADE_NOTES.md) is on GitHub.
+[latest one](https://github.com/%REPOSITORY%/blob/main/gorfou/UPGRADE_NOTES.md) is on GitHub.
 
 ### Naming the upgrade notes
 

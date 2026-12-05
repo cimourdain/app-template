@@ -1,7 +1,7 @@
 # Upgrade notes
 
 What a repository created from the template must check or change by hand when it takes a newer
-version of the template. A template update replaces `template/` and
+version of the template. A template update replaces `gorfou/` and
 `.github/workflows/template-*.yml` only: what is listed here concerns the repository's own files and
 its GitHub settings.
 
@@ -9,14 +9,79 @@ One section per template version, newest first, titled `## vX.Y.Z`. Changes that
 are under `## Unreleased`, which is renamed after the version before its release.
 `make template-update` prints the sections between the repository's version and the one it brings.
 
+The template's folder, now `gorfou/`, was `template/` up to v1.1.0. The sections of v1.1.0 and older
+keep the paths of the versions they describe: follow them with those paths.
+
 ## Unreleased
 
 ### The template is renamed Gorfou
 
-The template's repository is now `cimourdain/gorfou`, formerly `cimourdain/app-template`. Your
-application's name, identifier and repository don't change. The update that brings this version
-still downloads from the former address, which GitHub redirects; `template/template.json` then
-names the new one.
+The template's repository is now `cimourdain/gorfou`, formerly `cimourdain/app-template`, and its
+folder `gorfou/`, formerly `template/`. Your application's name, identifier and repository don't
+change.
+
+**The update command of v1.1.0 can't bring this version**, which has no `template/` folder:
+`make template-update` exits with code 2, saying the version
+`can't be brought by this command, it has no template/template.json, ...`, and changes nothing. The
+end of that message, about versions older than the template updates, doesn't apply here. Move to
+this version by hand, once; the later updates use `make template-update` again.
+
+Run these from the root of your repository, with your work committed, in a POSIX shell (Git Bash on
+Windows). Replace `vX.Y.Z` with the version you take.
+
+1. **Check that you edited no template file**, as its edits would be lost. This must succeed:
+
+   ```sh
+   node template/scripts/template-checksums.mjs
+   ```
+
+2. **Download the version** next to your repository, in a folder that doesn't exist yet:
+
+   ```sh
+   git clone --depth 1 --branch vX.Y.Z https://github.com/cimourdain/gorfou ../gorfou-vX.Y.Z
+   ```
+
+3. **Replace the template's files.** `rm` removes what git ignores in `template/`, such as
+   `node_modules` and build output:
+
+   ```sh
+   git rm -r -q template '.github/workflows/template-*.yml'
+   rm -rf template
+   git -C ../gorfou-vX.Y.Z archive vX.Y.Z gorfou ':(glob).github/workflows/template-*.yml' | tar -x
+   ```
+
+4. **Replace the paths in your own files**, then review them with `git diff`: a folder of your own
+   named `template` must keep its name.
+
+   ```sh
+   git grep -z -lIE '(^|[^@A-Za-z0-9_-])template/' -- . ':!CHANGELOG.md' ':!gorfou' \
+     ':!.github/workflows/template-*.yml' |
+     xargs -0 perl -pi -e 's#(?<![\@A-Za-z0-9_-])template/#gorfou/#g'
+   ```
+
+   Files that git doesn't track are not searched: change theirs yourself.
+
+5. **Regenerate** the generated files and record the template's checksums. This also prints these
+   notes:
+
+   ```sh
+   node gorfou/scripts/template-post-update.mjs --root . --from v1.1.0 --to vX.Y.Z
+   ```
+
+6. **Check**, then follow the two points below, review and commit:
+
+   ```sh
+   make install
+   make typecheck
+   make tests
+   make lint-check
+   git add -A
+   git commit -m "chore(template): update to vX.Y.Z"
+   ```
+
+   Then delete `../gorfou-vX.Y.Z`.
+
+Also:
 
 - **Replace the links** to the former documentation site, which GitHub doesn't redirect: in your
   files (`README.md`, `AGENTS.md`, `DECISIONS.md`, `docs/en/`), replace

@@ -7,57 +7,57 @@ in [DECISIONS.md](https://github.com/%REPOSITORY%/blob/main/DECISIONS.md).
 
 ## Frontend and backend
 
-| Side     | Code                                  | Runs as                         | Role                                 |
-| -------- | ------------------------------------- | ------------------------------- | ------------------------------------ |
-| Frontend | `template/frontend/`, `app/frontend/` | Web page in the system webview  | Vue 3 (Composition API), TypeScript  |
-| Backend  | `template/backend/`, `app/backend/`   | Native Rust process, with Tauri | Creates the window, answers commands |
+| Side     | Code                                | Runs as                         | Role                                 |
+| -------- | ----------------------------------- | ------------------------------- | ------------------------------------ |
+| Frontend | `gorfou/frontend/`, `app/frontend/` | Web page in the system webview  | Vue 3 (Composition API), TypeScript  |
+| Backend  | `gorfou/backend/`, `app/backend/`   | Native Rust process, with Tauri | Creates the window, answers commands |
 
 `app/` is the [application folder](#application-folder): what is specific to this application.
-The template's frontend package and its Tauri project (`template/backend/host/`) start the
+The template's frontend package and its Tauri project (`gorfou/backend/host/`) start the
 application from that folder; the
-[README of `template/backend/host/`](https://github.com/%REPOSITORY%/blob/main/template/backend/host/README.md)
+[README of `gorfou/backend/host/`](https://github.com/%REPOSITORY%/blob/main/gorfou/backend/host/README.md)
 explains its files. [Using the template](./template.md#ownership) sums up which files are the
 template's and which are the repository's.
 
 The two sides don't share memory. The frontend asks the backend for something through Tauri's
 inter-process communication (IPC).
 
-- **Frontend.** `template/frontend/index.html` loads `template/frontend/src/main.ts`, which starts
-  the template's frontend package (`@template/frontend`, in `template/frontend/`) with the
+- **Frontend.** `gorfou/frontend/index.html` loads `gorfou/frontend/src/main.ts`, which starts
+  the template's frontend package (`@template/frontend`, in `gorfou/frontend/`) with the
   application folder's pages and settings sections (`@application/frontend`, in `app/frontend/`):
   see the [frontend extension point](#frontend-pages-and-settings-sections). Today the only page is
   `home`, which the application fills with its starter screen. Vite, whose root is
-  `template/frontend/`, bundles it into the root's `dist/`; in development, Tauri loads it from
+  `gorfou/frontend/`, bundles it into the root's `dist/`; in development, Tauri loads it from
   Vite's server on port 1420.
-- **Backend.** `template/backend/host/src/main.rs` only calls `run()` of the library `app_lib`
-  (`template/backend/host/src/lib.rs`). `run()` registers the opener plugin, the template's plugin
-  (`template/backend/plugin/`), the application's plugin (`app/backend/`) and, on desktop, the
+- **Backend.** `gorfou/backend/host/src/main.rs` only calls `run()` of the library `app_lib`
+  (`gorfou/backend/host/src/lib.rs`). `run()` registers the opener plugin, the template's plugin
+  (`gorfou/backend/plugin/`), the application's plugin (`app/backend/`) and, on desktop, the
   updater plugin, then creates the window with the product name of the running config as its title.
   See the [backend extension point](#backend-plugins).
-- **Permissions.** `template/backend/host/capabilities/template.json` grants the main window
+- **Permissions.** `gorfou/backend/host/capabilities/template.json` grants the main window
   `core:default`, `opener:default` and `template:default` (every command of the template's plugin);
   `template-desktop.json` adds `updater:default` on Linux, macOS and Windows. The application's
   `app/backend/capabilities/default.json` grants `application:default` (every command of the
   application's plugin). See [Capabilities](#capabilities). No content security policy is set (`csp`
-  is `null` in `template/backend/host/tauri.conf.json`).
+  is `null` in `gorfou/backend/host/tauri.conf.json`).
 - **Updates.** Desktop builds include `tauri-plugin-updater`, with its JavaScript bindings
   `@tauri-apps/plugin-updater`. No code calls it yet (**planned**, Story ABT). Its public key and
   the update manifest's address are under `plugins.updater` in `app/backend/tauri.app.conf.json`;
   see [Desktop auto-update signing](./dev-workflow.md#desktop-auto-update-signing).
 - **Identity.** The app's names, identifier, description, author, license and repository are defined
-  in `app.identity.json`. `template/scripts/sync-identity.mjs` copies the values that the package
+  in `app.identity.json`. `gorfou/scripts/sync-identity.mjs` copies the values that the package
   and Tauri files must repeat (`package.json`, the root `Cargo.toml` and the application folder's
   `backend/tauri.*.conf.json`), points the README's documentation links at the repository's GitHub
   Pages site, writes the application folder's path into the root `Cargo.toml` and its icons' paths
   into the Tauri files, and generates the
-  [release configuration](./dev-workflow.md#release-configuration). `template/frontend/src/appFlavor.ts`
+  [release configuration](./dev-workflow.md#release-configuration). `gorfou/frontend/src/appFlavor.ts`
   adds the build flavor's suffix to the display name (see
   [Build flavors](./local-usage.md#build-flavors)).
 - **Window title.** The optional `emoji` field of `app.identity.json` goes before the display name
   in the window title only: the product, package, binary and file names never hold it, and
-  `sync-identity` writes it into no file. `template/backend/host/build.rs` passes it to the Rust
+  `sync-identity` writes it into no file. `gorfou/backend/host/build.rs` passes it to the Rust
   code, which titles the window when it creates it; `appWindowTitle()` of
-  `template/frontend/src/appFlavor.ts` gives the same title in TypeScript. Without the field, the
+  `gorfou/frontend/src/appFlavor.ts` gives the same title in TypeScript. Without the field, the
   title is the display name alone. It is a string without spaces. For instance, with this in
   `app.identity.json`:
 
@@ -78,7 +78,7 @@ inter-process communication (IPC).
   appWindowTitle('dev') // '📚 Reading List - DEV'
   ```
 
-- **Icons.** `template/tools/icon-generator/` is a command-line crate of its own, with its own
+- **Icons.** `gorfou/tools/icon-generator/` is a command-line crate of its own, with its own
   `Cargo.lock`, outside the repository's Cargo workspace and not part of the app's build. It draws
   the three flavors' SVGs from `app/resources/app-icons.toml`, and `make icons` then writes the
   `app/resources/icons-<flavor>/` files with `tauri icon`. Its modules: `config` (the values file),
@@ -88,7 +88,7 @@ inter-process communication (IPC).
 
 ## Template folder
 
-`template/` holds the tooling and the code that belong to the template rather than to the
+`gorfou/` holds the tooling and the code that belong to the template rather than to the
 application, the application's start included. A repository created from the template doesn't
 edit it: a [template update](./template.md#updating-from-the-template) replaces it. The
 [application folder](#application-folder) and the root files belong to the repository: they extend
@@ -96,35 +96,35 @@ the template's code through the [extension points](#extension-points). The templ
 also owns the `.github/workflows/template-*.yml` [workflow files](./dev-workflow.md#workflow-files),
 which the repository's own workflows call.
 
-| Path                             | Holds                                                                                                                                                                                             |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `template/template.json`         | The template's GitHub repository (`repository`) and tag (`version`)                                                                                                                               |
-| `template/UPGRADE_NOTES.md`      | What a repository must change by hand when it takes a newer template version                                                                                                                      |
-| `template/starter/`              | The files a [new repository](./template.md#creating-a-repository) starts with, at the paths they take from the root                                                                               |
-| `template/checksums.json`        | The checksums of the template's files, only in a repository created from the template                                                                                                             |
-| `template/template.mk`           | The [make targets](./local-usage.md#make-targets)                                                                                                                                                 |
-| `template/config/`               | The base [configuration](#configuration) of ESLint, TypeScript, Vite and commitlint, and of [releases](./dev-workflow.md#release-configuration)                                                   |
-| `template/vitepress/`            | The base [configuration](#configuration) of the documentation site, its helpers, tests                                                                                                            |
-| `template/scripts/`              | The Node scripts of the build, lint and release, with the script and base tests                                                                                                                   |
-| `template/tools/icon-generator/` | The [icon generator](./local-usage.md#application-icons)                                                                                                                                          |
-| `template/actions/`              | The composite actions of the [workflows](./dev-workflow.md)                                                                                                                                       |
-| `template/frontend/`             | The [frontend package](#frontend-pages-and-settings-sections) `@template/frontend`: `index.html`, the entry point `src/main.ts`, the application's start, the template's pages, the build flavors |
-| `template/backend/host/`         | The [Tauri project](#tauri-project) that builds the application (crate `app-host`): its start, base configuration and the template's capabilities                                                 |
-| `template/backend/plugin/`       | The [Tauri plugin](#backend-plugins) `tauri-plugin-template`: the template's commands and their permissions                                                                                       |
-| `template/.gitignore`            | What the template's builds and tools write inside `template/`, ignored whatever the repository's `.gitignore` says                                                                                |
+| Path                           | Holds                                                                                                                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gorfou/template.json`         | The template's GitHub repository (`repository`) and tag (`version`)                                                                                                                               |
+| `gorfou/UPGRADE_NOTES.md`      | What a repository must change by hand when it takes a newer template version                                                                                                                      |
+| `gorfou/starter/`              | The files a [new repository](./template.md#creating-a-repository) starts with, at the paths they take from the root                                                                               |
+| `gorfou/checksums.json`        | The checksums of the template's files, only in a repository created from the template                                                                                                             |
+| `gorfou/template.mk`           | The [make targets](./local-usage.md#make-targets)                                                                                                                                                 |
+| `gorfou/config/`               | The base [configuration](#configuration) of ESLint, TypeScript, Vite and commitlint, and of [releases](./dev-workflow.md#release-configuration)                                                   |
+| `gorfou/vitepress/`            | The base [configuration](#configuration) of the documentation site, its helpers, tests                                                                                                            |
+| `gorfou/scripts/`              | The Node scripts of the build, lint and release, with the script and base tests                                                                                                                   |
+| `gorfou/tools/icon-generator/` | The [icon generator](./local-usage.md#application-icons)                                                                                                                                          |
+| `gorfou/actions/`              | The composite actions of the [workflows](./dev-workflow.md)                                                                                                                                       |
+| `gorfou/frontend/`             | The [frontend package](#frontend-pages-and-settings-sections) `@template/frontend`: `index.html`, the entry point `src/main.ts`, the application's start, the template's pages, the build flavors |
+| `gorfou/backend/host/`         | The [Tauri project](#tauri-project) that builds the application (crate `app-host`): its start, base configuration and the template's capabilities                                                 |
+| `gorfou/backend/plugin/`       | The [Tauri plugin](#backend-plugins) `tauri-plugin-template`: the template's commands and their permissions                                                                                       |
+| `gorfou/.gitignore`            | What the template's builds and tools write inside `gorfou/`, ignored whatever the repository's `.gitignore` says                                                                                  |
 
-The scripts and make targets work on the project that holds `template/`: its `app.identity.json`,
+The scripts and make targets work on the project that holds `gorfou/`: its `app.identity.json`,
 application folder, `Cargo.toml` and other files stay at the root, and belong to the repository. The
-root `Makefile` only includes `template/template.mk`, followed by the repository's own targets.
+root `Makefile` only includes `gorfou/template.mk`, followed by the repository's own targets.
 
 ### Setup of a new repository
 
 `make template-setup` (see [Creating a repository](./template.md#creating-a-repository))
-runs `template/scripts/template-setup.mjs`, dependency-free like the other scripts. It prepares every
+runs `gorfou/scripts/template-setup.mjs`, dependency-free like the other scripts. It prepares every
 file before the first change, and undoes its changes if a step fails. It removes the template's 🐧
 from the identity's `emoji`. The files of
-`template/starter/` are copied to the same paths, their `{{NAME}}` placeholders filled from the
-identity and `template/template.json`; the documentation's `%APP_NAME%`-like placeholders are kept
+`gorfou/starter/` are copied to the same paths, their `{{NAME}}` placeholders filled from the
+identity and `gorfou/template.json`; the documentation's `%APP_NAME%`-like placeholders are kept
 for the site's build. A starting version is changed there: README links to the template's
 documentation are not allowed in it, since the identity sync points the README's documentation
 links at the project's site.
@@ -133,7 +133,7 @@ links at the project's site.
 
 `make template-update` (see [Updating from the template](./template.md#updating-from-the-template))
 is made of
-three dependency-free scripts of `template/scripts/`:
+three dependency-free scripts of `gorfou/scripts/`:
 
 - `template-checksums.mjs` defines what the template owns, and records and checks the checksums.
 - `template-update.mjs`, of the version the repository holds, checks the working tree, reads the
@@ -144,7 +144,7 @@ three dependency-free scripts of `template/scripts/`:
 
 The command line `template-post-update.mjs --root <dir> --from <old> --to <new>` is the contract
 between two template versions: keep it, as the scripts of an older version call it. A version must
-also keep the files the update requires: `template/template.json`, `template/template.mk` and the
+also keep the files the update requires: `gorfou/template.json`, `gorfou/template.mk` and the
 two update scripts. A new generation step goes in `template-post-update.mjs`. The make targets call
 the template's scripts directly, since an update doesn't write the repository's `package.json`.
 
@@ -154,15 +154,15 @@ A tool reads its configuration at a fixed place. The file there is the repositor
 takes the template's base and holds the repository's own settings. Change these files, never the
 base.
 
-| Repository file              | Template base                        | How the repository's settings apply                                              |
-| ---------------------------- | ------------------------------------ | -------------------------------------------------------------------------------- |
-| `eslint.config.mjs`          | `template/config/eslint.mjs`         | Entries added after the base's replace its rules, and add rules or ignored paths |
-| `commitlint.config.cjs`      | `template/config/commitlint.cjs`     | A rule replaces the base's rule of the same name                                 |
-| `tsconfig.json`              | `template/config/tsconfig.app.json`  | `compilerOptions` entries replace the base's; `include` replaces the whole list  |
-| `tsconfig.node.json`         | `template/config/tsconfig.node.json` | As `tsconfig.json`                                                               |
-| `docs/tsconfig.json`         | `template/config/tsconfig.docs.json` | As `tsconfig.json`                                                               |
-| `vite.config.ts`             | `template/config/vite.ts`            | Vite's `mergeConfig`: a value replaces the base's, a list is appended to it      |
-| `docs/.vitepress/config.mts` | `template/vitepress/config.ts`       | `mergeSiteConfig`: a value replaces the base's, a list is appended to it         |
+| Repository file              | Template base                      | How the repository's settings apply                                              |
+| ---------------------------- | ---------------------------------- | -------------------------------------------------------------------------------- |
+| `eslint.config.mjs`          | `gorfou/config/eslint.mjs`         | Entries added after the base's replace its rules, and add rules or ignored paths |
+| `commitlint.config.cjs`      | `gorfou/config/commitlint.cjs`     | A rule replaces the base's rule of the same name                                 |
+| `tsconfig.json`              | `gorfou/config/tsconfig.app.json`  | `compilerOptions` entries replace the base's; `include` replaces the whole list  |
+| `tsconfig.node.json`         | `gorfou/config/tsconfig.node.json` | As `tsconfig.json`                                                               |
+| `docs/tsconfig.json`         | `gorfou/config/tsconfig.docs.json` | As `tsconfig.json`                                                               |
+| `vite.config.ts`             | `gorfou/config/vite.ts`            | Vite's `mergeConfig`: a value replaces the base's, a list is appended to it      |
+| `docs/.vitepress/config.mts` | `gorfou/vitepress/config.ts`       | `mergeSiteConfig`: a value replaces the base's, a list is appended to it         |
 
 - **Replacing a list.** The merges of Vite and of the site only append to lists. To replace or remove
   an entry of the base, assign the property on the merged object before returning it.
@@ -174,15 +174,15 @@ base.
   Markdown settings. The menus and sidebars name the pages of `docs/en/`, so they are in
   `docs/.vitepress/config.mts`. `mergeSiteConfig` is VitePress's `mergeConfig`, except that a
   repository's `markdown.config` runs after the base's instead of replacing it.
-- **Tests.** `template/scripts/config-base.test.mjs` and `template/vitepress/config.test.ts` check
+- **Tests.** `gorfou/scripts/config-base.test.mjs` and `gorfou/vitepress/config.test.ts` check
   that the bases apply and that a repository's value replaces or completes them. The tests in
   `docs/.vitepress/` are the repository's, about its own pages and settings.
 
 The frontend's bases also cover the application folder: `tsconfig.app.json` checks
 `*/frontend/src/`, and `vite.ts` runs the tests of the folder that `app.identity.json` names.
 
-The site's base imports `appDisplayName()` from the template's `template/frontend/src/appFlavor.ts`.
-The frontend tsconfig base also checks the template's frontend package (`template/frontend/src/`).
+The site's base imports `appDisplayName()` from the template's `gorfou/frontend/src/appFlavor.ts`.
+The frontend tsconfig base also checks the template's frontend package (`gorfou/frontend/src/`).
 
 #### Examples of configuration
 
@@ -193,7 +193,7 @@ with. Run `make typecheck`, `make tests` and `make lint-check` after changing on
 files, so limit a rule that rewrites code to your own folders.
 
 ```js
-import template from './template/config/eslint.mjs'
+import template from './gorfou/config/eslint.mjs'
 
 export default [
   ...template,
@@ -213,7 +213,7 @@ Here and below, `app/` is the [application folder](#application-folder): write y
 
 ```js
 module.exports = {
-  extends: ['./template/config/commitlint.cjs'],
+  extends: ['./gorfou/config/commitlint.cjs'],
   rules: {
     // Replaces the base's limit of 100 characters.
     'header-max-length': [2, 'always', 72]
@@ -229,14 +229,14 @@ the template's sources, which the frontend imports: if they don't pass it, the t
 
 ```jsonc
 {
-  "extends": "./template/config/tsconfig.app.json",
+  "extends": "./gorfou/config/tsconfig.app.json",
   "compilerOptions": { "noImplicitReturns": true },
   // The whole list: the template's four paths, then yours.
   "include": [
     "*/frontend/src/**/*.ts",
     "*/frontend/src/**/*.vue",
-    "template/frontend/src/**/*.ts",
-    "template/frontend/src/**/*.vue",
+    "gorfou/frontend/src/**/*.ts",
+    "gorfou/frontend/src/**/*.vue",
     "shared/**/*.ts"
   ]
 }
@@ -246,9 +246,9 @@ the template's sources, which the frontend imports: if they don't pass it, the t
 
 ```jsonc
 {
-  "extends": "./template/config/tsconfig.node.json",
+  "extends": "./gorfou/config/tsconfig.node.json",
   // The whole list: the template's three paths, then yours.
-  "include": ["vite.config.ts", "app.identity.json", "template/config/vite.ts", "tools/**/*.ts"]
+  "include": ["vite.config.ts", "app.identity.json", "gorfou/config/vite.ts", "tools/**/*.ts"]
 }
 ```
 
@@ -256,7 +256,7 @@ the template's sources, which the frontend imports: if they don't pass it, the t
 
 ```json
 {
-  "extends": "../template/config/tsconfig.docs.json",
+  "extends": "../gorfou/config/tsconfig.docs.json",
   "compilerOptions": { "noImplicitReturns": true }
 }
 ```
@@ -266,7 +266,7 @@ server doesn't watch.
 
 ```ts
 import { defineConfig, mergeConfig } from 'vite'
-import { templateViteConfig } from './template/config/vite.ts'
+import { templateViteConfig } from './gorfou/config/vite.ts'
 
 export default defineConfig(() => {
   const config = mergeConfig(templateViteConfig(), {
@@ -334,7 +334,7 @@ takes (not `src`, `docs`, `build` and the like), which `sync-identity` checks.
 
 | Path                                   | Holds                                                                                                                          |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `app/frontend/`                        | The package `@application/frontend`, which `template/frontend/src/main.ts` imports                                             |
+| `app/frontend/`                        | The package `@application/frontend`, which `gorfou/frontend/src/main.ts` imports                                               |
 | `app/frontend/src/`                    | `index.ts` (its exports), `customization.ts`, `commands.ts`, `pages/` and `assets/`                                            |
 | `app/backend/`                         | The Tauri plugin `tauri-plugin-application`: the application's commands and its Rust dependencies                              |
 | `app/backend/permissions`              | Their permissions: `default.toml` (`application:default`) and the generated ones                                               |
@@ -358,9 +358,9 @@ renaming it changes no code:
 - The root `Cargo.toml` names the folder (the path of its backend crate), and its own Tauri files
   name its icons: `sync-identity` writes both from `app.identity.json`, and its `--check`, run by the
   lint, fails when they differ.
-- The template's Tauri project (`build.rs`), the Tauri script (`template/scripts/tauri.mjs`), the
+- The template's Tauri project (`build.rs`), the Tauri script (`gorfou/scripts/tauri.mjs`), the
   release scripts, the site's favicon and the make targets read the name from `app.identity.json`.
-- `pnpm-workspace.yaml` (`*/frontend`) and `template/config/tsconfig.app.json` match it by pattern.
+- `pnpm-workspace.yaml` (`*/frontend`) and `gorfou/config/tsconfig.app.json` match it by pattern.
 - Vite's configuration (the unit tests) reads the name from `app.identity.json`.
 - `pnpm-lock.yaml` records the folder's path: run `make install` after renaming it.
 
@@ -371,7 +371,7 @@ editing the other's files. Each side has one extension point, used by the applic
 
 ### Frontend: pages and settings sections
 
-`template/frontend/` is a package of the pnpm workspace (`pnpm-workspace.yaml`), named
+`gorfou/frontend/` is a package of the pnpm workspace (`pnpm-workspace.yaml`), named
 `@template/frontend`, which the root `package.json` depends on (`workspace:*`), as it does on
 `@application/frontend`. Their TypeScript sources are used as they are: Vite and Vitest compile
 them with the repository's.
@@ -391,7 +391,7 @@ has a stable identifier (`id`: lowercase letters, digits and dashes, starting wi
 `title` and the `component` it shows. The template's lists are in `templateEntries.ts`: today one
 page, `home`, which is empty, and no settings section yet.
 
-`template/frontend/src/main.ts` calls `startApp(customization)`, where `app/frontend/src/customization.ts` holds the
+`gorfou/frontend/src/main.ts` calls `startApp(customization)`, where `app/frontend/src/customization.ts` holds the
 application's changes to each list. Here it replaces the component of `home` with the starter
 screen; a customization can also add and hide entries, as the
 [examples](#examples-of-customization) show.
@@ -407,7 +407,7 @@ screen; a customization can also add and hide entries, as the
 
 A component reads the resolved lists with `useAppEntries()`: the navigation (Story NAV) and the
 Settings sub-navigation (Story SET) build their routes and entries from them, so that an added,
-hidden or replaced entry needs no change to them. The tests are `template/frontend/src/*.test.ts`
+hidden or replaced entry needs no change to them. The tests are `gorfou/frontend/src/*.test.ts`
 (each case, for both lists) and `app/frontend/src/customization.test.ts`, which checks that the
 application's customization applies.
 
@@ -580,10 +580,10 @@ The template's backend code and the application's are two Tauri plugin crates, w
 root `Cargo.toml`. All three are members of the repository's Cargo workspace, with one `Cargo.lock`
 and one `target/` folder at the root.
 
-| Crate                      | Folder                     | Plugin name   | Commands today |
-| -------------------------- | -------------------------- | ------------- | -------------- |
-| `tauri-plugin-template`    | `template/backend/plugin/` | `template`    | None           |
-| `tauri-plugin-application` | `app/backend/`             | `application` | `greet`        |
+| Crate                      | Folder                   | Plugin name   | Commands today |
+| -------------------------- | ------------------------ | ------------- | -------------- |
+| `tauri-plugin-template`    | `gorfou/backend/plugin/` | `template`    | None           |
+| `tauri-plugin-application` | `app/backend/`           | `application` | `greet`        |
 
 (`app` is not used as a plugin name: it is Tauri's own.) Each holds:
 
@@ -597,10 +597,10 @@ and one `target/` folder at the root.
 
 Each one is wired in two places:
 
-1. `template/backend/host/src/lib.rs` registers it, `.plugin(tauri_plugin_application::init())`, in
+1. `gorfou/backend/host/src/lib.rs` registers it, `.plugin(tauri_plugin_application::init())`, in
    `register()`.
 2. A capability grants its default permission to the main window: `template:default` in
-   `template/backend/host/capabilities/template.json`, `application:default` in
+   `gorfou/backend/host/capabilities/template.json`, `application:default` in
    `app/backend/capabilities/default.json`.
 
 The frontend calls a plugin command as `plugin:<plugin>|<command>`, which the frontend package of
@@ -615,7 +615,7 @@ the template's, an application can't add one that the frontend calls (see
 #### Backend dependencies
 
 The application's Rust dependencies are in `app/backend/Cargo.toml`, the template's in its crates.
-Adding one changes `Cargo.lock`, at the root, and nothing in `template/`:
+Adding one changes `Cargo.lock`, at the root, and nothing in `gorfou/`:
 
 ```toml
 # app/backend/Cargo.toml
@@ -629,7 +629,7 @@ chrono = "0.4"
 
 ### Tauri project
 
-`template/backend/host/` is the Tauri project the CLI builds: the crate `app-host`, whose binary the
+`gorfou/backend/host/` is the Tauri project the CLI builds: the crate `app-host`, whose binary the
 CLI renames after the package name (`mainBinaryName`). It holds no application value, so that an
 application changes nothing in it:
 
@@ -644,30 +644,30 @@ application changes nothing in it:
   the application's crate (`[workspace.dependencies]`), the description, authors and license the
   bundles show (`[workspace.package]`) and the release profile. `Cargo.lock` and `target/` are next
   to it.
-- **Build output.** Tauri's build writes the capabilities' schemas in `template/backend/host/gen/`,
-  which `template/.gitignore` ignores. Everything else goes to the root's `target/`.
+- **Build output.** Tauri's build writes the capabilities' schemas in `gorfou/backend/host/gen/`,
+  which `gorfou/.gitignore` ignores. Everything else goes to the root's `target/`.
 
 #### Tauri configuration
 
-`template/scripts/tauri.mjs` runs the Tauri CLI with the application folder's files as `--config`,
+`gorfou/scripts/tauri.mjs` runs the Tauri CLI with the application folder's files as `--config`,
 which it merges over `tauri.conf.json` in that order. The make targets, the `package.json` scripts
 and the workflows use it. For instance, `make build-system-unpacked` runs:
 
 ```sh
-node template/scripts/tauri.mjs build --flavor local --no-bundle
+node gorfou/scripts/tauri.mjs build --flavor local --no-bundle
 # runs: tauri build --config app/backend/tauri.app.conf.json
 #                   --config app/backend/tauri.local.conf.json --no-bundle
 ```
 
 `--flavor` is `release` (the default: `tauri.app.conf.json` alone), `local` or `dev`; the other
 arguments go to the CLI, after the application's files, so that a later `--config` wins, as the
-release workflow's `--config template/backend/host/tauri.updater.conf.json` does. A bare
+release workflow's `--config gorfou/backend/host/tauri.updater.conf.json` does. A bare
 `pnpm tauri build` fails on the missing identifier rather than build an application without its
 identity. Cargo run on its own (`cargo check`, `cargo test`, an editor's Rust server) gets
 `tauri.app.conf.json` from `build.rs`.
 
 `sync-identity` writes the product name, the binary name, the identifier, the update manifest's
-address and the icons' paths of these files (paths relative to `template/backend/host/`). Any other
+address and the icons' paths of these files (paths relative to `gorfou/backend/host/`). Any other
 Tauri setting is the application's to add, for instance a larger window:
 
 ```json
@@ -699,14 +699,14 @@ identifier names the data directory. A test of the template checks it.
 #### Capabilities
 
 A capability grants permissions to windows. The template's are in
-`template/backend/host/capabilities/` (`template.json`, `template-desktop.json`), the application's
+`gorfou/backend/host/capabilities/` (`template.json`, `template-desktop.json`), the application's
 in `app/backend/capabilities/`; `build.rs` gives Tauri both. To let the main window call a new
 command of the application, its `allow-<command>` goes in `application:default`
 ([how](#tauri-commands)); a capability of its own suits a new window or platform, for instance:
 
 ```json
 {
-  "$schema": "../../../template/backend/host/gen/schemas/desktop-schema.json",
+  "$schema": "../../../gorfou/backend/host/gen/schemas/desktop-schema.json",
   "identifier": "application-settings-window",
   "description": "The application's permissions in its settings window",
   "windows": ["settings"],
@@ -731,7 +731,7 @@ so that the Tauri project doesn't change when one is added. To add one to the ap
 3. **Allow it:** add its name to `COMMANDS` in `app/backend/build.rs`, and its `allow-<command>`
    permission to `app/backend/permissions/default.toml`.
 4. **Give an example call** in `IPC_EXAMPLES` of `app/backend/src/lib.rs`, if it can be called
-   without side effects: the tests of `template/backend/host/` send it through Tauri's IPC.
+   without side effects: the tests of `gorfou/backend/host/` send it through Tauri's IPC.
 5. **Call it** from the frontend with `invoke` from `@tauri-apps/api/core`, giving
    `plugin:application|<command>` and an object holding its arguments by name, in a typed wrapper of
    `app/frontend/src/commands.ts`. `invoke` returns a promise of the result.
@@ -748,7 +748,7 @@ invoke<string>('plugin:application|greet', { name })
 ```
 
 Frontend tests run without the Tauri bridge, so they mock `invoke` (see
-`app/frontend/src/pages/StarterPage.test.ts`). The Rust tests of `template/backend/host/src/lib.rs` go through
+`app/frontend/src/pages/StarterPage.test.ts`). The Rust tests of `gorfou/backend/host/src/lib.rs` go through
 Tauri's IPC on its mock runtime, with the real configuration and capabilities: they send each of
 `IPC_EXAMPLES`, checking that the main window gets the reply and that a window no capability names
 is refused.
@@ -979,11 +979,11 @@ The following is **planned**:
 
 `make lint` and `make typecheck` run these checks (see [Make targets](./local-usage.md#make-targets)).
 
-**TypeScript and Vue** (`template/config/eslint.mjs`, see [Configuration](#configuration)):
+**TypeScript and Vue** (`gorfou/config/eslint.mjs`, see [Configuration](#configuration)):
 
 - ESLint covers the JavaScript, TypeScript and Vue files, with the recommended rules of
   typescript-eslint and the Vue 3 recommended rules of `eslint-plugin-vue`. It skips `node_modules`,
-  `dist`, `target`, `template/backend/host/gen` and the documentation cache.
+  `dist`, `target`, `gorfou/backend/host/gen` and the documentation cache.
 - No explicit `any`, no unused variables or expressions, no `{}` type, no `require()` imports, no
   `@ts-ignore`. TypeScript files use `const` or `let`, never `var`.
 - Component names have several words (`App` is the exception). A `v-for` has a `key` and is not put
@@ -994,7 +994,7 @@ The following is **planned**:
 - `make lint` runs ESLint with `--fix`, so it rewrites files. The CI runs `make lint-check`, which
   fails instead.
 - The source tsconfig (`tsconfig.json`) and the documentation one (`docs/tsconfig.json`) are strict
-  and reject unused locals and parameters. The latter also checks `template/vitepress/`.
+  and reject unused locals and parameters. The latter also checks `gorfou/vitepress/`.
 
 **Formatting** (`.prettierrc.yaml`): single quotes, no semicolons, lines of 100 characters at most,
 no trailing commas. ESLint leaves formatting to Prettier, and no `make` target runs Prettier: run
@@ -1005,9 +1005,9 @@ don't follow this style yet.
 
 - The toolchain is pinned to Rust 1.100.1, with `rustfmt` and `clippy`.
 - These rules apply to the crates of the repository's Cargo workspace: the Tauri project
-  (`template/backend/host/`), the template's and the application's plugins
-  (`template/backend/plugin/`, `app/backend/`), and to the icon generator's
-  (`template/tools/icon-generator/`), a command-line tool of its own, with its own `Cargo.lock`,
+  (`gorfou/backend/host/`), the template's and the application's plugins
+  (`gorfou/backend/plugin/`, `app/backend/`), and to the icon generator's
+  (`gorfou/tools/icon-generator/`), a command-line tool of its own, with its own `Cargo.lock`,
   that is not part of the app.
 - `rustfmt` formats for edition 2021, with lines of 100 characters at most and Unix line endings.
   `make lint` fails on unformatted code.
@@ -1040,10 +1040,10 @@ coding agents alike. Parts of the initial scaffold don't meet them yet.
 - **Colors.** Components read colors from theme variables only. The variables are **planned** (see
   [Theme tokens](#theme-tokens)).
 - **Tests.** Every change is tested: Vitest for the frontend (`app/**/*.test.ts`,
-  `template/frontend/**/*.test.ts`) and the documentation
-  (`docs/.vitepress/**/*.test.ts`, `template/vitepress/**/*.test.ts`), `cargo test` for the backend
-  (the workspace: `template/backend/`, `app/backend/`), and Node's test runner for the scripts, make
-  targets and configuration bases (`template/scripts/*.test.mjs`).
+  `gorfou/frontend/**/*.test.ts`) and the documentation
+  (`docs/.vitepress/**/*.test.ts`, `gorfou/vitepress/**/*.test.ts`), `cargo test` for the backend
+  (the workspace: `gorfou/backend/`, `app/backend/`), and Node's test runner for the scripts, make
+  targets and configuration bases (`gorfou/scripts/*.test.mjs`).
 
 ## Theme tokens
 
