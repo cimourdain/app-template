@@ -39,3 +39,44 @@ jobs:
     secrets:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+  # The template's own releases attach builds of its example application: say so at the top of the
+  # release notes. It does nothing in a repository created from the template, whose name is not the
+  # one of template/template.json.
+  describe-release:
+    needs: release
+    # Also when a build failed: the release exists as soon as release-please creates it.
+    if: ${{ !cancelled() && needs.release.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the release's notes
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Say that the packages are the example application
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag_name }}
+        run: |
+          template=$(jq -r .repository template/template.json)
+          if [ "$template" != "$GH_REPO" ]; then
+            echo "Not the template's repository: the release notes are left as they are."
+            exit 0
+          fi
+          body=$(gh release view "$TAG" --json body --jq .body)
+          case "$body" in
+            *'**example application**'*)
+              echo "The notes of $TAG already say it."
+              exit 0
+              ;;
+          esac
+          page="https://${template%%/*}.github.io/${template#*/}/contributing/template.html"
+          note='> [!NOTE]
+          > The packages attached to this release are builds of the **example application** that comes
+          > with this template. They show what the template produces; to build your own application,'
+          printf '%s\n> [create a repository from the template](%s).\n\n%s\n' "$note" "$page" "$body" |
+            gh release edit "$TAG" --notes-file -
+          echo "Added the note to the notes of $TAG."
