@@ -431,6 +431,11 @@ The documentation link is `https://<owner>.github.io/<repo>/`, or `https://<owne
 repository named `<owner>.github.io`. The site is not tied to the release: see
 [Documentation site](#documentation-site).
 
+The `describe-release` job of `release.yml` then says, at the top of the release notes, that the
+attached packages are builds of the template's example application. It runs only in the template's
+own repository: in a repository created from the template it leaves the notes as they are, and you
+can remove it.
+
 ### When a release job fails
 
 - **Use "Re-run failed jobs".** It keeps what the `release-please` job reported, so the failed jobs,
