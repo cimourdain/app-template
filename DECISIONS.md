@@ -38,6 +38,16 @@ user request, it is added to the section of its topic (and removed from the ques
   this template into a real project is a one-file (plus icons) change. That file is
   `app.identity.json`; `scripts/sync-identity.mjs` copies its values (the license included) into
   `package.json`, `tauri.conf.json` and `Cargo.toml`, and its `--check` mode fails when they differ.
+- **Template updates** (2026-12-05): repositories created from the template get its updates through a
+  vendored `template/` folder, which a script replaces with a tagged version and they don't edit.
+  This is not built yet (Story TUP). The template also owns `.github/workflows/template-*.yml`,
+  reusable workflows that the repository's own workflows call; the release-please configuration is
+  generated from a template base and the repository's additions. For the documentation, the
+  template owns only the TypeScript and VitePress configuration, with the `defineConfig` argument
+  extracted so a repository can customize it; the pages belong to the repository, and link to the
+  template's published documentation for tooling and releases.
+- **Template pages** (2026-12-05): a repository created from the template can add its own pages and
+  settings sections, and hide or replace any of the template's.
 - **Local data format** (2026-12-05): application settings, presets and custom themes are stored as
   **plain JSON files** in the app's data directory (via Tauri's filesystem/path APIs), not a
   database: the template has no inherent data model worth a schema, and JSON keeps the Android
