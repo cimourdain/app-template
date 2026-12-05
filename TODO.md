@@ -213,7 +213,7 @@ No open question.
 Prioritized Stories and tasks.
 
 Identity, scaffolding, tooling and pipeline are delivered. Tasks are ordered to minimize upfront
-complexity: template updates → renaming → documentation → portable Windows build → application shell → the List page's features, from its data model to
+complexity: renaming → documentation → portable Windows build → application shell → the List page's features, from its data model to
 its presets → Settings → About → Android → signed updates. Each task is intentionally small.
 
 The generic entity the List page manages is named **Element** throughout. The template provides
@@ -227,62 +227,12 @@ replace. A Story's documentation goes in this repository's `docs/en/` and `READM
 code needs a change in a repository's file (a dependency, a plugin, a permission), it also gets a
 note in `template/UPGRADE_NOTES.md`. Paths are today's: GR-06 renames `template/`.
 
-### 2.1 - Priority 1 — Template updates, renaming, documentation and portable build
-
-#### Story TUP - Template Update Process
-
-A repository created from this template receives the template's later versions without merge
-conflicts, and keeps its own code and data apart from the template's. The process is built (see
-[DECISIONS.md](./DECISIONS.md) and
-[the template page](./docs/en/contributing/template.md)); what is left of its tasks is what could
-not be verified yet. Each task says what remains; the rest of its text is done.
-
-##### TUP-05 - Action - Split the workflows into template and repository files
-
-- **Remaining:** check that a release pull request's checks skip every job (#3 waits for approval),
-  then the release jobs once that release is published. A pull request's checks (#4) and the push
-  to `main` are verified.
-- **Type:** Feature.
-- **Agent:** capable model / high effort — permissions, outputs and conditions cross the call.
-- **Pre-requisites:** None.
-- **Context:** a repository that adds a job would lose it, or miss the template's fixes.
-- **Functional description:** the template's CI, release and documentation jobs are updated with the
-  template, and a repository adds jobs around them.
-- **Functional requirements:**
-  - `template-ci.yml`, `template-release.yml` and `template-docs.yml` are reusable workflows holding
-    the jobs; `ci.yml`, `release.yml` and `docs.yml` hold the triggers, the permissions and the call.
-  - `template-release.yml` outputs whether a release was created and its tag.
-  - The tests that read the workflows read the new files.
-  - Verified on GitHub: a pull request's checks, a push to `main`, and the checks of a release pull
-    request skipping every job.
-- **Technical details:** check names change (`release / build-linux`); say so in the upgrade notes.
-  The release job itself runs only at the next release: record what remains to verify then.
-
-##### TUP-12 - Action - Document usage examples of the components the template already exposes
-
-- **Remaining:** the workflow examples that add jobs of the application's own, or use the release
-  outputs, were not run on GitHub; the backend command example was not run in the application's
-  window, nor the dev overlay example as written. Hiding and replacing a settings section is part of
-  SET-01.
-- **Type:** Precision.
-- **Agent:** capable model / high effort — every extension point, each example tried.
-- **Pre-requisites:** None.
-- **Context:** the template's extension points are described, not all with an example.
-- **Functional description:** someone building an application can copy an example for each thing
-  the template exposes.
-- **Functional requirements:**
-  - Pages and settings sections (add, hide, replace), the application's backend commands, the
-    configuration bases, the Makefile targets, the workflows' calls and outputs, the
-    release-please additions, the setup and update commands and the icon utility each have an
-    example in `docs/en/`.
-  - Each example was run as written, in a scratch copy where it changes files.
-  - Each example that changes what is on screen has a screenshot, with made-up data.
+### 2.1 - Priority 1 — Renaming, documentation and portable build
 
 #### Story GR - Gorfou Renaming
 
 The template is renamed from "App Template" to **Gorfou**, the French name of the crested
-penguins, with a penguin as its mascot. It follows Story TUP, so that the files it moves are not
-edited by both. The penguin belongs to this repository: a repository created from the template
+penguins, with a penguin as its mascot. The penguin belongs to this repository: a repository created from the template
 keeps its own name, README title and documentation index.
 
 **Code:** repository for the name and the penguin: `app.identity.json` and the files
@@ -374,7 +324,7 @@ keeps its own name, README title and documentation index.
 - **Type:** Precision.
 - **Agent:** capable model / high effort — every tool, workflow and page that names the folder.
 - **Pre-requisites:** GR-01.
-- **Context:** the template's files are in `template/`, as Story TUP created it.
+- **Context:** the template's files are in `template/`, as the update process requires.
 - **Functional description:** the template's files are in `gorfou/`, and everything works as before,
   the setup and update of a derived repository included.
 - **Functional requirements:**
@@ -407,18 +357,21 @@ It follows Story GR, which sets the names it uses.
 
 - **Type:** Feature.
 - **Agent:** capable model / high effort — many pages, links and screenshots move.
-- **Pre-requisites:** GR-06, TUP-12.
+- **Pre-requisites:** GR-06.
 - **Context:** how to use the template is spread over the README and the contributing pages.
 - **Functional description:** a "Gorfou" menu leads someone from creating a repository to
   customizing and updating it.
 - **Functional requirements:**
   - Its pages cover creating a repository from the template, starting a new project, what belongs
-    to whom, each exposed component with its example and screenshots (TUP-12), and upgrading
+    to whom, each exposed component with its example and screenshots, and upgrading
     (DR-04).
   - Content about using the template moves there; the contributing pages keep what concerns working
     on the code and link to it, without repeating it.
   - The README points to the section.
   - No link is broken, the starting pages' links to the published documentation included.
+  - The examples not yet run are run as written: the workflow examples that add jobs of the
+    application's own or use the release outputs (on GitHub), the backend command example in the
+    application's window, and the dev overlay example.
 
 ##### DR-04 - Action - Document how to upgrade Gorfou
 
@@ -474,7 +427,7 @@ It follows Story GR, which sets the names it uses.
 Releases offer a portable version for Windows next to the NSIS and MSI installers: an archive to
 unpack and run, with no installation. It is a template feature, so repositories created from the
 template get it. Tauri has no portable bundle of its own: the archive is made from the built
-executable. It follows Stories TUP and GR, which move and rename the files it changes.
+executable. It follows Story GR, which moves and renames the files it changes.
 
 The portable version relies on the WebView2 runtime of Windows, and it doesn't update itself: where
 the installed version offers to install an update (Story ABT), it offers to see the release. It
