@@ -220,58 +220,21 @@ presets) is in place.
 
 #### Story CIC - Continuous Integration and Conventional Commits
 
-##### CIC-01 - Action - Add the Conventional Commits convention and its CI check
+The workflows (`.github/workflows/ci.yml`, `conventional-commits.yml`) and the setup actions are
+written but have never run on GitHub.
 
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — configuration + one workflow file, copied almost
-  as-is from the inspiration projects.
-- **Pre-requisites:** none.
-- **Context:** nothing enforces a commit message convention yet, and release-please (Story REL)
-  needs one to compute version bumps.
-- **Functional description:** a pull request with a commit that doesn't follow Conventional
-  Commits is rejected by a CI check, with the reason.
+##### CIC-05 - Action - Verify the workflows on GitHub
+
+- **Type:** Precision.
+- **Agent:** capable model / medium effort — reading real run logs and fixing what they show.
+- **Pre-requisites:** the repository is pushed to GitHub.
+- **Context:** only Linux commands were run, locally on Arch.
+- **Functional description:** a pull request and a push to `main` run the expected jobs, all green.
 - **Functional requirements:**
-  - `commitlint.config.cjs` extends `@commitlint/config-conventional`.
-  - `.github/workflows/conventional-commits.yml` runs `commitlint` on every pull request's
-    commits, skipping branches named `release-please*`.
-
-##### CIC-03 - Action - Add the shared CI setup actions
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — two composite actions, one straightforward, one
-  needing the Android SDK/NDK toolchain researched and pinned.
-- **Pre-requisites:** none.
-- **Context:** every CI job needs the same Node/pnpm/Rust setup; the Android jobs additionally
-  need the Android SDK/NDK and a Java runtime.
-- **Functional description:** every workflow's job starts from the same, single source of truth
-  for "set up this runner", so a toolchain bump is a one-file change.
-- **Functional requirements:**
-  - `.github/actions/setup-build/action.yml`: installs the pinned Node (from `engines.node`), the
-    pinned pnpm (from `packageManager`), the pinned Rust (from `rust-toolchain.toml`), and the
-    dependencies (`pnpm install --frozen-lockfile`), with Rust build caching.
-  - `.github/actions/setup-android/action.yml`: additionally installs the Android SDK/NDK, a Java
-    runtime and the `cargo` Android targets (`aarch64-linux-android`, etc.) `tauri android build`
-    needs.
-
-##### CIC-04 - Action - Write the CI workflow
-
-- **Type:** Feature.
-- **Agent:** capable model / high effort — several parallel jobs across 4 platforms, each with
-  platform-specific quirks to get right.
-- **Pre-requisites:** CIC-03.
-- **Context:** `.github/workflows/ci.yml` doesn't exist yet; nothing currently blocks a broken
-  pull request from merging.
-- **Functional description:** every pull request is checked (lint, type check, tests, and an
-  unpacked build for Linux, Windows, macOS and Android, kept as a short-lived workflow artifact,
-  never published); a push to `main` only runs lint/type check/tests (packaging happens after a
-  release-please merge, Story REL); a release-please branch's pull request runs nothing (it only
-  bumps the version and the changelog).
-- **Functional requirements:**
-  - Jobs: `lint`, `typecheck`, `test` (every pull request and push to `main`, skipped on a
-    `release-please*` branch); `build-linux`, `build-windows`, `build-macos`, `build-android`
-    (pull requests only), each uploading its build as a workflow artifact (short retention, e.g. 7
-    days).
-  - Jobs run in parallel; a concurrency group cancels a superseded run on the same ref.
+  - The Ubuntu, Windows and macOS jobs pass and upload their artifacts.
+  - A commit message that breaks the convention fails the pull request.
+  - A `release-please*` branch skips every job; consider also requiring that the head repository is
+    this one, so that a fork can't skip the checks with such a branch name.
 
 #### Story REL - Release Process
 
@@ -280,7 +243,7 @@ presets) is in place.
 - **Type:** Feature.
 - **Agent:** small/fast model / low effort — configuration files, copied from the inspiration
   projects' shape.
-- **Pre-requisites:** CIC-01.
+- **Pre-requisites:** none.
 - **Context:** nothing manages the version/changelog yet.
 - **Functional description:** every push to `main` keeps a release pull request up to date with
   the version bump and changelog entries the Conventional Commits since the last release call for.
@@ -299,7 +262,7 @@ presets) is in place.
 - **Type:** Feature.
 - **Agent:** capable model / high effort — one job per platform, each building and uploading
   release assets, plus the gating logic.
-- **Pre-requisites:** REL-01, CIC-03.
+- **Pre-requisites:** REL-01.
 - **Context:** merging the release pull request only tags and creates the GitHub release so far;
   nothing attaches packages to it.
 - **Functional description:** once the release pull request is merged, the Linux, Windows, macOS
@@ -354,7 +317,7 @@ presets) is in place.
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — ties CIC and REL together into one page.
-- **Pre-requisites:** CIC-01, CIC-04, REL-01, REL-02, REL-03, REL-04.
+- **Pre-requisites:** REL-01, REL-02, REL-03, REL-04.
 - **Context:** `docs/en/contributing/dev-workflow.md` doesn't exist yet.
 - **Functional description:** a contributor reads one page to understand the whole path from
   opening a pull request to a published, documented, auto-updatable release.
@@ -1517,7 +1480,7 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — extends CIC-04/REL-02's existing matrix.
-- **Pre-requisites:** AND-02, CIC-04, REL-02.
+- **Pre-requisites:** AND-02, REL-02.
 - **Context:** CIC-04 and REL-02 already reserved an Android job (using CIC-03's
   `setup-android` action); this task makes it build the real app instead of a stub.
 - **Functional description:** every pull request's CI produces an installable debug APK as a

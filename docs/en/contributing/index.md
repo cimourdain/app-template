@@ -6,8 +6,9 @@ shown in the system webview, and a Rust backend. It is still at an early stage: 
 starting screen, and most of the features the template aims for are planned, not built.
 
 - [Local usage](./local-usage.md): prerequisites, `make` targets and build flavors.
-- [Development workflow](./dev-workflow.md): commits, CI and releases. The page and the pipeline it
-  will describe are planned, not available yet.
+- [Development workflow](./dev-workflow.md): commits, CI and releases. The page is not written yet.
+  Workflows under `.github/workflows/` check commits and pull requests; the release pipeline is
+  planned.
 - [Application architecture](./architecture.md): the frontend and backend, Tauri commands, persisted
   data and code patterns.
 - [Roadmap](./roadmap.md): where the backlog is, and ideas not yet planned.

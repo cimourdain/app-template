@@ -97,7 +97,8 @@ The following is **planned**:
   no side effect.
 - The Vue style rules, such as the order of blocks and attributes, typed props with defaults,
   declared emits and no `v-html`, are warnings: fix them too, although they don't fail the lint.
-- `make lint` runs ESLint with `--fix`, so it rewrites files.
+- `make lint` runs ESLint with `--fix`, so it rewrites files. The CI runs `make lint-check`, which
+  fails instead.
 - The source tsconfig (`tsconfig.json`) and the documentation one (`docs/tsconfig.json`) are strict
   and reject unused locals and parameters.
 

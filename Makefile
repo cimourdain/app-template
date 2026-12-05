@@ -44,6 +44,11 @@ WITH_NODE = if [ -s "$(NVM_DIR)/nvm.sh" ]; then \
 
 CARGO_MANIFEST := --manifest-path src-tauri/Cargo.toml
 
+# What `lint` and `lint-check` both run after ESLint: none of these rewrites a file.
+LINT_CHECKS = pnpm lint:identity && pnpm lint:md \
+	&& cargo fmt $(CARGO_MANIFEST) --check \
+	&& cargo clippy $(CARGO_MANIFEST) --all-targets -- -D warnings
+
 # The OS checks, run before anything is built.
 REQUIRE_LINUX = if [ "$$(uname -s)" != "Linux" ]; then echo "$@ only works on Linux." >&2; exit 1; fi
 REQUIRE_WINDOWS = if [ "$$OS" != "Windows_NT" ]; then echo "$@ only works on Windows." >&2; exit 1; fi
@@ -51,7 +56,7 @@ REQUIRE_MAC = if [ "$$(uname -s)" != "Darwin" ]; then echo "$@ only works on mac
 
 .DEFAULT_GOAL := help
 
-.PHONY: help check-rust install tests lint typecheck run-dev docs-dev build-system-unpacked \
+.PHONY: help check-rust install tests lint lint-check typecheck run-dev docs-dev build-system-unpacked \
 	build-linux build-win run-build-win build-mac run-build-mac build-android build-docs \
 	run-build-docs
 
@@ -76,9 +81,10 @@ tests: check-rust ## Run the frontend, identity script and Rust tests
 	@$(WITH_NODE); pnpm test && pnpm test:identity && cargo test $(CARGO_MANIFEST)
 
 lint: check-rust ## ESLint (fixes files), rustfmt, clippy, identity sync and Markdown checks
-	@$(WITH_NODE); pnpm lint && pnpm lint:identity && pnpm lint:md \
-		&& cargo fmt $(CARGO_MANIFEST) --check \
-		&& cargo clippy $(CARGO_MANIFEST) --all-targets -- -D warnings
+	@$(WITH_NODE); pnpm lint && $(LINT_CHECKS)
+
+lint-check: check-rust ## Same checks as lint, without fixing any file (what the CI runs)
+	@$(WITH_NODE); pnpm lint:check && $(LINT_CHECKS)
 
 typecheck: check-rust ## Type check the frontend (vue-tsc) and the backend (cargo check)
 	@$(WITH_NODE); pnpm typecheck && cargo check $(CARGO_MANIFEST) --all-targets

@@ -39,6 +39,7 @@ Run `make help` (also the default when you type `make` alone) to list the target
 | `install`               | `pnpm install`                                                                                                | Installs the JavaScript dependencies.                                                                                                                                                                               |
 | `tests`                 | `pnpm test` && `pnpm test:identity` && `cargo test --manifest-path src-tauri/Cargo.toml`                      | Runs the frontend tests (Vitest), the identity script tests, and the Rust tests.                                                                                                                                    |
 | `lint`                  | `pnpm lint` && `pnpm lint:identity` && `pnpm lint:md` && `cargo fmt --check` && `cargo clippy -- -D warnings` | Runs ESLint, the identity sync check, the Markdown lint, the Rust format check and Clippy (warnings are errors). **`pnpm lint` runs `eslint . --fix`, so it rewrites files in place**: review the changes it makes. |
+| `lint-check`            | As `lint`, with `pnpm lint:check` (`eslint .`) instead of `pnpm lint`                                         | Runs the same checks as `lint` but rewrites no file, so it fails on what `lint` would silently fix. The CI runs it. ESLint warnings do not fail it.                                                                 |
 | `typecheck`             | `pnpm typecheck` && `cargo check --all-targets --manifest-path src-tauri/Cargo.toml`                          | Type checks the frontend, the Node tooling and the documentation with `vue-tsc`, then the Rust code with `cargo check`.                                                                                             |
 | `run-dev`               | `pnpm tauri:dev` (`tauri dev --config src-tauri/tauri.dev.conf.json`)                                         | Starts the app in development mode, with hot reload, using the dev config.                                                                                                                                          |
 | `docs-dev`              | `pnpm docs:dev`                                                                                               | Serves the documentation site locally with live reload.                                                                                                                                                             |
@@ -53,8 +54,8 @@ Run `make help` (also the default when you type `make` alone) to list the target
 | `run-build-docs`        | `build-docs`, then `pnpm docs:preview`                                                                        | Builds the documentation site, then serves the build locally.                                                                                                                                                       |
 
 The `check-rust` step runs before the targets that use Rust (`install`, `tests`, `lint`,
-`typecheck`, `run-dev`, `build-system-unpacked` and the build targets). It stops if `cargo` or
-`rustc` is missing.
+`lint-check`, `typecheck`, `run-dev`, `build-system-unpacked` and the build targets). It stops if
+`cargo` or `rustc` is missing.
 
 ## Running the app in development
 
@@ -83,6 +84,8 @@ setting in the app.
 | `local`   | `make build-system-unpacked`, `make build-linux`, `make build-win`, `make build-mac`, `make run-build-*` | `App Template - Local Build` | Green (`resources/app-icon-local.svg`) |
 | `dev`     | `make run-dev`                                                                                           | `App Template - DEV`         | Peach (`resources/app-icon-dev.svg`)   |
 
+- **The CI's pull request builds** are `local` too: they run the same command as
+  `make build-system-unpacked`.
 - **Titles** come from `appDisplayName()` in `src/shared/appFlavor.ts`, which adds the flavor's
   suffix to the name in `app.identity.json`. The Rust side sets the window title from the product
   name of the running config.

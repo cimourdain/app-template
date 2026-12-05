@@ -1,0 +1,170 @@
+# Checks every pull request and every push to main. Nothing here publishes: the builds are
+# unpacked binaries kept for a few days, and release packages are built by the release workflow
+# (release.yml) only.
+#
+# Content:
+#   - lint, typecheck, test: on pull requests and pushes to main. lint also builds the
+#     documentation, which fails on a dead link.
+#   - build-linux, build-windows, build-macos, build-android: on pull requests only.
+#     build-android is a stub that builds nothing yet (Story AND, task AND-03, in TODO.md).
+# Every job is skipped on a release-please branch's pull request, which only bumps the version and
+# the changelog.
+#
+# Toolchains come from ./.github/actions/setup-build; the checks are the Makefile's targets.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new commit on a pull request, or on main, cancels the run it supersedes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    # github.head_ref is empty on a push.
+    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      # Not `make lint`: that one rewrites files (eslint --fix) instead of failing on them.
+      - name: Lint
+        run: make lint-check
+
+      - name: Build the documentation
+        run: pnpm docs:build
+
+  typecheck:
+    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      - name: Type check
+        run: make typecheck
+
+  test:
+    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      - name: Test
+        run: make tests
+
+  # The builds run what `make build-system-unpacked` runs (local flavor, so that an artifact is
+  # never mistaken for a release), calling pnpm directly since Windows runners can't be relied on
+  # for make. The binary's name is app.identity.json's "packageName".
+  build-linux:
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      - name: Build
+        run: pnpm tauri:build:local --no-bundle
+
+      - name: Read the binary name
+        id: identity
+        shell: bash
+        run: |
+          name="$(node -p 'require("./app.identity.json").packageName')"
+          echo "binary=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-linux
+          path: src-tauri/target/release/${{ steps.identity.outputs.binary }}
+          if-no-files-found: error
+          retention-days: 7
+
+  build-windows:
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      - name: Build
+        run: pnpm tauri:build:local --no-bundle
+
+      - name: Read the binary name
+        id: identity
+        shell: bash
+        run: |
+          name="$(node -p 'require("./app.identity.json").packageName')"
+          echo "binary=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-windows
+          path: src-tauri/target/release/${{ steps.identity.outputs.binary }}.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  build-macos:
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      - name: Build
+        run: pnpm tauri:build:local --no-bundle
+
+      - name: Read the binary name
+        id: identity
+        shell: bash
+        run: |
+          name="$(node -p 'require("./app.identity.json").packageName')"
+          echo "binary=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-macos
+          path: src-tauri/target/release/${{ steps.identity.outputs.binary }}
+          if-no-files-found: error
+          retention-days: 7
+
+  # A stub, so that pull requests don't fail while there is no Android project. AND-03 replaces it
+  # with a real build: setup-build, then ./.github/actions/setup-android, then an APK artifact.
+  build-android:
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report that Android is not built yet
+        run: >-
+          echo "::notice title=Android not built::This job is a stub: no APK is built or checked
+          until the Android project is wired into CI (Story AND, task AND-03, in TODO.md)."

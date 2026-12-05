@@ -1,0 +1,75 @@
+# Composite action: the setup every build and check job starts from, on Linux, Windows and macOS
+# runners.
+#
+# Content: on Linux, Tauri's system dependencies; then the pinned pnpm (package.json
+# "packageManager"), Node (major of package.json "engines.node") and Rust (rust-toolchain.toml),
+# the Rust build cache, and the JavaScript dependencies. No version is typed here: a toolchain
+# bump only edits those files.
+#
+# Exports: the action itself, with no input and no output. Use it after actions/checkout:
+#   - uses: ./.github/actions/setup-build
+name: Set up build
+description: Install Node, pnpm, Rust, Tauri's system dependencies and the project dependencies
+
+runs:
+  using: composite
+  steps:
+    # https://v2.tauri.app/start/prerequisites/, plus patchelf and xdg-utils from Tauri's GitHub
+    # pipeline guide (https://v2.tauri.app/distribute/pipelines/github/) for packaging.
+    - name: Install Tauri system dependencies
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          libwebkit2gtk-4.1-dev \
+          build-essential \
+          curl \
+          wget \
+          file \
+          libxdo-dev \
+          libssl-dev \
+          libayatana-appindicator3-dev \
+          librsvg2-dev \
+          patchelf \
+          xdg-utils
+
+    # The same extraction as the Makefile's NODE_MAJOR: setup-node, given ">=24.0.0" as is, would
+    # take any newer major.
+    - name: Read the Node version
+      id: node
+      shell: bash
+      run: |
+        major="$(sed -nE 's/.*"node":[[:space:]]*"[^0-9"]*([0-9]+).*/\1/p' package.json)"
+        if [ -z "$major" ]; then
+          echo "::error::Cannot read the Node version from package.json's engines.node"
+          exit 1
+        fi
+        echo "major=$major" >> "$GITHUB_OUTPUT"
+
+    # Without a "version" input, it reads package.json's "packageManager".
+    - name: Install pnpm
+      uses: pnpm/action-setup@v6
+
+    - name: Install Node
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ steps.node.outputs.major }}
+        cache: pnpm
+
+    # rustup is preinstalled on GitHub's runners. Without a toolchain argument, it installs the one
+    # rust-toolchain.toml pins, with its components.
+    - name: Install Rust
+      shell: bash
+      run: |
+        rustup toolchain install
+        rustc --version
+
+    - name: Cache the Rust build
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: src-tauri
+
+    - name: Install the dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

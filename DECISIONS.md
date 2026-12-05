@@ -55,7 +55,8 @@ user request, it is added to the section of its topic (and removed from the ques
 ## 2. Multi-environment identification
 
 - **Three flavors** (2026-12-05), after Grepo: `dev` (`make run-dev`), `local` (`make build-*`
-  locally) and `release` (CI-built, what end users get). Each has its own window title suffix and
+  locally, and the CI's pull request builds) and `release` (built by the release workflow, what end
+  users get). Each has its own window title suffix and
   app icon (`release` has none; `dev` and `local` are visually distinct colors), so a developer
   never confuses a dev/local build with a release, and the data directory is still shared between
   all three. The documentation site mirrors it: its own title and favicon depend on how it was
@@ -75,6 +76,11 @@ user request, it is added to the section of its topic (and removed from the ques
 
 ## 3. Release and distribution
 
+- **Pull request checks** (2026-12-05): the CI never rewrites files, so it lints with
+  `make lint-check` (`make lint` keeps fixing for developers), and it builds the documentation in
+  the lint job. Its unpacked builds are `local` flavor, so an artifact is never mistaken for a
+  release. Until Story AND wires Android in, its build job is a stub that succeeds and says it
+  built nothing.
 - **release-please** manages the version and `CHANGELOG.md`, as in both inspiration projects.
   Its GitHub release body is extended with a line linking to the published documentation
   (GitHub Pages) once the release is published, since release-please itself has no notion of that
