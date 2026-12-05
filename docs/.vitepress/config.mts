@@ -12,6 +12,10 @@
  * `release` without it. `docs:preview` serves what was built, so it shows the
  * flavor of that build, whatever `APP_BUILD` is at preview time.
  *
+ * The site is served at `/`, except when built with `DOCS_PAGES=true`, as the
+ * release workflow does to publish it: its base path is then the one GitHub
+ * Pages serves the repository under (see `siteBase.ts`).
+ *
  * Used by the `docs:dev`, `docs:build` and `docs:preview` scripts.
  */
 import { readFileSync } from 'node:fs'
@@ -20,6 +24,7 @@ import { defineConfig } from 'vitepress'
 import identity from '../../app.identity.json'
 import { appDisplayName, type AppFlavor } from '../../src/shared/appFlavor'
 import { identityPlaceholders } from './identityPlaceholders'
+import { siteBase } from './siteBase'
 
 /** Each flavor's icon, inside `resources/`. */
 const ICON_FILES: Record<AppFlavor, string> = {
@@ -78,6 +83,7 @@ function githubAnchor(heading: string): string {
 export default ({ mode }: { mode: string }) => {
   const flavor = siteFlavor(mode)
   return defineConfig({
+    base: process.env.DOCS_PAGES === 'true' ? siteBase(identity.repository) : '/',
     title: appDisplayName(flavor),
     description: identity.description,
     head: [['link', { rel: 'icon', type: 'image/svg+xml', href: faviconDataUri(flavor) }]],

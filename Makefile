@@ -77,8 +77,8 @@ check-rust:
 install: check-rust ## Install the dependencies
 	@$(WITH_NODE); pnpm install
 
-tests: check-rust ## Run the frontend, identity script and Rust tests
-	@$(WITH_NODE); pnpm test && pnpm test:identity && cargo test $(CARGO_MANIFEST)
+tests: check-rust ## Run the frontend, script and Rust tests
+	@$(WITH_NODE); pnpm test && pnpm test:scripts && cargo test $(CARGO_MANIFEST)
 
 lint: check-rust ## ESLint (fixes files), rustfmt, clippy, identity sync and Markdown checks
 	@$(WITH_NODE); pnpm lint && $(LINT_CHECKS)

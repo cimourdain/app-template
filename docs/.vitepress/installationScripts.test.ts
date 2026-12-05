@@ -1,8 +1,9 @@
 // @vitest-environment node
 /**
- * Tests of the shell scripts of the Installation page: their syntax, and that
- * they fail with a message, installing nothing, when there is no release or no
- * matching file. `curl` and `uname` are replaced by stubs and `HOME` is a
+ * Tests of the shell scripts of the Installation page: their syntax, that they
+ * fail with a message, installing nothing, when there is no release or no
+ * matching file, and that they pick the release workflow's file, named as GitHub
+ * renames it. `curl` and `uname` are replaced by stubs and `HOME` is a
  * temporary folder: nothing is downloaded or installed. Skipped on Windows.
  * Exports nothing.
  */
@@ -39,7 +40,7 @@ function installScript(system: string): string {
  * @param script - the script.
  * @param curlStub - the shell commands standing for `curl`.
  * @param machine - what `uname -m` prints.
- * @returns the exit status, the error output and whether `~/.local/bin` was created.
+ * @returns the exit status, both outputs and whether `~/.local/bin` was created.
  * @example
  * run(installScript('Linux'), 'exit 22', 'x86_64').status // 1
  */
@@ -59,6 +60,7 @@ function run(script: string, curlStub: string, machine: string) {
     })
     return {
       status: result.status,
+      stdout: result.stdout,
       stderr: result.stderr,
       installed: existsSync(join(home, '.local'))
     }
@@ -84,10 +86,12 @@ function releaseWith(...files: string[]): string {
     .join('\n')
 }
 
+// The usable file is the one a release holds: Tauri's name, its space turned into a period.
 describe.skipIf(process.platform === 'win32').each([
-  ['Linux', 'x86_64', 'App_1.0.0_amd64.AppImage.sig'],
-  ['macOS', 'arm64', 'App_1.0.0_x64.dmg']
-])('the %s install script', (system, machine, unusableFile) => {
+  ['Linux', 'x86_64', 'App_1.0.0_amd64.AppImage.sig', 'My.App_1.0.0_amd64.AppImage'],
+  ['macOS', 'arm64', 'App_1.0.0_x64.dmg', 'My.App_1.0.0_universal.dmg'],
+  ['macOS', 'x86_64', 'App_1.0.0_aarch64.dmg', 'My.App_1.0.0_universal.dmg']
+])('the %s install script on %s', (system, machine, unusableFile, releaseFile) => {
   it('is valid shell', () => {
     const result = spawnSync('bash', ['-n'], { input: installScript(system), encoding: 'utf8' })
     expect(result.stderr).toBe('')
@@ -106,5 +110,13 @@ describe.skipIf(process.platform === 'win32').each([
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('The latest release has no')
     expect(result.installed).toBe(false)
+  })
+
+  it("downloads the release's file", () => {
+    // The stubbed download writes no file, so the script stops right after announcing it.
+    const result = run(installScript(system), releaseWith(unusableFile, releaseFile), machine)
+    expect(result.stdout).toContain(
+      `Downloading https://github.com/o/r/releases/download/v1/${releaseFile}\n`
+    )
   })
 })

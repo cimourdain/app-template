@@ -1,10 +1,9 @@
 # Installation
 
 ::: warning No release has been published yet
-There is nothing to download for now: the release process that builds the packages is not in place.
-The steps and scripts below are written for the packages it is expected to publish. Until the first
-release, each script stops with a message and installs nothing. The file names, and Android's in
-particular, may still change. To try %APP_NAME% today,
+There is nothing to download for now. The steps and scripts below are written for the packages the
+release process is set up to publish. Until the first release, each script stops with a message and
+installs nothing. Android's file name, in particular, may still change. To try %APP_NAME% today,
 [build it from its source code](../../contributing/local-usage.md).
 :::
 
@@ -18,16 +17,15 @@ signing is set up for them, so Windows and macOS may warn you before the first s
 Tauri names the packages after the app's display name. In the patterns below, `<version>` stands
 for the release's version number:
 
-| System                  | Expected file name                    |
-| ----------------------- | ------------------------------------- |
-| Linux (AppImage)        | `%APP_NAME%_<version>_amd64.AppImage` |
-| Linux (Debian, Ubuntu)  | `%APP_NAME%_<version>_amd64.deb`      |
-| Linux (Fedora and kin)  | `%APP_NAME%-<version>-1.x86_64.rpm`   |
-| Windows (installer)     | `%APP_NAME%_<version>_x64-setup.exe`  |
-| Windows (MSI)           | `%APP_NAME%_<version>_x64_en-US.msi`  |
-| macOS (Apple Silicon)   | `%APP_NAME%_<version>_aarch64.dmg`    |
-| macOS (Intel)           | `%APP_NAME%_<version>_x64.dmg`        |
-| Android (APK, expected) | `app-universal-release.apk`           |
+| System                          | Expected file name                    |
+| ------------------------------- | ------------------------------------- |
+| Linux (AppImage)                | `%APP_NAME%_<version>_amd64.AppImage` |
+| Linux (Debian, Ubuntu)          | `%APP_NAME%_<version>_amd64.deb`      |
+| Linux (Fedora and kin)          | `%APP_NAME%-<version>-1.x86_64.rpm`   |
+| Windows (installer)             | `%APP_NAME%_<version>_x64-setup.exe`  |
+| Windows (MSI)                   | `%APP_NAME%_<version>_x64_en-US.msi`  |
+| macOS (Apple Silicon and Intel) | `%APP_NAME%_<version>_universal.dmg`  |
+| Android (APK, not built yet)    | `app-universal-release.apk`           |
 
 - **Spaces in the name.** GitHub renames uploaded files that have special characters: a space in
   the app's name usually shows as a period in the downloaded file's name. The scripts only look at
@@ -36,14 +34,16 @@ for the release's version number:
 - **Flavors.** Releases hold the release flavor only. A package you build yourself is of the local
   flavor, and its name contains `%APP_NAME% - Local Build`. See
   [Build flavors](../../contributing/local-usage.md#build-flavors).
-- **Processors.** Which processors the releases cover is not settled. The Linux and Windows scripts
-  look for 64-bit x86 (Intel or AMD) packages only.
+- **Processors.** The Linux and Windows packages are for 64-bit x86 (Intel or AMD) only. The macOS
+  disk image is universal: it runs on Apple Silicon and Intel Macs.
 
 ## Linux
 
 **Prerequisites:**
 
 - A 64-bit x86 computer.
+- A distribution as recent as Ubuntu 24.04: the packages are built on it, and may not start on
+  older ones.
 - `curl`.
 - FUSE 2, which AppImages need to start (the package is often called `libfuse2` or `fuse2`).
 - `~/.local/bin` in your `PATH` (`echo $PATH` shows it; if it isn't there, add
@@ -164,8 +164,8 @@ choose **More info**, then **Run anyway**.
 - You can write to `/Applications`.
 - %APP_NAME% is not running.
 
-The script downloads the disk image of the latest release for your processor (or a universal one),
-copies the app to the `/Applications` folder and opens it. It asks before replacing an installed
+The script downloads the disk image of the latest release (the universal one, or one for your
+processor if a release has it), copies the app to the `/Applications` folder and opens it. It asks before replacing an installed
 version. Change `APPLICATIONS_PATH` to install it elsewhere.
 
 ```sh

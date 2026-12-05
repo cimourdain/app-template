@@ -18,11 +18,16 @@ inter-process communication (IPC).
 - **Frontend.** `index.html` loads `src/main.ts`, which mounts `src/App.vue`, today the only screen.
   Vite bundles it into `dist/`; in development, Tauri loads it from Vite's server on port 1420.
 - **Backend.** `src-tauri/src/main.rs` only calls `run()` of the library `app_lib`
-  (`src-tauri/src/lib.rs`). `run()` registers the opener plugin and the commands, then creates the
-  window with the product name of the running config as its title.
+  (`src-tauri/src/lib.rs`). `run()` registers the opener plugin, the commands and, on desktop, the
+  updater plugin, then creates the window with the product name of the running config as its title.
 - **Permissions.** `src-tauri/capabilities/default.json` grants the main window `core:default` and
-  `opener:default`. No content security policy is set (`csp` is `null` in
+  `opener:default`; `capabilities/desktop.json` adds `updater:default` on Linux, macOS and Windows.
+  No content security policy is set (`csp` is `null` in
   `src-tauri/tauri.conf.json`).
+- **Updates.** Desktop builds include `tauri-plugin-updater`, with its JavaScript bindings
+  `@tauri-apps/plugin-updater`. No code calls it yet (**planned**, Story ABT). Its public key and
+  the update manifest's address are under `plugins.updater` in `src-tauri/tauri.conf.json`; see
+  [Desktop auto-update signing](./dev-workflow.md#desktop-auto-update-signing).
 - **Identity.** The app's names, identifier, description, author, license and repository are defined
   in `app.identity.json`. `scripts/sync-identity.mjs` copies the values that the package and Tauri
   files must repeat. `src/shared/appFlavor.ts` adds the build flavor's suffix to the display name
@@ -141,7 +146,7 @@ coding agents alike. Parts of the initial scaffold don't meet them yet.
 - **Colors.** Components read colors from theme variables only. The variables are **planned** (see
   [Theme tokens](#theme-tokens)).
 - **Tests.** Every change is tested: Vitest for the frontend (`src/**/*.test.ts`), `cargo test` for
-  the backend, and Node's test runner for the identity script.
+  the backend, and Node's test runner for the scripts (`scripts/*.test.mjs`).
 
 ## Theme tokens
 

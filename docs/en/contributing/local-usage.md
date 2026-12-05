@@ -37,7 +37,7 @@ Run `make help` (also the default when you type `make` alone) to list the target
 | ----------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `help`                  | (lists the targets)                                                                                           | Prints each target with its description.                                                                                                                                                                            |
 | `install`               | `pnpm install`                                                                                                | Installs the JavaScript dependencies.                                                                                                                                                                               |
-| `tests`                 | `pnpm test` && `pnpm test:identity` && `cargo test --manifest-path src-tauri/Cargo.toml`                      | Runs the frontend tests (Vitest), the identity script tests, and the Rust tests.                                                                                                                                    |
+| `tests`                 | `pnpm test` && `pnpm test:scripts` && `cargo test --manifest-path src-tauri/Cargo.toml`                       | Runs the frontend tests (Vitest), the script tests, and the Rust tests.                                                                                                                                             |
 | `lint`                  | `pnpm lint` && `pnpm lint:identity` && `pnpm lint:md` && `cargo fmt --check` && `cargo clippy -- -D warnings` | Runs ESLint, the identity sync check, the Markdown lint, the Rust format check and Clippy (warnings are errors). **`pnpm lint` runs `eslint . --fix`, so it rewrites files in place**: review the changes it makes. |
 | `lint-check`            | As `lint`, with `pnpm lint:check` (`eslint .`) instead of `pnpm lint`                                         | Runs the same checks as `lint` but rewrites no file, so it fails on what `lint` would silently fix. The CI runs it. ESLint warnings do not fail it.                                                                 |
 | `typecheck`             | `pnpm typecheck` && `cargo check --all-targets --manifest-path src-tauri/Cargo.toml`                          | Type checks the frontend, the Node tooling and the documentation with `vue-tsc`, then the Rust code with `cargo check`.                                                                                             |
@@ -98,7 +98,8 @@ setting in the app.
 - **Documentation site.** The site mirrors the flavors: `make docs-dev` (`docs:dev`) shows the dev
   title and icon, `make build-docs` and `make run-build-docs` show the local ones, and the CI's
   `docs:build` (without `APP_BUILD=local`) shows the release ones. The favicon is the flavor's SVG,
-  and the title comes from `appDisplayName()`.
+  and the title comes from `appDisplayName()`. The published site is of the release flavor (see
+  [Documentation site](./dev-workflow.md#documentation-site)).
 
 All three flavors share the same data directory. They use the same identifier
 (`com.example.app-template` in `app.identity.json`), so a dev or local build reads and writes the

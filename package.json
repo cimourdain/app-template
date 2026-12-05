@@ -24,7 +24,7 @@
     "sync:identity": "node scripts/sync-identity.mjs",
     "lint:identity": "node scripts/sync-identity.mjs --check",
     "test": "vitest run",
-    "test:identity": "node --test scripts/sync-identity.test.mjs",
+    "test:scripts": "node --test scripts/*.test.mjs",
     "lint": "eslint . --fix",
     "lint:check": "eslint .",
     "lint:md": "markdownlint-cli2 \"**/*.md\"",
@@ -33,6 +33,7 @@
   "dependencies": {
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2",
+    "@tauri-apps/plugin-updater": "^2",
     "vue": "^3.5.13"
   },
   "devDependencies": {

@@ -1,12 +1,15 @@
-// Propagates app.identity.json into the files that must repeat it.
-//
-//   node scripts/sync-identity.mjs           patch the out-of-sync fields
-//   node scripts/sync-identity.mjs --check   list them and fail, writing nothing
-//   --root <dir>                             work on another project directory
-//
-// Dependency-free on purpose: it must run before `pnpm install`.
-// Only the managed values are rewritten; the rest of each file is kept byte for byte.
-// Exit codes: 0 in sync, 1 out of sync (--check), 2 error.
+/**
+ * Propagates app.identity.json into the files that must repeat it.
+ *
+ *   node scripts/sync-identity.mjs           patch the out-of-sync fields
+ *   node scripts/sync-identity.mjs --check   list them and fail, writing nothing
+ *   --root <dir>                             work on another project directory
+ *
+ * Dependency-free on purpose: it must run before `pnpm install`.
+ * Only the managed values are rewritten; the rest of each file is kept byte for byte.
+ * Exit codes: 0 in sync, 1 out of sync (--check), 2 error.
+ * Exports nothing: it is run, not imported.
+ */
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -25,6 +28,17 @@ const OVERLAY_TARGETS = Object.entries(FLAVOR_SUFFIXES).map(([flavor, suffix]) =
   fields: (id) => ({ productName: `${id.name}${suffix}` })
 }))
 
+/**
+ * The address the desktop app reads the update manifest from: the asset of the latest release.
+ *
+ * @param {string} repository - the GitHub repository, as org/repo.
+ * @returns {string} the address of latest.json.
+ * @example
+ * updaterEndpoint('acme/app') // 'https://github.com/acme/app/releases/latest/download/latest.json'
+ */
+const updaterEndpoint = (repository) =>
+  `https://github.com/${repository}/releases/latest/download/latest.json`
+
 const TARGETS = [
   {
     file: 'package.json',
@@ -37,12 +51,18 @@ const TARGETS = [
     })
   },
   {
+    file: '.release/release-please-config.json',
+    patch: (text, fields, file) => patchJsonAt(text, ['packages', '.'], fields, file),
+    fields: (id) => ({ 'package-name': id.packageName })
+  },
+  {
     file: 'src-tauri/tauri.conf.json',
-    patch: patchJson,
+    patch: patchTauriConf,
     fields: (id) => ({
       productName: id.name,
       identifier: id.identifier,
-      version: '../package.json'
+      version: '../package.json',
+      updaterEndpoints: [updaterEndpoint(id.repository)]
     })
   },
   {
@@ -83,6 +103,15 @@ const FORMATS = {
   }
 }
 
+/**
+ * Reads and validates app.identity.json.
+ *
+ * @param {string} root - the project directory.
+ * @returns {Record<string, string>} the identity.
+ * @throws {Error} when the file cannot be read, is not a JSON object or has an invalid field.
+ * @example
+ * readIdentity('/path/to/project').repository // 'acme/app'
+ */
 function readIdentity(root) {
   const identity = parseJsonObject(read(root, IDENTITY_FILE), IDENTITY_FILE)
   const problems = []
@@ -104,6 +133,16 @@ function readIdentity(root) {
 
 // --- Shared helpers -------------------------------------------------------
 
+/**
+ * Reads a file of the project.
+ *
+ * @param {string} root - the project directory.
+ * @param {string} file - the path relative to it.
+ * @returns {string} the file's text.
+ * @throws {Error} when it cannot be read.
+ * @example
+ * read('/path/to/project', 'package.json')
+ */
 function read(root, file) {
   try {
     return readFileSync(join(root, file), 'utf8')
@@ -112,6 +151,16 @@ function read(root, file) {
   }
 }
 
+/**
+ * Parses a JSON document that must hold an object, ignoring a byte order mark.
+ *
+ * @param {string} text - the document.
+ * @param {string} file - its name, for the error messages.
+ * @returns {object} the parsed object.
+ * @throws {Error} when the text is not JSON or does not hold an object.
+ * @example
+ * parseJsonObject('{"a": 1}', 'x.json') // { a: 1 }
+ */
 function parseJsonObject(text, file) {
   let data
   try {
@@ -125,6 +174,15 @@ function parseJsonObject(text, file) {
   return data
 }
 
+/**
+ * Replaces spans of a text.
+ *
+ * @param {string} text - the original text.
+ * @param {{start: number, end: number, text: string}[]} edits - non-overlapping replacements.
+ * @returns {string} the edited text.
+ * @example
+ * applyEdits('abc', [{ start: 1, end: 2, text: 'X' }]) // 'aXc'
+ */
 function applyEdits(text, edits) {
   // Last position first, so that earlier offsets stay valid.
   return [...edits]
@@ -132,12 +190,38 @@ function applyEdits(text, edits) {
     .reduce((out, e) => out.slice(0, e.start) + e.text + out.slice(e.end), text)
 }
 
+/**
+ * Compares two JSON-like values by their serialization.
+ *
+ * @param {unknown} a - first value.
+ * @param {unknown} b - second value.
+ * @returns {boolean} whether they serialize the same.
+ * @example
+ * same(['a'], ['a']) // true
+ */
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+/**
+ * Tells which line ending a text uses.
+ *
+ * @param {string} text - the text.
+ * @returns {string} CRLF when the text holds one, else LF.
+ * @example
+ * eolOf('a\r\nb') // '\r\n'
+ */
 const eolOf = (text) => (text.includes('\r\n') ? '\r\n' : '\n')
 
 // --- JSON -----------------------------------------------------------------
 
-/** Spans of the top-level values of a JSON object already known to be valid. */
+/**
+ * Finds the spans of the top-level values of a JSON object already known to be valid.
+ *
+ * @param {string} text - the document.
+ * @param {string} file - its name, for the error messages.
+ * @returns {Map<string, {start: number, end: number}>} the span of each member's value.
+ * @throws {Error} when a member is defined twice.
+ * @example
+ * jsonMembers('{"a": 1}', 'x.json').get('a') // { start: 6, end: 7 }
+ */
 function jsonMembers(text, file) {
   const token = /"(?:[^"\\]|\\.)*"|[{}[\]:,]|[^\s{}[\]:,"\uFEFF]+/g
   const members = new Map()
@@ -169,6 +253,17 @@ function jsonMembers(text, file) {
   return members
 }
 
+/**
+ * Sets top-level fields of a JSON object, adding the missing ones.
+ *
+ * @param {string} text - the document.
+ * @param {object} fields - the values to set, by name.
+ * @param {string} file - the document's name, for the error messages.
+ * @returns {{text: string, changed: string[]}} the new document and the fields that differed.
+ * @throws {Error} when the document is not a JSON object or defines a member twice.
+ * @example
+ * patchJson('{"a": 1}', { a: 2 }, 'x.json') // { text: '{"a": 2}', changed: ['a'] }
+ */
 function patchJson(text, fields, file) {
   const data = parseJsonObject(text, file)
   const members = jsonMembers(text, file)
@@ -199,13 +294,71 @@ function patchJson(text, fields, file) {
   return { text: applyEdits(text, edits), changed }
 }
 
+/**
+ * Like patchJson, for an object nested under `path` (e.g. ["packages", "."]); the other members
+ * of each enclosing object are kept as they are.
+ *
+ * @param {string} text - the document.
+ * @param {string[]} path - the names of the enclosing objects, outermost first.
+ * @param {object} fields - the values to set in the innermost one.
+ * @param {string} file - the document's name, for the error messages.
+ * @returns {{text: string, changed: string[]}} the new document and the fields that differed.
+ * @throws {Error} when an object of the path is missing.
+ * @example
+ * patchJsonAt('{"a": {"b": 1}}', ['a'], { b: 2 }, 'x.json').changed // ['["a"].b']
+ */
+function patchJsonAt(text, path, fields, file) {
+  if (path.length === 0) return patchJson(text, fields, file)
+  const [head, ...rest] = path
+  const span = jsonMembers(text, file).get(head)
+  if (!span || text[span.start] !== '{') throw new Error(`${file} has no "${head}" object`)
+  const inner = patchJsonAt(text.slice(span.start, span.end), rest, fields, file)
+  // Names read like ["packages"]["."].package-name in the output of --check.
+  const label = (field) => `[${JSON.stringify(head)}]${field.startsWith('[') ? field : `.${field}`}`
+  return {
+    text: text.slice(0, span.start) + inner.text + text.slice(span.end),
+    changed: inner.changed.map(label)
+  }
+}
+
+/**
+ * Patches tauri.conf.json: its top-level identity fields and the updater's endpoints.
+ *
+ * @param {string} text - the document.
+ * @param {object} fields - the top-level values, and `updaterEndpoints` for plugins.updater.
+ * @param {string} file - the document's name, for the error messages.
+ * @returns {{text: string, changed: string[]}} the new document and the fields that differed.
+ * @throws {Error} when the document has no plugins.updater object.
+ * @example
+ * patchTauriConf(text, { productName: 'App', updaterEndpoints: [url] }, 'tauri.conf.json')
+ */
+function patchTauriConf(text, { updaterEndpoints, ...fields }, file) {
+  const top = patchJson(text, fields, file)
+  const updater = patchJsonAt(
+    top.text,
+    ['plugins', 'updater'],
+    { endpoints: updaterEndpoints },
+    file
+  )
+  return { text: updater.text, changed: [...top.changed, ...updater.changed] }
+}
+
 // --- TOML -----------------------------------------------------------------
 
 // Strings (multi-line first), comments, punctuation, newlines, then bare words.
 const TOML_TOKEN =
   /"""(?:\\[\s\S]|[^\\])*?"""(?!")|'''[\s\S]*?'''(?!')|"(?:[^"\\\n]|\\.)*"|'[^'\n]*'|#[^\n]*|[[\]{}=,.]|\n|[^\s[\]{}=,."'#]+|["']/g
 
-/** Splits a TOML document into logical lines, so values spanning several lines stay whole. */
+/**
+ * Splits a TOML document into logical lines, so values spanning several lines stay whole.
+ *
+ * @param {string} text - the document.
+ * @param {string} file - its name, for the error messages.
+ * @returns {{word: string, start: number, end: number}[][]} the tokens of each statement.
+ * @throws {Error} on an unterminated string or unbalanced brackets.
+ * @example
+ * tomlStatements('a = 1\n', 'x.toml')[0].map((t) => t.word) // ['a', '=', '1']
+ */
 function tomlStatements(text, file) {
   const statements = []
   let current = []
@@ -232,7 +385,14 @@ function tomlStatements(text, file) {
 
 const ESCAPES = { b: '\b', t: '\t', n: '\n', f: '\f', r: '\r', '"': '"', '\\': '\\' }
 
-/** The value of a TOML string token, or undefined when the token is not a string. */
+/**
+ * Decodes a TOML string token.
+ *
+ * @param {string} word - the token.
+ * @returns {string | undefined} its value, or undefined when the token is not a string.
+ * @example
+ * tomlString("'a'") // 'a'
+ */
 function tomlString(word) {
   const quote = ['"""', "'''", '"', "'"].find((q) => word.startsWith(q))
   if (!quote) return undefined
@@ -249,7 +409,14 @@ function tomlString(word) {
   )
 }
 
-/** A string or an array of strings; undefined for anything else. */
+/**
+ * Decodes a TOML value that is a string or an array of strings.
+ *
+ * @param {{word: string}[]} tokens - the value's tokens.
+ * @returns {string | string[] | undefined} the value; undefined for anything else.
+ * @example
+ * tomlValue([{ word: '"a"' }]) // 'a'
+ */
 function tomlValue(tokens) {
   if (tokens.length === 1) return tomlString(tokens[0].word)
   if (tokens[0]?.word !== '[' || tokens.at(-1).word !== ']') return undefined
@@ -258,11 +425,29 @@ function tomlValue(tokens) {
   return values.includes(undefined) ? undefined : values
 }
 
-// JSON string escapes are valid TOML basic string escapes (control characters other than
-// those are rejected when the identity is read).
+/**
+ * Writes a string or an array of strings as TOML. JSON string escapes are valid TOML basic string
+ * escapes (control characters other than those are rejected when the identity is read).
+ *
+ * @param {string | string[]} value - the value.
+ * @returns {string} its TOML form.
+ * @example
+ * toToml(['a']) // '["a"]'
+ */
 const toToml = (value) =>
   Array.isArray(value) ? `[${value.map(toToml).join(', ')}]` : JSON.stringify(value)
 
+/**
+ * Sets fields of Cargo.toml's [package] section, adding the missing ones.
+ *
+ * @param {string} text - the document.
+ * @param {object} fields - the values to set, by key.
+ * @param {string} file - the document's name, for the error messages.
+ * @returns {{text: string, changed: string[]}} the new document and the keys that differed.
+ * @throws {Error} when there is no [package] section or a managed key cannot be patched.
+ * @example
+ * patchCargoToml('[package]\nname = "a"\n', { name: 'b' }, 'Cargo.toml').changed // ['name']
+ */
 function patchCargoToml(text, fields, file) {
   const found = new Map()
   let inPackage = false
@@ -317,6 +502,15 @@ function patchCargoToml(text, fields, file) {
 
 // --- Command line ---------------------------------------------------------
 
+/**
+ * Reads the command line.
+ *
+ * @param {string[]} args - the arguments after the script's name.
+ * @returns {{check: boolean, root: string}} the options.
+ * @throws {Error} on an unknown or incomplete argument.
+ * @example
+ * parseArgs(['--check']).check // true
+ */
 function parseArgs(args) {
   const options = { check: false, root: resolve(dirname(fileURLToPath(import.meta.url)), '..') }
   for (let i = 0; i < args.length; i += 1) {
@@ -327,9 +521,19 @@ function parseArgs(args) {
   return options
 }
 
+/**
+ * Checks or updates every target file.
+ *
+ * @param {string[]} args - the command line arguments.
+ * @returns {number} the exit code: 0 in sync or updated, 1 out of sync with --check.
+ * @throws {Error} on a bad argument, identity or target file; nothing is then written.
+ * @example
+ * main(['--check']) // 0
+ */
 function main(args) {
   const { check, root } = parseArgs(args)
   const identity = readIdentity(root)
+  console.log(`Read ${IDENTITY_FILE}; comparing ${TARGETS.length} files.`)
   // Every file is patched in memory first: an error in any of them writes nothing.
   const results = TARGETS.map(({ file, patch, fields }) => ({
     file,

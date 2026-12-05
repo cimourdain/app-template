@@ -238,51 +238,20 @@ written but have never run on GitHub.
 
 #### Story REL - Release Process
 
-##### REL-01 - Action - Add the release-please configuration
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — configuration files, copied from the inspiration
-  projects' shape.
-- **Pre-requisites:** none.
-- **Context:** nothing manages the version/changelog yet.
-- **Functional description:** every push to `main` keeps a release pull request up to date with
-  the version bump and changelog entries the Conventional Commits since the last release call for.
-- **Functional requirements:**
-  - `.release/release-please-config.json`: `release-type: node`, `package-name` read from the
-    identity (`app.identity.json`), the same emoji-prefixed changelog sections as the inspiration projects
-    (Features, Bug Fixes, Performance, Reverts, Refactoring, Documentation, Tests, Build, CI shown;
-    Chores, Style hidden).
-  - `.release/release-please-manifest.json` starts at `0.0.0`.
-  - The repository's Settings → Actions → General → Workflow permissions allows GitHub Actions to
-    create pull requests (documented in Story REL-05's workflow page, since it can't be set from
-    code).
-
-##### REL-02 - Action - Write the release workflow
-
-- **Type:** Feature.
-- **Agent:** capable model / high effort — one job per platform, each building and uploading
-  release assets, plus the gating logic.
-- **Pre-requisites:** REL-01.
-- **Context:** merging the release pull request only tags and creates the GitHub release so far;
-  nothing attaches packages to it.
-- **Functional description:** once the release pull request is merged, the Linux, Windows, macOS
-  and Android packages are built from the release's tag and attached to the GitHub release
-  automatically, without a maintainer building and uploading them by hand.
-- **Functional requirements:**
-  - `.github/workflows/release.yml`: a `release-please` job (using `googleapis/release-please-
-    action`), then `build-linux`, `build-windows`, `build-macos`, `build-android` jobs gated on
-    `release_created`, each checking out the release's tag, building with the release (no flavor)
-    config, and uploading its artifacts (AppImage/.deb/.rpm, the Windows installer, the macOS disk
-    image, the Android APK/AAB) to that release with `gh release upload`.
-  - These jobs run only here, never in `ci.yml`, which only builds unpacked/unpublished artifacts.
+The release configuration and workflow are written
+([development workflow](./docs/en/contributing/dev-workflow.md)) but have never run on GitHub.
 
 ##### REL-03 - Action - Set up signed desktop auto-updates
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — following `tauri-plugin-updater`'s documented setup.
-- **Pre-requisites:** REL-02.
+- **Pre-requisites:** none.
 - **Context:** nothing lets an installed desktop app check for or install an update yet (needed by
   Story ABT).
+- **Remaining:** the code and workflow are written. The repository's owner generates the keypair
+  (see "Desktop auto-update signing" in `docs/en/contributing/dev-workflow.md`); then verify that a
+  release attaches the signatures and `latest.json`, and that an installed app accepts the update.
+  No signed build has run yet.
 - **Functional description:** a release publishes everything an installed desktop app needs to
   discover and install the next release itself.
 - **Functional requirements:**
@@ -298,34 +267,22 @@ written but have never run on GitHub.
 - **Out of scope:** Android, which has no equivalent in this plugin; Story ABT handles that
   platform difference in its own UI.
 
-##### REL-04 - Action - Link the published documentation from the release notes
+##### REL-07 - Action - Verify a first release on GitHub
 
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — one extra step appending a line via `gh release edit`.
-- **Pre-requisites:** REL-02.
-- **Context:** release-please's own release notes have no notion of the documentation site; the
-  request explicitly asks for that link to appear in the release message.
-- **Functional description:** opening a GitHub release's page shows, in addition to the usual
-  changelog, a link to the version of the documentation published for it.
+- **Type:** Precision.
+- **Agent:** capable model / medium effort — reading real run logs and fixing what they show.
+- **Pre-requisites:** the repository is pushed, Actions may create pull requests, and Pages uses
+  "GitHub Actions" as its source.
+- **Context:** the release pull request, the packages, the release notes link and the Pages
+  deployment have never run.
+- **Functional description:** merging the release pull request publishes a release with its
+  packages and its documentation.
 - **Functional requirements:**
-  - After release-please creates the release, a step appends a line such as "📖 Documentation:
-    `https://<org>.github.io/<repo>/`" to its notes via `gh release edit <tag> --notes-file -`
-    (reading the current body, appending the line, writing it back), without disturbing the
-    changelog text release-please wrote.
-
-##### REL-05 - Action - Write the development workflow documentation
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — ties CIC and REL together into one page.
-- **Pre-requisites:** REL-01, REL-02, REL-03, REL-04.
-- **Context:** `docs/en/contributing/dev-workflow.md` doesn't exist yet.
-- **Functional description:** a contributor reads one page to understand the whole path from
-  opening a pull request to a published, documented, auto-updatable release.
-- **Functional requirements:**
-  - Documents the commit convention and its CI check, the CI workflow's jobs and when each runs,
-    the release-please flow (release PR → merge → tag → packages attached → documentation link
-    added), and the desktop auto-update signing, mirroring the inspiration projects'
-    `dev-workflow.md` structure.
+  - The release pull request proposes the expected version and changelog.
+  - The Linux, Windows and macOS packages are attached, with the names the Installation page gives.
+  - The release notes link to the documentation site, and the site works at that address.
+  - A failure of the `release-please` job after the release is created doesn't leave a release that
+    no re-run can build.
 
 #### Story AIG - Application Icon Generator
 
@@ -1446,7 +1403,7 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 - **Agent:** most-capable model / medium effort — desktop can self-replace, Android (and a
   from-source build) can't; getting the per-platform UI branch right needs one clear rule.
 - **Pre-requisites:** ABT-01, REL-03.
-- **Context:** `tauri-plugin-updater` (Story REL-03) covers Linux/Windows/macOS only; Android has
+- **Context:** `tauri-plugin-updater` (Story REL) covers Linux/Windows/macOS only; Android has
   no equivalent self-update mechanism (Google Play, or a sideloaded APK's own check, handles it
   instead, per [DECISIONS.md](./DECISIONS.md) section 3).
   Determine whether `window` can actually self replace (an AppImage in a writable location, an
@@ -1570,9 +1527,9 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 ##### AND-03 - Action - Wire Android into CI and the release workflow
 
 - **Type:** Feature.
-- **Agent:** capable model / medium effort — extends CIC-04/REL-02's existing matrix.
-- **Pre-requisites:** AND-02, REL-02.
-- **Context:** CIC-04 and REL-02 already reserved an Android job (using CIC-03's
+- **Agent:** capable model / medium effort — extends the existing CI and release matrix.
+- **Pre-requisites:** AND-02.
+- **Context:** The CI and release workflows already reserve an Android job (using the
   `setup-android` action); this task makes it build the real app instead of a stub.
 - **Functional description:** every pull request's CI produces an installable debug APK as a
   workflow artifact; every release attaches a release APK/AAB to the GitHub release, the same way

@@ -22,7 +22,7 @@ export default defineConfig(() => ({
   clearScreen: false,
   // 2. tauri expects a fixed port, fail if that port is not available
   // Unit tests (`pnpm test`): Vitest runs the frontend tests only. The `scripts/*.test.mjs` files
-  // use node:test and run with `pnpm test:identity` instead.
+  // use node:test and run with `pnpm test:scripts` instead.
   test: {
     environment: "happy-dom",
     include: ["src/**/*.test.ts", "docs/.vitepress/**/*.test.ts"],
