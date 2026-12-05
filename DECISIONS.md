@@ -1,6 +1,6 @@
 # Decisions
 
-Records the decisions taken for App Template, organised by topic. Each topic holds only its
+Records the decisions taken for Gorfou, organised by topic. Each topic holds only its
 **current** decision: a decision that replaces an earlier one replaces it here too (the history is
 in the git log). Open questions and decisions still to review are in [TODO.md](./TODO.md)
 (section 1).
@@ -11,8 +11,12 @@ user request, it is added to the section of its topic (and removed from the ques
 
 ## 1. Product scope and platform
 
-- **Name** (2026-12-05): the template will be renamed Gorfou, repository `cimourdain/gorfou`
-  included (Story GR). The owner renames the repository on GitHub by hand.
+- **Name** (2026-12-05): the template is named Gorfou: package `gorfou`, identifier
+  `com.example.gorfou`, repository `cimourdain/gorfou` (Story GR). The owner renames the repository
+  on GitHub by hand. Repositories created before the rename need no step to update: the update
+  command downloads from the former address through GitHub's redirect, then receives the new one,
+  so no repository must be created under the former name. Their links to the documentation site,
+  which GitHub doesn't redirect, are changed by hand (upgrade notes).
 - **Purpose** (2026-12-05): this repository is a **template**, not a product. It is meant to be
   used (via GitHub's "Use this template", or a plain clone) as the starting point of a new desktop
   (and mobile) application, already wired with a Tauri + Vue stack, a generic CRUD-like "List"
@@ -190,7 +194,7 @@ user request, it is added to the section of its topic (and removed from the ques
   flavor from `APP_BUILD=local`.
 - **Documentation placeholders** (2026-12-05): documentation pages take the app name, package name
   and repository from `app.identity.json` through build-time placeholders. The repository is
-  `cimourdain/app-template`.
+  `cimourdain/gorfou`.
 - **Log levels** (2026-12-05): the default level is `verbose` in dev, `debug` in a local build and
   `info` in a release. The `LOG_LEVEL` environment variable overrides it at startup (Story LLM).
 - **Code documentation and logging** (2026-12-05): every code file and function has a docstring, and

@@ -25,7 +25,7 @@ const SUFFIXES: Record<AppFlavor, string> = {
  * @param flavor - the build flavor.
  * @returns the display name.
  * @example
- * appDisplayName('dev') // 'App Template - DEV'
+ * appDisplayName('dev') // 'Gorfou - DEV'
  */
 export function appDisplayName(flavor: AppFlavor): string {
   return `${identity.name}${SUFFIXES[flavor]}`

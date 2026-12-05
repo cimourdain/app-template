@@ -1,10 +1,10 @@
 {
-  "name": "App Template",
-  "packageName": "app-template",
+  "name": "Gorfou",
+  "packageName": "gorfou",
   "appFolder": "app",
-  "identifier": "com.example.app-template",
+  "identifier": "com.example.gorfou",
   "description": "A starting point for desktop and mobile applications built with Tauri and Vue.",
   "author": "Gabriel Oger",
   "license": "MIT",
-  "repository": "cimourdain/app-template"
+  "repository": "cimourdain/gorfou"
 }

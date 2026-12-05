@@ -9,6 +9,22 @@ One section per template version, newest first, titled `## vX.Y.Z`. Changes that
 are under `## Unreleased`, which is renamed after the version before its release.
 `make template-update` prints the sections between the repository's version and the one it brings.
 
+## Unreleased
+
+### The template is renamed Gorfou
+
+The template's repository is now `cimourdain/gorfou`, formerly `cimourdain/app-template`. Your
+application's name, identifier and repository don't change. The update that brings this version
+still downloads from the former address, which GitHub redirects; `template/template.json` then
+names the new one.
+
+- **Replace the links** to the former documentation site, which GitHub doesn't redirect: in your
+  files (`README.md`, `AGENTS.md`, `DECISIONS.md`, `docs/en/`), replace
+  `cimourdain.github.io/app-template/` with `cimourdain.github.io/gorfou/`, and
+  `github.com/cimourdain/app-template` with `github.com/cimourdain/gorfou`.
+  `git grep cimourdain` lists them.
+- **A `TEMPLATE_SOURCE` or git remote of yours** that names the former address: use the new one.
+
 ## v1.1.0
 
 ### The application's start is the template's, its resources the application folder's

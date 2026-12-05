@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "App Template - Local Build",
+  "productName": "Gorfou - Local Build",
   "bundle": {
     "icon": [
       "../../../app/resources/icons-local/32x32.png",

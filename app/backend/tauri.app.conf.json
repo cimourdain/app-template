@@ -1,14 +1,12 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "App Template",
-  "mainBinaryName": "app-template",
-  "identifier": "com.example.app-template",
+  "productName": "Gorfou",
+  "mainBinaryName": "gorfou",
+  "identifier": "com.example.gorfou",
   "plugins": {
     "updater": {
       "pubkey": "REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY",
-      "endpoints": [
-        "https://github.com/cimourdain/app-template/releases/latest/download/latest.json"
-      ]
+      "endpoints": ["https://github.com/cimourdain/gorfou/releases/latest/download/latest.json"]
     }
   },
   "bundle": {
