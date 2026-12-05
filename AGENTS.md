@@ -113,7 +113,9 @@ Before considering any change complete:
 3. The documentation in `docs/en/` is updated to reflect the change. **Every component a task
    exposes for others to use** (a UI component, a page to build on, a function, a command, an
    interface, a configuration entry) gets a usage example there, one that works as written, and a
-   screenshot for each example that changes what is on screen (made-up data; see 7).
+   screenshot for each example that changes what is on screen (made-up data; see 7). The examples
+   of what the template exposes are in `docs/en/gorfou/`, their screenshots in
+   `docs/en/gorfou/images/`.
 4. A new or changed user-facing feature is reflected in
    [docs/en/guide/features.md](./docs/en/guide/features.md) and the [README](./README.md).
 5. A change to the code architecture, the Tauri command contract or the files/settings the app

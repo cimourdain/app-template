@@ -95,7 +95,9 @@ user request, it is added to the section of its topic (and removed from the ques
   since whose it is can't be told. The starting README links to no page of the template's
   documentation, as `sync-identity` would point those links at the project's site.
 - **Template documentation** (2026-12-05): creating a repository, ownership, customizing, updating
-  and the upgrade notes are in the documentation's Gorfou section, `docs/en/gorfou/`.
+  and the upgrade notes are in the documentation's Gorfou section, `docs/en/gorfou/`, as are the
+  usage examples of what the template exposes, one page per topic, with their screenshots in
+  `docs/en/gorfou/images/`. A contributing heading whose content moved there stays, with a link.
   `docs/en/contributing/template.md` keeps what concerns working on the template, such as naming the
   upgrade notes. A repository created from the template gets a short starting version at the
   same path, which links to the template's published one.

@@ -12,4 +12,14 @@ Follow its pages in this order:
 4. [Customizing](./customizing.md): where to add or change something.
 5. [Updating from the template](./updating.md): receiving a later version, and the upgrade notes.
 
+What the template exposes, with usage examples:
+
+- [Pages and settings sections](./pages.md): add, hide and replace them.
+- [Backend commands](./backend.md): commands, Rust dependencies and capabilities.
+- [Tauri settings and window title](./tauri.md): the configuration, flavor overlays and the emoji.
+- [Application icons](./icons.md): the values file and the icon utility.
+- [Configuration](./configuration.md): the tools' and the documentation site's settings.
+- [Make targets](./make.md): the template's targets and your own.
+- [Workflows and releases](./workflows.md): your jobs, the calls' outputs and release settings.
+
 To work on the code, see [Contributing](../contributing/index.md).

@@ -7,7 +7,7 @@ starting screen, and most of the features the template aims for are planned, not
 
 - [The template](./template.md): where code goes and naming the upgrade notes. Building an
   application from the template is in the [Gorfou section](../gorfou/index.md).
-- [Local usage](./local-usage.md): prerequisites, `make` targets and build flavors.
+- [Local usage](./local-usage.md): prerequisites, running and building the app, and build flavors.
 - [Development workflow](./dev-workflow.md): commit messages, pull request checks, releases, desktop
   update signing and the published documentation.
 - [Application architecture](./architecture.md): the frontend and backend, Tauri commands, persisted

@@ -34,7 +34,14 @@ export default ({ mode }: { mode: string }) =>
                 { text: 'Starting a new project', link: 'new-project' },
                 { text: 'Ownership', link: 'ownership' },
                 { text: 'Customizing', link: 'customizing' },
-                { text: 'Updating', link: 'updating' }
+                { text: 'Updating', link: 'updating' },
+                { text: 'Pages and settings', link: 'pages' },
+                { text: 'Backend commands', link: 'backend' },
+                { text: 'Tauri and window title', link: 'tauri' },
+                { text: 'Icons', link: 'icons' },
+                { text: 'Configuration', link: 'configuration' },
+                { text: 'Make targets', link: 'make' },
+                { text: 'Workflows and releases', link: 'workflows' }
               ]
             }
           ],
