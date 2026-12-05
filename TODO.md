@@ -216,95 +216,6 @@ presets) is in place.
 
 ### 2.1 - Priority 1 — Identity, scaffolding, tooling and pipeline
 
-#### Story PSC - Project Scaffolding
-
-Initializes the actual Tauri + Vue + TypeScript project: nothing in `src/` or `src-tauri/` exists
-yet before this Story.
-
-##### PSC-01 - Action - Initialize the Tauri + Vue + TypeScript project
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — scaffolding via `create-tauri-app`'s `vue-ts`
-  template, then adjusted to this repository's conventions.
-- **Pre-requisites:** none.
-- **Context:** this is the first application code of the repository. `package.json`,
-  `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml` already exist in a minimal form, holding
-  the fields generated from `app.identity.json`.
-- **Functional description:** `pnpm install && pnpm tauri dev` opens a window showing the
-  default scaffolded page; nothing is styled or feature-complete yet.
-- **Functional requirements:**
-  - `src-tauri/` is a Cargo project with `tauri` as a dependency, `src/lib.rs` holding the mobile
-    entry point and `src/main.rs` the desktop one, per Tauri's documented project structure.
-  - `src/` is the Vue 3 + TypeScript frontend, bundled with Vite.
-  - `pnpm` is the package manager, pinned by `packageManager` in `package.json`; Node's minimum
-    version is pinned by `engines.node`.
-  - The scaffold is merged into the existing files, never written over them;
-    `pnpm lint:identity` still passes afterwards.
-  - The Rust library has a name that doesn't depend on the app's (e.g. `app_lib`), so that a
-    rename still only touches `app.identity.json`.
-- **Out of scope:** any page content beyond the scaffolded default (Stories NAV/HOM onward).
-
-##### PSC-02 - Action - Configure linting for the frontend
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — configuration files, same shape as the inspiration
-  projects'.
-- **Pre-requisites:** PSC-01.
-- **Context:** no lint rules exist yet.
-- **Functional description:** `pnpm lint` (and later `make lint`) fixes and reports style issues
-  on every `.ts`/`.vue` file.
-- **Functional requirements:**
-  - ESLint (flat config) with the Vue 3 recommended rules and a TypeScript preset, Prettier's rule
-    switch-offs applied last so the two tools never fight.
-  - `vue-tsc` is wired as the type-check script, separate from ESLint.
-- **Technical details:** mirror `eslint.config.mjs` and `.prettierrc.yaml`/`.prettierignore` of
-  the inspiration projects, replacing their Electron-toolkit preset with a plain
-  `@typescript-eslint` one (no Electron APIs here).
-
-##### PSC-03 - Action - Configure linting for the Rust backend
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — standard `rustfmt`/`clippy` configuration.
-- **Pre-requisites:** PSC-01.
-- **Context:** `src-tauri/` has no formatting/lint configuration yet.
-- **Functional description:** a contributor (or CI) runs one command to format and one to lint
-  the Rust code, both failing the build on a violation in CI.
-- **Functional requirements:**
-  - `rustfmt.toml` pins the formatting style; `cargo fmt --check` is part of `make lint`.
-  - `cargo clippy -- -D warnings` (denying warnings) is part of `make lint`.
-  - `rust-toolchain.toml` pins the Rust stable version the whole project builds with.
-
-##### PSC-04 - Action - Add the test runners and a smoke test on each side
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — wiring, not application logic.
-- **Pre-requisites:** PSC-01.
-- **Context:** no automated test can run yet.
-- **Functional description:** `pnpm test` (frontend) and `cargo test` (backend) both succeed on
-  a freshly scaffolded project.
-- **Functional requirements:**
-  - `scripts/*.test.mjs` use `node:test` (`pnpm test:identity`): Vitest excludes them.
-  - Vitest is configured for the frontend (`happy-dom` environment), with one smoke test (e.g. the
-    root component mounts without throwing).
-  - One Rust unit test exists in `src-tauri/` (e.g. on a trivial helper) so `cargo test` has
-    something to run and CI catches a broken test setup immediately.
-
-##### PSC-05 - Action - Add the repository's base files
-
-- **Type:** Feature.
-- **Agent:** small/fast model / low effort — boilerplate text files.
-- **Pre-requisites:** none.
-- **Context:** `.gitignore`, a license and a README are still missing.
-- **Functional description:** a visitor landing on the repository's root sees what it is, how to
-  use it as a template, and under which license, without opening any other file.
-- **Functional requirements:**
-  - `.gitignore` excludes `node_modules/`, `target/`, `dist/`, build outputs and OS/editor cruft.
-  - `LICENSE.md` is the MIT license (per [DECISIONS.md](./DECISIONS.md)), naming the template's
-    author as copyright holder.
-  - `README.md` opens with the app's name and description (read from `app.identity.json`, not
-    retyped), the "Using this template" section (already written), and placeholders for the
-    Quickstart/Documentation links completed once Story DCS exists.
-
 #### Story MEI - Multi-Environment Identification
 
 Tells apart a development run (`make run-dev`), a local build (`make build-*`) and a release (what
@@ -318,7 +229,7 @@ flavors", so no runtime icon-swapping hack is needed. See
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — icon generation plus a small shared module.
-- **Pre-requisites:** PSC-01.
+- **Pre-requisites:** none.
 - **Context:** the project has only one (release) icon so far.
 - **Functional description:** three visually distinct icon sets exist (release: the app's own
   icon; local: a visibly different accent color; dev: another one again), and a typed `AppFlavor`
@@ -334,6 +245,9 @@ flavors", so no runtime icon-swapping hack is needed. See
   `AppFlavor`/`SUFFIXES` pattern.
 
 ##### MEI-02 - Action - Add the per-flavor Tauri config overlays
+
+The window title is set from `productName` in `src-tauri/src/lib.rs`, which overrides any
+window `title` of the configuration.
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — `tauri.conf.json` overlay files and script wiring.
@@ -379,10 +293,13 @@ flavors", so no runtime icon-swapping hack is needed. See
 
 ##### MDW-01 - Action - Write the Makefile
 
+The `package.json` scripts to wrap already exist: `lint`, `typecheck`, `test`, `test:identity`,
+`lint:identity` and `build`.
+
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — many small targets, each thin, following the
   inspiration projects' Makefile shape.
-- **Pre-requisites:** PSC-02, PSC-03, PSC-04.
+- **Pre-requisites:** none.
 - **Context:** there is no single entry point for local commands yet; a contributor would have to
   know the exact `pnpm`/`cargo` invocations.
 - **Functional description:** `make <target>` runs every local development, test, lint, build and
@@ -404,9 +321,12 @@ flavors", so no runtime icon-swapping hack is needed. See
 
 ##### MDW-02 - Action - Pin the Node and Rust versions
 
+Already in place: `engines.node`, `packageManager` and `rust-toolchain.toml`. This task checks
+them against the requirements below. A Rust installed without `rustup` ignores the pin.
+
 - **Type:** Feature.
 - **Agent:** small/fast model / low effort — two small pin files.
-- **Pre-requisites:** PSC-01.
+- **Pre-requisites:** none.
 - **Context:** nothing pins a specific toolchain version yet, so a contributor's result could
   depend on whatever they happen to have installed.
 - **Functional description:** every local command and every CI job use the exact same Node and
@@ -439,7 +359,7 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — VitePress scaffolding plus the nav/sidebar structure.
-- **Pre-requisites:** PSC-02.
+- **Pre-requisites:** none.
 - **Context:** `docs/` doesn't exist yet.
 - **Functional description:** `pnpm docs:dev` serves a documentation site locally with the two
   menus (Usage, Contributing) and a sidebar per menu, even if most pages are still stubs.
@@ -479,7 +399,7 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — foundational docs several other tasks will extend.
-- **Pre-requisites:** DCS-01, PSC-02, PSC-03.
+- **Pre-requisites:** DCS-01.
 - **Context:** the architecture isn't documented anywhere yet, and the public roadmap has no page.
 - **Functional description:** a contributor reads one page to understand the frontend/backend
   split and the code style rules, and the public documentation links out to the project's backlog
@@ -489,7 +409,7 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
   - `docs/en/contributing/architecture.md`: the Vue frontend / Tauri Rust backend process
     boundary, the Tauri command contract (how the frontend calls into Rust, where commands are
     declared), what the app persists and where (Story settings-storage decisions), a "Code
-    patterns" section (the ESLint/Prettier/rustfmt/clippy rules of PSC-02/03 restated as prose
+    patterns" section (the ESLint/Prettier/rustfmt/clippy rules, from their configuration files, restated as prose
     rules, not just config), and a "Theme tokens" section (filled in by Story THM).
   - `docs/en/contributing/roadmap.md`: a short page stating that the day-to-day backlog is
     [TODO.md](../../../TODO.md) on GitHub (linked), plus an "Ideas not yet planned" section for
@@ -523,7 +443,7 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
 - **Type:** Feature.
 - **Agent:** small/fast model / low effort — configuration + one workflow file, copied almost
   as-is from the inspiration projects.
-- **Pre-requisites:** PSC-01.
+- **Pre-requisites:** none.
 - **Context:** nothing enforces a commit message convention yet, and release-please (Story REL)
   needs one to compute version bumps.
 - **Functional description:** a pull request with a commit that doesn't follow Conventional
@@ -537,7 +457,7 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
 
 - **Type:** Feature.
 - **Agent:** small/fast model / low effort — configuration only.
-- **Pre-requisites:** PSC-01.
+- **Pre-requisites:** none.
 - **Context:** Markdown files (this one included) have no lint yet.
 - **Functional description:** `pnpm lint:md` (part of `make lint`) reports Markdown style issues
   across the repository.
@@ -684,7 +604,7 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — routing setup, no page content yet.
-- **Pre-requisites:** PSC-01.
+- **Pre-requisites:** none.
 - **Context:** the scaffolded app has no routing yet.
 - **Functional description:** the four top-level destinations exist as navigable, empty-content
   routes: Home (`/`), List (`/list`), Settings (`/settings`, itself redirecting to its General

@@ -21,6 +21,9 @@ user request, it is added to the section of its topic (and removed from the ques
   system webview) instead of Electron; Vue 3 (Composition API) + TypeScript for the frontend,
   bundled with Vite; `pnpm` as the package manager (pinned by `packageManager` in `package.json`,
   as in the inspiration projects); Rust's stable toolchain, `rustfmt` and `clippy` for the backend.
+- **Toolchain and naming** (2026-12-05): Node 24 or later and Rust 1.100.1. The Rust library is
+  named `app_lib`, and the window title is taken from `productName` at startup (`index.html`'s title
+  from `app.identity.json` at build), so a rename needs no code change.
 - **Packaging** (2026-12-05): Linux, Windows, macOS and Android, all first priority. iOS (for Apple
   App Store distribution) is tracked as a documented roadmap idea (`docs/en/contributing/
   roadmap.md`, written by Story DCS) rather than a Story yet: it needs an Apple developer account

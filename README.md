@@ -27,4 +27,18 @@ one file, `app.identity.json`. The other files that repeat them are generated fr
    "Multi-Environment Identification" in [TODO.md](./TODO.md) will add them, planned as
    `resources/app-icon.svg`, `resources/app-icon-local.svg` and `resources/app-icon-dev.svg`.
    Once they exist, replace them with your own artwork.
-4. **Commit** your changes.
+4. **Update the Rust lock file:** run `cargo check` in `src-tauri/`, so `Cargo.lock` takes the new
+   package name.
+5. **Commit** your changes.
+
+## Quickstart
+
+Quickstart instructions will be added here once the documentation is in place.
+
+## Documentation
+
+The documentation will be published here later; its links will be added once it exists.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE.md](./LICENSE.md) for the full text.
