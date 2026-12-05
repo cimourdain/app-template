@@ -207,59 +207,14 @@ No open question.
 
 Prioritized Stories and tasks.
 
-Tasks are ordered to minimize upfront complexity: identity and scaffolding → local tooling and CI
-→ documentation site → application shell → the List page's features, from its data model to its
-presets → Settings → About → Android. Each task is intentionally small.
+Priority 1 (identity, scaffolding, tooling and pipeline) is delivered. Tasks are ordered to
+minimize upfront complexity: application shell → the List page's features, from its data model to
+its presets → Settings → About → Android → signed updates. Each task is intentionally small.
 
 The generic entity the List page manages is named **Element** throughout (its attributes are an
 open bag, not a fixed domain model): a project built from this template renames/replaces it with
 its own domain entity once the List page's machinery (search, filter, sort, view, multi-selection,
 presets) is in place.
-
-### 2.1 - Priority 1 — Identity, scaffolding, tooling and pipeline
-
-#### Story REL - Release Process
-
-The release configuration and workflow are written
-([development workflow](./docs/en/contributing/dev-workflow.md)), and 1.0.0 is published, unsigned,
-with its packages and documentation.
-
-##### REL-03 - Action - Set up signed desktop auto-updates
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — following `tauri-plugin-updater`'s documented setup.
-- **Pre-requisites:** none.
-- **Context:** nothing lets an installed desktop app check for or install an update yet (needed by
-  Story ABT).
-- **Remaining:** the code and workflow are written. The repository's owner generates the keypair
-  (see "Desktop auto-update signing" in `docs/en/contributing/dev-workflow.md`); then verify that a
-  release attaches the signatures and `latest.json`, and that an installed app accepts the update.
-  No signed build has run yet. The first release ships unsigned, so this is done on a later one.
-- **Functional description:** a release publishes everything an installed desktop app needs to
-  discover and install the next release itself.
-- **Functional requirements:**
-  - `tauri-plugin-updater` is added to `src-tauri/` (desktop targets only) and its JS bindings to
-    the frontend.
-  - A signing keypair is generated once (`tauri signer generate`); the public key is committed to
-    `tauri.conf.json`'s updater plugin config, the private key is stored only as a repository/
-    environment secret, never committed.
-  - `bundle.createUpdaterArtifacts` is enabled so each desktop build produces its signed update
-    bundle and signature alongside the normal package; the release workflow uploads them too and
-    publishes (or updates) the static update-manifest JSON the plugin reads, pointing at this
-    release's assets.
-- **Out of scope:** Android, which has no equivalent in this plugin; Story ABT handles that
-  platform difference in its own UI.
-
-##### REL-07 - Action - Verify a first release on GitHub
-
-- **Type:** Precision.
-- **Agent:** capable model / medium effort — reading real run logs and fixing what they show.
-- **Pre-requisites:** a release pull request is open.
-- **Context:** the 1.0.0 release, its packages, notes link and documentation site are verified. The
-  checks of its pull request were never approved, so they ran no job.
-- **Functional description:** the checks of a release pull request don't build or test anything.
-- **Functional requirements:**
-  - A release pull request's checks, once approved on GitHub, skip every job.
 
 ### 2.2 - Priority 2 — Application shell
 
@@ -1288,7 +1243,7 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 - **Type:** Feature.
 - **Agent:** most-capable model / medium effort — desktop can self-replace, Android (and a
   from-source build) can't; getting the per-platform UI branch right needs one clear rule.
-- **Pre-requisites:** ABT-01, REL-03.
+- **Pre-requisites:** ABT-01.
 - **Context:** `tauri-plugin-updater` (Story REL) covers Linux/Windows/macOS only; Android has
   no equivalent self-update mechanism (Google Play, or a sideloaded APK's own check, handles it
   instead, per [DECISIONS.md](./DECISIONS.md) section 3).
@@ -1352,7 +1307,7 @@ concrete project replaces the two dummy tasks with its own, through the same reg
   kept) or **See the release** (opens the GitHub release page in the system browser).
 - **Technical details:** close out the About guide page (its stub) with its screenshot.
 
-### 2.5 - Priority 5 — Platform reach
+### 2.5 - Priority 5 — Platform reach and signed updates
 
 #### Story AND - Android Platform Support
 
@@ -1434,3 +1389,33 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 - **Functional description:** a contributor finds Android's prerequisites and commands in
   `local-usage.md`; a user finds how to install the APK/AAB in the Installation guide page
   , including that self-update doesn't apply there (About page shows "See the release").
+
+#### Story REL - Release Process
+
+Releases are published unsigned until the repository's owner sets up the update signing key.
+
+##### REL-03 - Action - Set up signed desktop auto-updates
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — following `tauri-plugin-updater`'s documented setup.
+- **Pre-requisites:** ABT-06, to verify that an installed app accepts an update.
+- **Context:** nothing lets an installed desktop app check for or install an update yet (needed by
+  Story ABT).
+- **Remaining:** the code and workflow are written. The repository's owner generates the keypair
+  (see "Desktop auto-update signing" in `docs/en/contributing/dev-workflow.md`); then verify that a
+  release attaches the signatures and `latest.json`, and that an installed app accepts the update.
+  No signed build has run yet. The first release ships unsigned, so this is done on a later one.
+- **Functional description:** a release publishes everything an installed desktop app needs to
+  discover and install the next release itself.
+- **Functional requirements:**
+  - `tauri-plugin-updater` is added to `src-tauri/` (desktop targets only) and its JS bindings to
+    the frontend.
+  - A signing keypair is generated once (`tauri signer generate`); the public key is committed to
+    `tauri.conf.json`'s updater plugin config, the private key is stored only as a repository/
+    environment secret, never committed.
+  - `bundle.createUpdaterArtifacts` is enabled so each desktop build produces its signed update
+    bundle and signature alongside the normal package; the release workflow uploads them too and
+    publishes (or updates) the static update-manifest JSON the plugin reads, pointing at this
+    release's assets.
+- **Out of scope:** Android, which has no equivalent in this plugin; Story ABT handles that
+  platform difference in its own UI.
