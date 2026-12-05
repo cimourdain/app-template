@@ -1,0 +1,186 @@
+# Pages and settings sections
+
+The application is built from two lists, its **pages** and its **settings sections**. Each entry
+has a stable identifier (`id`: lowercase letters, digits and dashes, starting with a letter), a
+`title` and the `component` it shows. The template's lists are in
+`gorfou/frontend/src/templateEntries.ts`: today one page, `home`, which is empty, and no settings
+section yet.
+
+`app/frontend/src/customization.ts` holds the application's changes to each list. Here it replaces
+the component of `home` with the starter screen; a customization can also add and hide entries, as
+the [examples](#examples-of-customization) show.
+
+- **`add`**: the repository's entries, shown after the template's, in their order.
+- **`hide`**: the identifiers of template entries not to show.
+- **`replace`**: by template identifier, the fields that replace the entry's; it keeps its
+  identifier and its place.
+- **Mistakes fail at start**, with an `AppEntryError` that says what to fix: an identifier to hide
+  or replace that the template doesn't have (the message lists the template's), an identifier both
+  hidden and replaced, an added identifier already used (a template one points to `replace`), or an
+  invalid identifier.
+
+A component reads the resolved lists with `useAppEntries()`: the navigation (Story NAV) and the
+Settings sub-navigation (Story SET) build their routes and entries from them, so that an added,
+hidden or replaced entry needs no change to them.
+
+## Examples of customization
+
+Each example below gives a whole `app/frontend/src/customization.ts` (`app` being the
+[application folder](../contributing/architecture.md#application-folder)) and the components it imports, to copy into your
+application folder; run `make run-dev` to see it. Until the navigation exists (Story NAV), the window
+shows only the **first** page of the list, so what a page example changes on screen depends on its
+place. The names and figures in the examples are made up.
+
+`app/frontend/src/customization.test.ts` expects the starter screen as the home page: once you
+replace or hide it, change those tests to expect your own pages.
+
+### Replace a page
+
+The entry keeps its identifier, `home`, and its place; the fields you give replace its own.
+
+```vue
+<!-- app/frontend/src/pages/WelcomePage.vue -->
+<script setup lang="ts">
+/** The application's home page: a welcome message. Exports the component as the default. */
+console.debug('[application] Showing the welcome page')
+</script>
+
+<template>
+  <main>
+    <h1>Welcome to Acme Notes</h1>
+    <p>You have 3 notes waiting for review.</p>
+  </main>
+</template>
+```
+
+```ts
+// app/frontend/src/customization.ts
+/** The application's changes to the template's lists. Exports `customization`. */
+import type { AppCustomization } from '@template/frontend'
+import WelcomePage from './pages/WelcomePage.vue'
+
+/** Replaces the template's home page. */
+export const customization: AppCustomization = {
+  pages: {
+    replace: { home: { title: 'Welcome', component: WelcomePage } }
+  }
+}
+```
+
+![The window showing the heading "Welcome to Acme Notes" and a line about three notes](./images/customization-replace-page.png)
+
+### Add a page and hide one
+
+An added page comes after the template's, in the order of `add`. Here `home` is hidden too, so the
+added page is the first one, which the window shows.
+
+```vue
+<!-- app/frontend/src/pages/ReportsPage.vue -->
+<script setup lang="ts">
+/** A page listing made-up monthly reports. Exports the component as the default. */
+console.debug('[application] Showing the reports page')
+</script>
+
+<template>
+  <main>
+    <h1>Reports</h1>
+    <ul>
+      <li>September: 12 notes</li>
+      <li>October: 18 notes</li>
+      <li>November: 9 notes</li>
+    </ul>
+  </main>
+</template>
+```
+
+```ts
+// app/frontend/src/customization.ts
+/** The application's changes to the template's lists. Exports `customization`. */
+import type { AppCustomization } from '@template/frontend'
+import ReportsPage from './pages/ReportsPage.vue'
+
+/** Adds the reports page and hides the template's home page. */
+export const customization: AppCustomization = {
+  pages: {
+    add: [{ id: 'reports', title: 'Reports', component: ReportsPage }],
+    hide: ['home']
+  }
+}
+```
+
+![The window showing the "Reports" heading and three months with their number of notes](./images/customization-add-hide-page.png)
+
+With `add` alone, the list is `home` then `reports`, and the window still shows `home`, the
+template's empty page. With `hide` alone, no page is left and the window is empty.
+
+### Add a settings section
+
+The template has no settings page yet (Story SET), so adding a section changes nothing on screen by
+itself. A component reads the sections with `useAppEntries()`; here a page of the application shows
+them, in place of the home page.
+
+```vue
+<!-- app/frontend/src/pages/AccountSection.vue -->
+<script setup lang="ts">
+/** A settings section showing a made-up account. Exports the component as the default. */
+console.debug('[application] Showing the account section')
+</script>
+
+<template>
+  <p>Signed in as Ada Example (ada@example.com).</p>
+</template>
+```
+
+```vue
+<!-- app/frontend/src/pages/PreferencesPage.vue -->
+<script setup lang="ts">
+/** A page showing every settings section under its title. Exports the component as the default. */
+import { useAppEntries } from '@template/frontend'
+
+const { settingsSections } = useAppEntries()
+console.debug(`[application] Showing ${settingsSections.length} settings section(s)`)
+</script>
+
+<template>
+  <main>
+    <h1>Preferences</h1>
+    <section v-for="section in settingsSections" :key="section.id">
+      <h2>{{ section.title }}</h2>
+      <component :is="section.component" />
+    </section>
+  </main>
+</template>
+```
+
+```ts
+// app/frontend/src/customization.ts
+/** The application's changes to the template's lists. Exports `customization`. */
+import type { AppCustomization } from '@template/frontend'
+import AccountSection from './pages/AccountSection.vue'
+import PreferencesPage from './pages/PreferencesPage.vue'
+
+/** Adds a settings section, and shows the sections in place of the home page. */
+export const customization: AppCustomization = {
+  pages: {
+    replace: { home: { title: 'Preferences', component: PreferencesPage } }
+  },
+  settingsSections: {
+    add: [{ id: 'account', title: 'Account', component: AccountSection }]
+  }
+}
+```
+
+![The window showing the "Preferences" heading, then the "Account" section with a made-up account](./images/customization-add-settings-section.png)
+
+### Hide or replace a settings section
+
+`settingsSections.hide` and `settingsSections.replace` take the identifiers of the **template's**
+sections, in the same form as for pages. The template has no settings section yet, so today there is
+none to hide or replace, and naming one stops the application. For instance,
+`settingsSections: { hide: ['account'] }` fails with:
+
+```text
+AppEntryError: Unknown settings section "account" in "hide": the template's settings section identifiers are none.
+```
+
+To remove or change a section of your own, edit its entry in `add`.

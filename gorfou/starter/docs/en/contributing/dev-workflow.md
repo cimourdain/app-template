@@ -12,7 +12,8 @@ version the app and write `CHANGELOG.md`. See
 ## Pull request checks
 
 See [Pull request checks]({{TEMPLATE_DOCS}}contributing/dev-workflow.html#pull-request-checks). The
-project adds its own jobs to `.github/workflows/ci.yml`, below the call of the template's.
+project [adds its own jobs]({{TEMPLATE_DOCS}}gorfou/workflows.html#adding-jobs) to
+`.github/workflows/ci.yml`, below the call of the template's.
 
 ## Releases
 
@@ -25,7 +26,7 @@ Actions → General), and set the source of Pages to **GitHub Actions** (Setting
 ## Release configuration
 
 The project's release settings go in the optional `.release/release-please.app.json`. See
-[Release configuration]({{TEMPLATE_DOCS}}contributing/dev-workflow.html#release-configuration).
+[Release configuration]({{TEMPLATE_DOCS}}gorfou/workflows.html#release-configuration).
 
 ## Desktop auto-update signing
 

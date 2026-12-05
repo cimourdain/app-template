@@ -14,6 +14,9 @@ The [Gorfou section](https://cimourdain.github.io/gorfou/gorfou/) of the documen
 - [Starting a new project](https://cimourdain.github.io/gorfou/gorfou/new-project.html), up to its first release.
 - [Ownership](https://cimourdain.github.io/gorfou/gorfou/ownership.html) and [Customizing](https://cimourdain.github.io/gorfou/gorfou/customizing.html): what you may edit and
   where your code goes.
+- Usage examples of what the template exposes, such as
+  [pages and settings sections](https://cimourdain.github.io/gorfou/gorfou/pages.html) and
+  [backend commands](https://cimourdain.github.io/gorfou/gorfou/backend.html).
 - [Updating from the template](https://cimourdain.github.io/gorfou/gorfou/updating.html), with `make template-update VERSION=vX.Y.Z`.
 
 ## Quickstart

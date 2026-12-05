@@ -25,7 +25,9 @@ the application adds, hides or replaces. `{{APP_FOLDER}}/backend/` is the Tauri 
 [Application folder]({{TEMPLATE_DOCS}}contributing/architecture.html#application-folder),
 [Extension points]({{TEMPLATE_DOCS}}contributing/architecture.html#extension-points) and
 [Tauri commands]({{TEMPLATE_DOCS}}contributing/architecture.html#tauri-commands), where `app/` is the
-template repository's name for this folder.
+template repository's name for this folder. For examples, see
+[Pages and settings sections]({{TEMPLATE_DOCS}}gorfou/pages.html) and
+[Backend commands]({{TEMPLATE_DOCS}}gorfou/backend.html).
 
 ## Persisted data
 
