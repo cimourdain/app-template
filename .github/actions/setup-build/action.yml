@@ -83,7 +83,9 @@ runs:
       if: inputs.cache == 'true' && inputs.rust == 'true'
       uses: Swatinem/rust-cache@v2
       with:
-        workspaces: src-tauri
+        workspaces: |
+          src-tauri
+          tools/icon-generator
 
     - name: Install the dependencies
       shell: bash

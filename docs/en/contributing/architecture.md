@@ -32,6 +32,12 @@ inter-process communication (IPC).
   in `app.identity.json`. `scripts/sync-identity.mjs` copies the values that the package and Tauri
   files must repeat. `src/shared/appFlavor.ts` adds the build flavor's suffix to the display name
   (see [Build flavors](./local-usage.md#build-flavors)).
+- **Icons.** `tools/icon-generator/` is a command-line crate of its own, with its own `Cargo.lock`,
+  outside the app's Cargo workspace and not part of the app's build. It draws the three flavors'
+  SVGs from `resources/app-icons.toml`, and `make icons` then writes the `src-tauri/icons-<flavor>/`
+  files with `tauri icon`. Its modules: `config` (the values file), `style` (the CSS parser), `text`
+  (the layout and fitting), `fonts` (the bundled fonts), `draw` (the drawing and encoding), `logger`,
+  and `main.rs` (the arguments). See [Application icons](./local-usage.md#application-icons).
 
 ## Tauri commands
 
@@ -115,6 +121,9 @@ don't follow this style yet.
 **Rust** (`rustfmt.toml`, `rust-toolchain.toml`):
 
 - The toolchain is pinned to Rust 1.100.1, with `rustfmt` and `clippy`.
+- These rules apply to the app's crate (`src-tauri/`) and to the icon generator's
+  (`tools/icon-generator/`), a command-line tool of its own, with its own `Cargo.lock`, that is not
+  part of the app.
 - `rustfmt` formats for edition 2021, with lines of 100 characters at most and Unix line endings.
   `make lint` fails on unformatted code.
 - Clippy runs on every target, tests included, with its default lints. Every warning is an error.

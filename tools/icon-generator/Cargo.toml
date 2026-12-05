@@ -1,0 +1,31 @@
+# The icon generator: a standalone crate, outside the application's binary and outside any Cargo
+# workspace. Its name doesn't depend on the app's, and it has no license or authors field, so a
+# rename of the app leaves it alone.
+[package]
+name = "icon-generator"
+version = "0.0.0"
+edition = "2021"
+description = "Draws an application icon as a flattened SVG or a PNG."
+publish = false
+
+[dependencies]
+clap = { version = "4.6", features = ["derive"] }
+log = { version = "0.4", features = ["std"] }
+# The values file (`--config`).
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+# No system fonts and no raster images.
+resvg = { version = "0.50", default-features = false, features = ["text"] }
+# The versions usvg already depends on.
+skrifa = "0.49"
+svgtypes = "0.16"
+unicode-segmentation = "1"
+
+# Rendering and encoding pixels is about ten times slower without optimizations: optimize the few
+# crates doing it, so that the tests stay quick. The rest keeps the default, debuggable, profile.
+[profile.dev.package]
+fdeflate.opt-level = 2
+miniz_oxide.opt-level = 2
+png.opt-level = 2
+tiny-skia.opt-level = 2
+tiny-skia-path.opt-level = 2

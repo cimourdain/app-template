@@ -28,12 +28,9 @@ one file, `app.identity.json`. The other files that repeat them are generated fr
    To check without writing anything, run `node scripts/sync-identity.mjs --check`. It exits with an
    error if any generated field is out of sync. The documentation needs no sync: its pages write
    `%APP_NAME%`, `%PACKAGE_NAME%` and `%REPOSITORY%`, which are replaced when the site is built.
-3. **Replace the icons.** The icon sources are in `resources/`: `app-icon.svg` (release),
-   `app-icon-local.svg` (local) and `app-icon-dev.svg` (dev). Render each one into its flavor's
-   icon folder with `pnpm tauri icon <svg> -o src-tauri/icons-<flavor>`, for example
-   `pnpm tauri icon resources/app-icon.svg -o src-tauri/icons-release`. The command writes more
-   files than the five the configs use (`32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.icns`
-   and `icon.ico`), so keep only those five.
+3. **Replace the icons.** Edit `resources/app-icons.toml` (the text and each flavor's colors, see
+   [Application icons](./docs/en/contributing/local-usage.md#application-icons)), run `make icons`,
+   and commit the regenerated files.
 4. **Update the Rust lock file:** run `cargo check` in `src-tauri/`, so `Cargo.lock` takes the new
    package name.
 5. **Use your own update signing key.** Set `plugins.updater.pubkey` in

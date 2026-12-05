@@ -43,11 +43,23 @@ WITH_NODE = if [ -s "$(NVM_DIR)/nvm.sh" ]; then \
 	if ! command -v pnpm >/dev/null; then echo "pnpm is required and was not found in PATH." >&2; exit 1; fi
 
 CARGO_MANIFEST := --manifest-path src-tauri/Cargo.toml
+# The icon generator is a crate of its own, outside any Cargo workspace.
+ICON_MANIFEST := --manifest-path tools/icon-generator/Cargo.toml
+# The values file of the flavors' icons, the SVG it writes for each flavor (<flavor>:<file in
+# resources/>), the files of `tauri icon` that the Tauri configs use, and the gitignored scratch
+# folder `tauri icon` writes in, as it makes many more files than those. It writes the entries of
+# icon.icns in a random order: they are sorted, so that an unchanged icon gives an unchanged file.
+ICON_VALUES := resources/app-icons.toml
+ICON_SOURCES := release:app-icon.svg local:app-icon-local.svg dev:app-icon-dev.svg
+ICON_FILES := 32x32.png 128x128.png 128x128@2x.png icon.icns icon.ico
+ICON_SCRATCH := tools/icon-generator/target/tauri-icon
 
 # What `lint` and `lint-check` both run after ESLint: none of these rewrites a file.
 LINT_CHECKS = pnpm lint:identity && pnpm lint:md \
 	&& cargo fmt $(CARGO_MANIFEST) --check \
-	&& cargo clippy $(CARGO_MANIFEST) --all-targets -- -D warnings
+	&& cargo clippy $(CARGO_MANIFEST) --all-targets -- -D warnings \
+	&& cargo fmt $(ICON_MANIFEST) --check \
+	&& cargo clippy $(ICON_MANIFEST) --all-targets -- -D warnings
 
 # The OS checks, run before anything is built.
 REQUIRE_LINUX = if [ "$$(uname -s)" != "Linux" ]; then echo "$@ only works on Linux." >&2; exit 1; fi
@@ -56,7 +68,7 @@ REQUIRE_MAC = if [ "$$(uname -s)" != "Darwin" ]; then echo "$@ only works on mac
 
 .DEFAULT_GOAL := help
 
-.PHONY: help check-rust install tests lint lint-check typecheck run-dev docs-dev build-system-unpacked \
+.PHONY: help check-rust install icons tests lint lint-check typecheck run-dev docs-dev build-system-unpacked \
 	build-linux build-win run-build-win build-mac run-build-mac build-android build-docs \
 	run-build-docs
 
@@ -77,8 +89,19 @@ check-rust:
 install: check-rust ## Install the dependencies
 	@$(WITH_NODE); pnpm install
 
+icons: check-rust ## Regenerate the flavors' icons from resources/app-icons.toml
+	@$(WITH_NODE); \
+	set -e; \
+	cargo run --release $(ICON_MANIFEST) -- --config $(ICON_VALUES); \
+	for source in $(ICON_SOURCES); do \
+		flavor="$${source%%:*}"; \
+		pnpm tauri icon "resources/$${source#*:}" -o "$(ICON_SCRATCH)/$$flavor"; \
+		node scripts/sort-icns.mjs "$(ICON_SCRATCH)/$$flavor/icon.icns"; \
+		for file in $(ICON_FILES); do cp "$(ICON_SCRATCH)/$$flavor/$$file" "src-tauri/icons-$$flavor/$$file"; done; \
+	done
+
 tests: check-rust ## Run the frontend, script and Rust tests
-	@$(WITH_NODE); pnpm test && pnpm test:scripts && cargo test $(CARGO_MANIFEST)
+	@$(WITH_NODE); pnpm test && pnpm test:scripts && cargo test $(CARGO_MANIFEST) && cargo test $(ICON_MANIFEST)
 
 lint: check-rust ## ESLint (fixes files), rustfmt, clippy, identity sync and Markdown checks
 	@$(WITH_NODE); pnpm lint && $(LINT_CHECKS)
@@ -86,8 +109,9 @@ lint: check-rust ## ESLint (fixes files), rustfmt, clippy, identity sync and Mar
 lint-check: check-rust ## Same checks as lint, without fixing any file (what the CI runs)
 	@$(WITH_NODE); pnpm lint:check && $(LINT_CHECKS)
 
-typecheck: check-rust ## Type check the frontend (vue-tsc) and the backend (cargo check)
-	@$(WITH_NODE); pnpm typecheck && cargo check $(CARGO_MANIFEST) --all-targets
+typecheck: check-rust ## Type check the frontend (vue-tsc) and the Rust crates (cargo check)
+	@$(WITH_NODE); pnpm typecheck && cargo check $(CARGO_MANIFEST) --all-targets \
+		&& cargo check $(ICON_MANIFEST) --all-targets
 
 run-dev: check-rust ## Run the app in development (dev flavor)
 	@$(WITH_NODE); pnpm tauri:dev
