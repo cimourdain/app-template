@@ -10,7 +10,7 @@ licensing). This repository is itself a **template**: a repository created from 
 ## Template Layout
 
 Read [docs/en/contributing/template.md](./docs/en/contributing/template.md) before adding or moving
-code. It says who owns which file.
+code. It says where code goes, and links to who owns which file.
 
 - Code every application shares goes to the **template**: `gorfou/` (frontend in
   `gorfou/frontend/`, backend in `gorfou/backend/plugin/`, the application's start in

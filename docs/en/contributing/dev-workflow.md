@@ -12,7 +12,7 @@ can update to:
 
 The [workflows](#workflow-files) are in `.github/workflows/`, and the local actions they share in
 `gorfou/actions/`. Creating a repository from the template and updating it from the template are
-in [Using the template](./template.md).
+in the [Gorfou section](../gorfou/index.md).
 
 Two repository settings must be changed by hand, since no file of the
 repository can set them:
@@ -351,7 +351,7 @@ The template repository uses this to update `version` in `gorfou/template.json` 
 releases. According to release-please's
 [JSON updater](https://github.com/googleapis/release-please/blob/main/src/updaters/generic-json.ts),
 only the `X.Y.Z` part of the string at `jsonpath` is replaced, so the tag keeps its `v`. The
-[setup of a new repository](./template.md#what-the-setup-changes) removes that entry.
+[setup of a new repository](../gorfou/new-repository.md#what-the-setup-changes) removes that entry.
 
 Another example: name the changelog's sections, list the `chore` commits there, and have a breaking
 change raise the minor version, not the major one, before 1.0.0 (release-please's

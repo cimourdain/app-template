@@ -73,7 +73,7 @@ jobs:
               exit 0
               ;;
           esac
-          page="https://${template%%/*}.github.io/${template#*/}/contributing/template.html"
+          page="https://${template%%/*}.github.io/${template#*/}/gorfou/new-repository.html"
           note='> [!NOTE]
           > The packages attached to this release are builds of the **example application** that comes
           > with this template. They show what the template produces; to build your own application,'

@@ -1,7 +1,8 @@
 /**
  * The repository's VitePress configuration of the documentation site, generated from the Markdown
  * files of `docs/en/`: the template's settings (`gorfou/vitepress/config.ts`) and the repository's
- * own, here its two menus (Usage and Contributing) and their sidebars, which name its pages.
+ * own, here its three menus (Gorfou, Usage
+ * and Contributing) and their sidebars, which name its pages.
  *
  * Add or replace settings in the object passed to `mergeSiteConfig`: a value replaces the
  * template's, and a list is appended to it.
@@ -18,10 +19,25 @@ export default ({ mode }: { mode: string }) =>
     mergeSiteConfig(templateSiteConfig(mode), {
       themeConfig: {
         nav: [
+          { text: 'Gorfou', link: '/gorfou/', activeMatch: '/gorfou/' },
           { text: 'Usage', link: '/guide/', activeMatch: '/guide/' },
           { text: 'Contributing', link: '/contributing/', activeMatch: '/contributing/' }
         ],
         sidebar: {
+          '/gorfou/': [
+            {
+              text: 'Gorfou',
+              base: '/gorfou/',
+              items: [
+                { text: 'Introduction', link: 'index' },
+                { text: 'Creating a repository', link: 'new-repository' },
+                { text: 'Starting a new project', link: 'new-project' },
+                { text: 'Ownership', link: 'ownership' },
+                { text: 'Customizing', link: 'customizing' },
+                { text: 'Updating', link: 'updating' }
+              ]
+            }
+          ],
           '/guide/': [
             {
               text: 'Usage',
@@ -61,7 +77,7 @@ export default ({ mode }: { mode: string }) =>
               base: '/contributing/',
               items: [
                 { text: 'Introduction', link: 'index' },
-                { text: 'Using the template', link: 'template' },
+                { text: 'The template', link: 'template' },
                 { text: 'Local usage', link: 'local-usage' },
                 { text: 'Workflow', link: 'dev-workflow' },
                 { text: 'Architecture', link: 'architecture' },

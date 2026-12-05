@@ -16,7 +16,7 @@ in [DECISIONS.md](https://github.com/%REPOSITORY%/blob/main/DECISIONS.md).
 The template's frontend package and its Tauri project (`gorfou/backend/host/`) start the
 application from that folder; the
 [README of `gorfou/backend/host/`](https://github.com/%REPOSITORY%/blob/main/gorfou/backend/host/README.md)
-explains its files. [Using the template](./template.md#ownership) sums up which files are the
+explains its files. [Ownership](../gorfou/ownership.md) sums up which files are the
 template's and which are the repository's.
 
 The two sides don't share memory. The frontend asks the backend for something through Tauri's
@@ -90,7 +90,7 @@ inter-process communication (IPC).
 
 `gorfou/` holds the tooling and the code that belong to the template rather than to the
 application, the application's start included. A repository created from the template doesn't
-edit it: a [template update](./template.md#updating-from-the-template) replaces it. The
+edit it: a [template update](../gorfou/updating.md) replaces it. The
 [application folder](#application-folder) and the root files belong to the repository: they extend
 the template's code through the [extension points](#extension-points). The template
 also owns the `.github/workflows/template-*.yml` [workflow files](./dev-workflow.md#workflow-files),
@@ -100,7 +100,7 @@ which the repository's own workflows call.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `gorfou/template.json`         | The template's GitHub repository (`repository`) and tag (`version`)                                                                                                                               |
 | `gorfou/UPGRADE_NOTES.md`      | What a repository must change by hand when it takes a newer template version                                                                                                                      |
-| `gorfou/starter/`              | The files a [new repository](./template.md#creating-a-repository) starts with, at the paths they take from the root                                                                               |
+| `gorfou/starter/`              | The files a [new repository](../gorfou/new-repository.md) starts with, at the paths they take from the root                                                                                       |
 | `gorfou/checksums.json`        | The checksums of the template's files, only in a repository created from the template                                                                                                             |
 | `gorfou/template.mk`           | The [make targets](./local-usage.md#make-targets)                                                                                                                                                 |
 | `gorfou/config/`               | The base [configuration](#configuration) of ESLint, TypeScript, Vite and commitlint, and of [releases](./dev-workflow.md#release-configuration)                                                   |
@@ -119,7 +119,7 @@ root `Makefile` only includes `gorfou/template.mk`, followed by the repository's
 
 ### Setup of a new repository
 
-`make template-setup` (see [Creating a repository](./template.md#creating-a-repository))
+`make template-setup` (see [Creating a repository](../gorfou/new-repository.md))
 runs `gorfou/scripts/template-setup.mjs`, dependency-free like the other scripts. It prepares every
 file before the first change, and undoes its changes if a step fails. It removes the template's 🐧
 from the identity's `emoji`. The files of
@@ -131,7 +131,7 @@ links at the project's site.
 
 ### Template update
 
-`make template-update` (see [Updating from the template](./template.md#updating-from-the-template))
+`make template-update` (see [Updating from the template](../gorfou/updating.md))
 is made of
 three dependency-free scripts of `gorfou/scripts/`:
 
@@ -610,7 +610,7 @@ the same side wraps. Without the permission, Tauri refuses the call
 Third-party plugins, such as the opener and the updater, are direct dependencies of the Tauri
 project: Tauri's build reads the permissions of its direct dependencies only. Since that project is
 the template's, an application can't add one that the frontend calls (see
-[Customizing](./template.md#customizing)).
+[Customizing](../gorfou/customizing.md)).
 
 #### Backend dependencies
 
