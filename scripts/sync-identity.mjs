@@ -1,0 +1,347 @@
+// Propagates app.identity.json into the files that must repeat it.
+//
+//   node scripts/sync-identity.mjs           patch the out-of-sync fields
+//   node scripts/sync-identity.mjs --check   list them and fail, writing nothing
+//   --root <dir>                             work on another project directory
+//
+// Dependency-free on purpose: it must run before `pnpm install`.
+// Only the managed values are rewritten; the rest of each file is kept byte for byte.
+// Exit codes: 0 in sync, 1 out of sync (--check), 2 error.
+
+import { readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const IDENTITY_FILE = 'app.identity.json'
+
+const TARGETS = [
+  {
+    file: 'package.json',
+    patch: patchJson,
+    fields: (id) => ({
+      name: id.packageName,
+      description: id.description,
+      author: id.author,
+      license: id.license
+    })
+  },
+  {
+    file: 'src-tauri/tauri.conf.json',
+    patch: patchJson,
+    fields: (id) => ({
+      productName: id.name,
+      identifier: id.identifier,
+      version: '../package.json'
+    })
+  },
+  {
+    file: 'src-tauri/Cargo.toml',
+    patch: patchCargoToml,
+    fields: (id) => ({
+      name: id.packageName,
+      description: id.description,
+      authors: [id.author],
+      license: id.license
+    })
+  }
+]
+
+// --- Identity -------------------------------------------------------------
+
+const FORMATS = {
+  name: {
+    // The characters Tauri refuses in `productName`.
+    pattern: /^[^/\\:*?"<>|]+$/,
+    expected: 'a display name without any of / \\ : * ? " < > |'
+  },
+  packageName: {
+    pattern: /^(?=.{1,64}$)[a-z][a-z0-9]*(-[a-z0-9]+)*$/,
+    expected: 'kebab-case starting with a letter, 64 characters at most (e.g. "app-template")'
+  },
+  identifier: {
+    pattern: /^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$/,
+    expected: 'reverse-DNS (e.g. "com.example.app-template")'
+  },
+  description: {},
+  author: {},
+  license: {},
+  repository: {
+    pattern: /^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+$/,
+    expected: 'org/repo (e.g. "your-org/app-template")'
+  }
+}
+
+function readIdentity(root) {
+  const identity = parseJsonObject(read(root, IDENTITY_FILE), IDENTITY_FILE)
+  const problems = []
+  for (const [key, { pattern, expected }] of Object.entries(FORMATS)) {
+    const value = identity[key]
+    if (value === undefined) problems.push(`"${key}" is missing`)
+    else if (typeof value !== 'string' || value.trim() === '')
+      problems.push(`"${key}" must be a non-empty string`)
+    else if (/[\p{Cc}\p{Cs}]/u.test(value))
+      problems.push(`"${key}" must not contain control characters or line breaks`)
+    else if (pattern && !pattern.test(value))
+      problems.push(`"${key}" must be ${expected}, got ${JSON.stringify(value)}`)
+  }
+  if (problems.length > 0) {
+    throw new Error(`invalid ${IDENTITY_FILE}:\n  - ${problems.join('\n  - ')}`)
+  }
+  return identity
+}
+
+// --- Shared helpers -------------------------------------------------------
+
+function read(root, file) {
+  try {
+    return readFileSync(join(root, file), 'utf8')
+  } catch (error) {
+    throw new Error(`cannot read ${file}: ${error.message}`)
+  }
+}
+
+function parseJsonObject(text, file) {
+  let data
+  try {
+    data = JSON.parse(text.replace(/^\uFEFF/, ''))
+  } catch (error) {
+    throw new Error(`${file} is not valid JSON: ${error.message}`)
+  }
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error(`${file} must hold a JSON object`)
+  }
+  return data
+}
+
+function applyEdits(text, edits) {
+  // Last position first, so that earlier offsets stay valid.
+  return [...edits]
+    .sort((a, b) => b.start - a.start)
+    .reduce((out, e) => out.slice(0, e.start) + e.text + out.slice(e.end), text)
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const eolOf = (text) => (text.includes('\r\n') ? '\r\n' : '\n')
+
+// --- JSON -----------------------------------------------------------------
+
+/** Spans of the top-level values of a JSON object already known to be valid. */
+function jsonMembers(text, file) {
+  const token = /"(?:[^"\\]|\\.)*"|[{}[\]:,]|[^\s{}[\]:,"\uFEFF]+/g
+  const members = new Map()
+  let depth = 0
+  let key = null
+  let value = null
+  let afterColon = false
+  for (const match of text.matchAll(token)) {
+    const [word] = match
+    const start = match.index
+    const end = start + word.length
+    if (depth === 1 && (word === ',' || word === '}')) {
+      if (key !== null) {
+        if (members.has(key)) throw new Error(`${file} defines "${key}" twice`)
+        members.set(key, value)
+      }
+      key = value = null
+      afterColon = false
+    } else if (depth === 1 && word === ':') {
+      afterColon = true
+    } else if (depth === 1 && !afterColon) {
+      key = JSON.parse(word)
+    } else if (depth >= 1) {
+      value = { start: value?.start ?? start, end }
+    }
+    if (word === '{' || word === '[') depth += 1
+    if (word === '}' || word === ']') depth -= 1
+  }
+  return members
+}
+
+function patchJson(text, fields, file) {
+  const data = parseJsonObject(text, file)
+  const members = jsonMembers(text, file)
+  const changed = []
+  const edits = []
+  const missing = []
+  for (const [key, value] of Object.entries(fields)) {
+    if (same(data[key], value)) continue
+    changed.push(key)
+    const span = members.get(key)
+    if (span) edits.push({ ...span, text: JSON.stringify(value) })
+    else missing.push(`${JSON.stringify(key)}: ${JSON.stringify(value)}`)
+  }
+  if (missing.length > 0) {
+    const eol = eolOf(text)
+    const indent = /\n([ \t]+)"/.exec(text)?.[1] ?? '  '
+    const last = [...members.values()].at(-1)
+    const lines = missing.map((line) => `${eol}${indent}${line}`).join(',')
+    if (last) {
+      // The last member may itself be replaced: appending at its end stays after it.
+      edits.push({ start: last.end, end: last.end, text: `,${lines}` })
+    } else {
+      const open = text.indexOf('{')
+      const close = text.lastIndexOf('}')
+      edits.push({ start: open + 1, end: close, text: `${lines}${eol}` })
+    }
+  }
+  return { text: applyEdits(text, edits), changed }
+}
+
+// --- TOML -----------------------------------------------------------------
+
+// Strings (multi-line first), comments, punctuation, newlines, then bare words.
+const TOML_TOKEN =
+  /"""(?:\\[\s\S]|[^\\])*?"""(?!")|'''[\s\S]*?'''(?!')|"(?:[^"\\\n]|\\.)*"|'[^'\n]*'|#[^\n]*|[[\]{}=,.]|\n|[^\s[\]{}=,."'#]+|["']/g
+
+/** Splits a TOML document into logical lines, so values spanning several lines stay whole. */
+function tomlStatements(text, file) {
+  const statements = []
+  let current = []
+  let depth = 0
+  for (const match of text.matchAll(TOML_TOKEN)) {
+    const [word] = match
+    if (word === '"' || word === "'") throw new Error(`${file} has an unterminated string`)
+    if (word.startsWith('#')) continue
+    if (word === '\n') {
+      if (depth === 0 && current.length > 0) {
+        statements.push(current)
+        current = []
+      }
+      continue
+    }
+    if (word === '[' || word === '{') depth += 1
+    if (word === ']' || word === '}') depth -= 1
+    current.push({ word, start: match.index, end: match.index + word.length })
+  }
+  if (depth !== 0) throw new Error(`${file} has unbalanced brackets`)
+  if (current.length > 0) statements.push(current)
+  return statements
+}
+
+const ESCAPES = { b: '\b', t: '\t', n: '\n', f: '\f', r: '\r', '"': '"', '\\': '\\' }
+
+/** The value of a TOML string token, or undefined when the token is not a string. */
+function tomlString(word) {
+  const quote = ['"""', "'''", '"', "'"].find((q) => word.startsWith(q))
+  if (!quote) return undefined
+  let body = word.slice(quote.length, -quote.length)
+  if (quote.length === 3) body = body.replace(/^\r?\n/, '')
+  if (quote[0] === "'") return body
+  return body.replace(
+    /\\(?:u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|[ \t]*\r?\n\s*|(.))/g,
+    (_, short, long, char) => {
+      const hex = short ?? long
+      if (hex) return String.fromCodePoint(parseInt(hex, 16))
+      return char === undefined ? '' : (ESCAPES[char] ?? `\\${char}`)
+    }
+  )
+}
+
+/** A string or an array of strings; undefined for anything else. */
+function tomlValue(tokens) {
+  if (tokens.length === 1) return tomlString(tokens[0].word)
+  if (tokens[0]?.word !== '[' || tokens.at(-1).word !== ']') return undefined
+  const items = tokens.slice(1, -1).filter((t) => t.word !== ',')
+  const values = items.map((t) => tomlString(t.word))
+  return values.includes(undefined) ? undefined : values
+}
+
+// JSON string escapes are valid TOML basic string escapes (control characters other than
+// those are rejected when the identity is read).
+const toToml = (value) =>
+  Array.isArray(value) ? `[${value.map(toToml).join(', ')}]` : JSON.stringify(value)
+
+function patchCargoToml(text, fields, file) {
+  const found = new Map()
+  let inPackage = false
+  let sectionEnd = null
+  for (const tokens of tomlStatements(text, file)) {
+    if (tokens[0].word === '[') {
+      const header = tokens.map((t) => t.word).join('')
+      inPackage = /^\[(package|"package"|'package')\]$/.test(header)
+      if (inPackage) sectionEnd = tokens.at(-1).end
+      continue
+    }
+    if (!inPackage) continue
+    sectionEnd = tokens.at(-1).end
+    const key = tomlString(tokens[0].word) ?? tokens[0].word
+    if (!Object.hasOwn(fields, key)) continue
+    if (tokens[1]?.word !== '=') {
+      throw new Error(`${file}: cannot patch [package] "${key}": dotted keys are not supported`)
+    }
+    if (found.has(key)) throw new Error(`${file}: [package] defines "${key}" twice`)
+    const value = tokens.slice(2)
+    // Anything else (inline table, boolean, number) is not ours to overwrite.
+    if (!/^["'[]/.test(value[0]?.word ?? '')) {
+      throw new Error(
+        `${file}: cannot patch [package] "${key}": expected a string or an array, ` +
+          'not a table or another type (workspace inheritance is not supported)'
+      )
+    }
+    found.set(key, { start: value[0].start, end: value.at(-1).end, value: tomlValue(value) })
+  }
+  if (sectionEnd === null) throw new Error(`${file} has no [package] section`)
+
+  const changed = []
+  const edits = []
+  const missing = []
+  for (const [key, value] of Object.entries(fields)) {
+    const current = found.get(key)
+    if (current && same(current.value, value)) continue
+    changed.push(key)
+    if (current) edits.push({ start: current.start, end: current.end, text: toToml(value) })
+    else missing.push(`${key} = ${toToml(value)}`)
+  }
+  if (missing.length > 0) {
+    // After the section's last line, keeping any comment that ends it.
+    const newline = text.indexOf('\n', sectionEnd)
+    const at = newline === -1 ? text.length : newline + 1
+    const eol = eolOf(text)
+    const lead = newline === -1 ? eol : ''
+    edits.push({ start: at, end: at, text: `${lead}${missing.join(eol)}${eol}` })
+  }
+  return { text: applyEdits(text, edits), changed }
+}
+
+// --- Command line ---------------------------------------------------------
+
+function parseArgs(args) {
+  const options = { check: false, root: resolve(dirname(fileURLToPath(import.meta.url)), '..') }
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === '--check') options.check = true
+    else if (args[i] === '--root' && args[i + 1]) options.root = resolve(args[(i += 1)])
+    else throw new Error(`unknown or incomplete argument: ${args[i]}`)
+  }
+  return options
+}
+
+function main(args) {
+  const { check, root } = parseArgs(args)
+  const identity = readIdentity(root)
+  // Every file is patched in memory first: an error in any of them writes nothing.
+  const results = TARGETS.map(({ file, patch, fields }) => ({
+    file,
+    ...patch(read(root, file), fields(identity), file)
+  })).filter((result) => result.changed.length > 0)
+
+  if (results.length === 0) {
+    console.log(`Identity in sync with ${IDENTITY_FILE}.`)
+    return 0
+  }
+  const list = results.flatMap((r) => r.changed.map((field) => `  - ${r.file}: ${field}`))
+  if (check) {
+    console.error(`Out of sync with ${IDENTITY_FILE}:\n${list.join('\n')}`)
+    console.error('Run "node scripts/sync-identity.mjs" to update these fields.')
+    return 1
+  }
+  for (const { file, text } of results) writeFileSync(join(root, file), text)
+  console.log(`Updated from ${IDENTITY_FILE}:\n${list.join('\n')}`)
+  return 0
+}
+
+try {
+  process.exitCode = main(process.argv.slice(2))
+} catch (error) {
+  console.error(`sync-identity: ${error.message}`)
+  process.exitCode = 2
+}

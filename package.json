@@ -1,0 +1,14 @@
+{
+  "name": "app-template",
+  "description": "A starting point for desktop and mobile applications built with Tauri and Vue.",
+  "author": "Gabriel Oger",
+  "license": "MIT",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "sync:identity": "node scripts/sync-identity.mjs",
+    "lint:identity": "node scripts/sync-identity.mjs --check",
+    "test:identity": "node --test scripts/sync-identity.test.mjs"
+  }
+}

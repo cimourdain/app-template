@@ -1,0 +1,98 @@
+# Decisions
+
+Records the decisions taken for App Template, organised by topic. Each topic holds only its
+**current** decision: a decision that replaces an earlier one replaces it here too (the history is
+in the git log). Open questions and decisions still to review are in [TODO.md](./TODO.md)
+(section 1).
+
+**Rule:** every time a decision answers a question of [TODO.md](./TODO.md), or comes from a direct
+user request, it is added to the section of its topic (and removed from the questions of
+`TODO.md`). A decision that changes an earlier one rewrites it instead of being added next to it.
+
+## 1. Product scope and platform
+
+- **Purpose** (2026-12-05): this repository is a **template**, not a product. It is meant to be
+  used (via GitHub's "Use this template", or a plain clone) as the starting point of a new desktop
+  (and mobile) application, already wired with a Tauri + Vue stack, a generic CRUD-like "List"
+  page, a Settings section, an About page, local development tooling, a documentation site and a
+  release pipeline. Its own backlog ([TODO.md](./TODO.md)) is the work still needed to deliver that
+  starting point — it is not where a project created from the template tracks its own features.
+- **Tech stack** (2026-12-05): [Tauri](https://github.com/tauri-apps/tauri) 2.x (Rust backend,
+  system webview) instead of Electron; Vue 3 (Composition API) + TypeScript for the frontend,
+  bundled with Vite; `pnpm` as the package manager (pinned by `packageManager` in `package.json`,
+  as in the inspiration projects); Rust's stable toolchain, `rustfmt` and `clippy` for the backend.
+- **Packaging** (2026-12-05): Linux, Windows, macOS and Android, all first priority. iOS (for Apple
+  App Store distribution) is tracked as a documented roadmap idea (`docs/en/contributing/
+  roadmap.md`, written by Story DCS) rather than a Story yet: it needs an Apple developer account
+  and its own signing/distribution setup, which this template can't assume; it would follow the
+  same shape as Android (Story AND) once a concrete project needs it.
+- **Android minimum version** (2026-12-05): the `minSdk` is Tauri's own documented minimum Android
+  API level at the time the Android project is initialized (Story AND), for the widest reach. A
+  project built from this template can raise it.
+- **Template identity** (2026-12-05): the app's display name, package/binary name and identifier
+  are defined in exactly **one** place (a small identity module/config read by every other file
+  that needs them — package.json, `tauri.conf.json`, the docs site, the README) so that turning
+  this template into a real project is a one-file (plus icons) change. That file is
+  `app.identity.json`; `scripts/sync-identity.mjs` copies its values (the license included) into
+  `package.json`, `tauri.conf.json` and `Cargo.toml`, and its `--check` mode fails when they differ.
+- **Local data format** (2026-12-05): application settings, presets and custom themes are stored as
+  **plain JSON files** in the app's data directory (via Tauri's filesystem/path APIs), not a
+  database: the template has no inherent data model worth a schema, and JSON keeps the Android
+  build free of a native database dependency. A project built from this template that needs a
+  database replaces this layer; the import/export format (Story IEX) stays JSON either way.
+- **License** (2026-12-05): MIT, the most permissive common choice for a public template others
+  build on. `LICENSE.md` names the template's author as copyright holder; a project generated from
+  the template updates it.
+- **Documentation language** (2026-12-05): English only, under `docs/en/` (as in both inspiration
+  projects) — a multi-language docs structure is a later improvement, not a template requirement.
+- **Agent model/effort naming** (2026-12-05): TODO.md's `Agent` line uses capability tiers (small/
+  fast, capable, most-capable model; low/medium/high effort) rather than a specific vendor's model
+  names, so the convention stays usable whichever coding agent a project ends up using.
+
+## 2. Multi-environment identification
+
+- **Three flavors** (2026-12-05), after Grepo: `dev` (`make run-dev`), `local` (`make build-*`
+  locally) and `release` (CI-built, what end users get). Each has its own window title suffix and
+  app icon (`release` has none; `dev` and `local` are visually distinct colors), so a developer
+  never confuses a dev/local build with a release, and the data directory is still shared between
+  all three. The documentation site mirrors it: its own title and favicon depend on how it was
+  built (`docs:dev`, local `docs:build`, CI `docs:build`).
+
+## 3. Release and distribution
+
+- **release-please** manages the version and `CHANGELOG.md`, as in both inspiration projects.
+  Its GitHub release body is extended with a line linking to the published documentation
+  (GitHub Pages) once the release is published, since release-please itself has no notion of that
+  link (Story REL).
+- **Desktop auto-update** uses `tauri-plugin-updater` with a static JSON update manifest published
+  as a release asset (not an update server), signed with a keypair generated by `tauri signer
+  generate`; the private key lives only in the CI secret store. Android has no equivalent
+  self-update (Google Play — or a sideloaded APK's own update check — handles it instead); the
+  About page hides the install-update action on Android and only offers "See the release".
+
+## 4. Data protection
+
+- **One storage gatekeeper** (2026-12-05): every persisted JSON "slot" the app writes (settings,
+  presets, custom themes, background task schedules/history, logs — there is no SQL database in
+  this template, see section 1 "Local data format": "database" in a feature request maps to these
+  JSON files) goes through a single Rust-side `AppStorage` module (Story CPP), so encryption is
+  applied in exactly one place rather than re-implemented per feature.
+- **Configuration path relocation** (2026-12-05) follows animonitor's "Data folder" feature: pick
+  a new folder, restart to copy the data there, verify the copy, keep the old folder until an
+  explicit separate deletion; a folder already holding this app's data is never overwritten.
+- **Optional password, no recovery** (2026-12-05): a user may set a password that encrypts every
+  `AppStorage` slot at rest (a password-based KDF deriving a key, an authenticated cipher; the
+  exact algorithms are Story CPP-03's technical detail, not a product decision) and that the app
+  then prompts for on every start. The key is held in memory only for the running session, never
+  written to disk. **There is deliberately no recovery mechanism**: losing the password makes the
+  encrypted data permanently unrecoverable, which the Settings UI warns about before the password
+  is set, not only after. Exported files (Story IEX) are deliberately excluded from this
+  encryption, since exporting is explicitly meant to produce a plain, portable, shareable file.
+
+## 5. Themes
+
+- **Included themes** (2026-12-05): twelve, with Catppuccin Frappé as the default: Catppuccin Frappé,
+  Latte, Macchiato and Mocha; Nord Snow Storm, Frost and Aurora; Gruvbox Material dark and light;
+  Tokyo Night, Tokyo Night Storm and Tokyo Night Light. Snow Storm is a light theme; Frost and
+  Aurora are dark themes on Nord's Polar Night backgrounds, accented with the colors of the Nord
+  group they are named after.

@@ -1,0 +1,5 @@
+{
+  "productName": "App Template",
+  "identifier": "com.example.app-template",
+  "version": "../package.json"
+}
