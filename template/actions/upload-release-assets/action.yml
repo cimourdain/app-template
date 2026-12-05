@@ -7,7 +7,7 @@
 #
 # Exports: the action itself, with the inputs below and no output. The job needs
 # "contents: write":
-#   - uses: ./.github/actions/upload-release-assets
+#   - uses: ./template/actions/upload-release-assets
 #     with:
 #       tag: v1.0.0
 #       files: |

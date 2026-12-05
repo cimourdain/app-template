@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -65,7 +65,7 @@ const withKey = (pubkey) => JSON.stringify({ plugins: { updater: { pubkey } } })
  * repositoryJson('package.json').name
  */
 const repositoryJson = (file) =>
-  JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'))
+  JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'))
 
 // "not-the-placeholder" stands for a configured public key: the script never decodes it.
 for (const [label, pubkey, hasKey, enabled, level] of [
@@ -89,6 +89,24 @@ test('fails without an updater public key in the configuration', () => {
   assert.equal(result.status, 2)
   assert.match(result.stderr, /has no plugins\.updater\.pubkey/)
   assert.equal(result.output, '')
+})
+
+test('reads the project holding template/scripts/ without --root', () => {
+  const root = mkdtempSync(join(tmpdir(), 'updater-signing-'))
+  directories.push(root)
+  mkdirSync(join(root, 'src-tauri'))
+  writeFileSync(join(root, 'src-tauri/tauri.conf.json'), withKey('not-the-placeholder'))
+  mkdirSync(join(root, 'template/scripts'), { recursive: true })
+  const copy = join(root, 'template/scripts/updater-signing.mjs')
+  copyFileSync(SCRIPT, copy)
+  // Run from the system's temporary folder: the working directory plays no part.
+  const result = spawnSync(process.execPath, [copy], {
+    cwd: tmpdir(),
+    encoding: 'utf8',
+    env: { ...process.env, HAS_SIGNING_KEY: 'true', GITHUB_OUTPUT: '' }
+  })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /signed updates/)
 })
 
 test('only the release overlay creates update bundles', () => {

@@ -6,8 +6,8 @@
 #
 # Exports: the action itself, with the inputs below and no output. Use it after setup-build, which
 # installs the Rust toolchain the targets are added to:
-#   - uses: ./.github/actions/setup-build
-#   - uses: ./.github/actions/setup-android
+#   - uses: ./template/actions/setup-build
+#   - uses: ./template/actions/setup-android
 #
 # Sources of the pins, to check on a bump:
 #   - Android Gradle plugin compatibility (JDK, Build Tools, maximum API level):

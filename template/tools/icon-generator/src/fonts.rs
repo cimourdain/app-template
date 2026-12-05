@@ -1,7 +1,7 @@
 //! The only fonts ever read: three pinned files, loaded when the utility runs.
 //!
-//! The repository doesn't carry them: `scripts/fetch-icon-fonts.mjs` (`make icon-fonts`) downloads
-//! them and checks their SHA-256 into the crate's `.fonts/` folder, or the one the
+//! The repository doesn't carry them: `template/scripts/fetch-icon-fonts.mjs` (`make icon-fonts`)
+//! downloads them and checks their SHA-256 into the crate's `.fonts/` folder, or the one the
 //! `ICON_FONTS_DIR` environment variable names. That script holds their addresses and versions:
 //! Noto Sans v2.015 (Regular, Bold) and Noto Color Emoji (Unicode 18, COLRv1), under the SIL Open
 //! Font License 1.1. No system font is read.

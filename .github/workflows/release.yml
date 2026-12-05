@@ -134,7 +134,7 @@ jobs:
         id: signing
         env:
           HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
-        run: node scripts/updater-signing.mjs
+        run: node template/scripts/updater-signing.mjs
 
   build-linux:
     needs: [release-please, updater-signing]
@@ -150,7 +150,7 @@ jobs:
           ref: refs/tags/${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-build
+      - uses: ./template/actions/setup-build
         with:
           cache: 'false'
 
@@ -167,7 +167,7 @@ jobs:
           if [ "$UPDATER" = true ]; then args+=(--config src-tauri/tauri.updater.conf.json); fi
           pnpm tauri:build "${args[@]}"
 
-      - uses: ./.github/actions/upload-release-assets
+      - uses: ./template/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: |
@@ -177,7 +177,7 @@ jobs:
 
       - name: Attach the update bundles and signatures
         if: needs.updater-signing.outputs.enabled == 'true'
-        uses: ./.github/actions/upload-release-assets
+        uses: ./template/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: |
@@ -197,7 +197,7 @@ jobs:
           ref: refs/tags/${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-build
+      - uses: ./template/actions/setup-build
         with:
           cache: 'false'
 
@@ -214,7 +214,7 @@ jobs:
           if [ "$UPDATER" = true ]; then args+=(--config src-tauri/tauri.updater.conf.json); fi
           pnpm tauri:build "${args[@]}"
 
-      - uses: ./.github/actions/upload-release-assets
+      - uses: ./template/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: |
@@ -223,7 +223,7 @@ jobs:
 
       - name: Attach the update bundles and signatures
         if: needs.updater-signing.outputs.enabled == 'true'
-        uses: ./.github/actions/upload-release-assets
+        uses: ./template/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: |
@@ -242,7 +242,7 @@ jobs:
           ref: refs/tags/${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-build
+      - uses: ./template/actions/setup-build
         with:
           cache: 'false'
 
@@ -264,7 +264,7 @@ jobs:
           if [ "$UPDATER" = true ]; then args+=(--config src-tauri/tauri.updater.conf.json); fi
           pnpm tauri:build "${args[@]}"
 
-      - uses: ./.github/actions/upload-release-assets
+      - uses: ./template/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: |
@@ -272,7 +272,7 @@ jobs:
 
       - name: Attach the update bundles and signatures
         if: needs.updater-signing.outputs.enabled == 'true'
-        uses: ./.github/actions/upload-release-assets
+        uses: ./template/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: |
@@ -301,10 +301,10 @@ jobs:
         run: |
           gh release view "$TAG" --json assets,body,publishedAt > "$RUNNER_TEMP/release.json"
           gh release download "$TAG" --pattern '*.sig' --dir "$RUNNER_TEMP/signatures"
-          node scripts/updater-manifest.mjs --release "$RUNNER_TEMP/release.json" \
+          node template/scripts/updater-manifest.mjs --release "$RUNNER_TEMP/release.json" \
             --signatures "$RUNNER_TEMP/signatures" --output latest.json
 
-      - uses: ./.github/actions/upload-release-assets
+      - uses: ./template/actions/upload-release-assets
         with:
           tag: ${{ needs.release-please.outputs.tag_name }}
           files: latest.json

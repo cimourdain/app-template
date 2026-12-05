@@ -1,8 +1,8 @@
 /**
  * Propagates app.identity.json into the files that must repeat it.
  *
- *   node scripts/sync-identity.mjs           patch the out-of-sync fields
- *   node scripts/sync-identity.mjs --check   list them and fail, writing nothing
+ *   node template/scripts/sync-identity.mjs           patch the out-of-sync fields
+ *   node template/scripts/sync-identity.mjs --check   list them and fail, writing nothing
  *   --root <dir>                             work on another project directory
  *
  * Dependency-free on purpose: it must run before `pnpm install`.
@@ -551,7 +551,8 @@ function patchCargoToml(text, fields, file) {
  * parseArgs(['--check']).check // true
  */
 function parseArgs(args) {
-  const options = { check: false, root: resolve(dirname(fileURLToPath(import.meta.url)), '..') }
+  // The project holds this script in template/scripts/.
+  const options = { check: false, root: resolve(dirname(fileURLToPath(import.meta.url)), '../..') }
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === '--check') options.check = true
     else if (args[i] === '--root' && args[i + 1]) options.root = resolve(args[(i += 1)])
@@ -586,7 +587,7 @@ function main(args) {
   const list = results.flatMap((r) => r.changed.map((field) => `  - ${r.file}: ${field}`))
   if (check) {
     console.error(`Out of sync with ${IDENTITY_FILE}:\n${list.join('\n')}`)
-    console.error('Run "node scripts/sync-identity.mjs" to update these fields.')
+    console.error('Run "node template/scripts/sync-identity.mjs" to update these fields.')
     return 1
   }
   for (const { file, text } of results) writeFileSync(join(root, file), text)

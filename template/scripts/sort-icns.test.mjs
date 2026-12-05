@@ -48,7 +48,7 @@ test('rejects what it cannot reorder', () => {
 
 test('finds the committed icons sorted', () => {
   for (const flavor of ['release', 'local', 'dev']) {
-    const icon = readFileSync(new URL(`../src-tauri/icons-${flavor}/icon.icns`, import.meta.url))
+    const icon = readFileSync(new URL(`../../src-tauri/icons-${flavor}/icon.icns`, import.meta.url))
     assert.deepEqual(sortIcns(icon), icon, flavor)
   }
 })

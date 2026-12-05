@@ -34,7 +34,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-build
+      - uses: ./template/actions/setup-build
         with:
           cache: 'false'
           rust: 'false'

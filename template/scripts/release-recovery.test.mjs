@@ -25,7 +25,10 @@ const options = { skip: process.platform === 'win32' }
  * recover('v1.0.0').output // 'release_created=true\\ntag_name=v1.0.0\\n'
  */
 function recover(tag, viewStatus = 0) {
-  const workflow = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8')
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/release.yml', import.meta.url),
+    'utf8'
+  )
   const step = workflow.split('- name: Find the release an earlier attempt created')[1]
   // The step's block: every following line indented deeper than `run:`.
   const script = step?.match(/^ {8}run: \|\n((?:(?: {10}.*)?\n)+)/m)?.[1]

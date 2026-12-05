@@ -5,7 +5,15 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -35,13 +43,15 @@ afterEach(() => {
  * @param {string[]} [options.files] - the bundles on the release.
  * @param {Record<string, string>} [options.signatures] - signature text by bundle name.
  * @param {object} [options.release] - fields replacing the release's.
+ * @param {boolean} [options.installed] - runs a copy of the script from the project's
+ * template/scripts/, without --root, instead of this repository's with --root.
  * @returns {{status: number, stdout: string, stderr: string, manifest: object | null}} the run's
  * result, with the manifest it wrote, if any.
  * @throws {Error} when the temporary files cannot be written or read.
  * @example
  * run().manifest.version // '1.2.3'
  */
-function run({ files = BUNDLES, signatures, release = {} } = {}) {
+function run({ files = BUNDLES, signatures, release = {}, installed = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'updater-manifest-'))
   directories.push(root)
   writeFileSync(join(root, 'package.json'), '{ "version": "1.2.3" }')
@@ -61,9 +71,17 @@ function run({ files = BUNDLES, signatures, release = {} } = {}) {
       ...release
     })
   )
-  const args = ['--root', root, '--release', join(root, 'release.json')]
+  let script = SCRIPT
+  const args = ['--release', join(root, 'release.json')]
   args.push('--signatures', join(root, 'signatures'), '--output', join(root, 'latest.json'))
-  const result = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' })
+  if (installed) {
+    mkdirSync(join(root, 'template/scripts'), { recursive: true })
+    script = join(root, 'template/scripts/updater-manifest.mjs')
+    copyFileSync(SCRIPT, script)
+  } else {
+    args.push('--root', root)
+  }
+  const result = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' })
   const output = join(root, 'latest.json')
   const manifest = existsSync(output) ? JSON.parse(readFileSync(output, 'utf8')) : null
   return { ...result, manifest }
@@ -91,6 +109,12 @@ test('maps every platform and package type to its bundle and signature', () => {
       'darwin-x86_64-app': entry(MACOS)
     }
   })
+})
+
+test('takes the version of the project holding template/scripts/ without --root', () => {
+  const result = run({ installed: true })
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.manifest.version, '1.2.3')
 })
 
 test('leaves out empty notes and publication date', () => {
