@@ -4,15 +4,23 @@
  * failure changes nothing. In the template's repository, they also check the starting versions
  * against the template's own pages. Run with `pnpm test:scripts`.
  *
- * Content: the temporary copy, the setup cases, the refusals and the checks of the starting
- * versions. Exports nothing.
+ * Content: the temporary copy, the setup cases, the refusals, the checks of the starting versions
+ * and, in the template's repository with its dependencies installed, the build and tests of the
+ * documentation of a repository just set up. Exports nothing.
  */
 import assert from 'node:assert/strict'
-import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { cpSync, existsSync, readdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import process from 'node:process'
 import { afterEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { checkChecksums, CHECKSUMS_FILE, isTemplateRepository } from './template-checksums.mjs'
+import {
+  checkChecksums,
+  CHECKSUMS_FILE,
+  isTemplateRepository,
+  splitNul
+} from './template-checksums.mjs'
 import {
   commit,
   git,
@@ -36,6 +44,21 @@ const TEMPLATE_IDENTITY = {
   repository: 'acme/template'
 }
 const OWN_IDENTITY = { ...IDENTITY, appFolder: 'app' }
+const SITE_CONFIG = `export default {
+  nav: [
+    // gorfou-section:start
+    { link: '/gorfou/' },
+    // gorfou-section:end
+    { link: '/guide/' }
+  ],
+  sidebar: {
+    // gorfou-section:start
+    '/gorfou/': [],
+    // gorfou-section:end
+    '/guide/': []
+  }
+}
+`
 
 afterEach(removeTemporaryDirectories)
 
@@ -84,6 +107,9 @@ function copy({ identity = OWN_IDENTITY, files = {} } = {}) {
     'TODO.md': '# Template backlog\n',
     'DECISIONS.md': '# Template decisions\n',
     'docs/en/index.md': '# Template\n',
+    'docs/en/gorfou/index.md': '# Gorfou\n',
+    'docs/en/gorfou/images/page.png': Buffer.from([0x89, 0x50, 0x00, 0xff]),
+    'docs/.vitepress/config.mts': SITE_CONFIG,
     'Cargo.toml':
       '[workspace.package]\nlicense = "x"\n\n[workspace.dependencies]\n' +
       'tauri-plugin-application = { path = "app/backend" }\n',
@@ -220,6 +246,17 @@ test("keeps the repository's own release settings", () => {
   })
 })
 
+test("removes the template's Gorfou pages, images and menu entries", () => {
+  const root = copy()
+  const result = runScript(root, 'template-setup.mjs')
+  assert.equal(result.status, 0, result.output)
+  assert.ok(!existsSync(join(root, 'docs/en/gorfou')))
+  const config = read(root, 'docs/.vitepress/config.mts')
+  assert.doesNotMatch(config, /gorfou/)
+  assert.match(config, /nav: \[\n {4}\{ link: '\/guide\/' \}/)
+  assert.match(config, /sidebar: \{\n {4}'\/guide\/': \[\]/)
+})
+
 test('leaves the folder in place when it is already named after the package', () => {
   const root = copy({ identity: { ...OWN_IDENTITY, packageName: 'app' } })
   const result = runScript(root, 'template-setup.mjs')
@@ -259,6 +296,18 @@ for (const [label, options, prepare, message] of [
     { identity: { ...OWN_IDENTITY, packageName: 'docs' } },
     {},
     /"appFolder" must not be "docs"/
+  ],
+  [
+    'a link to the Gorfou section outside its comments',
+    { files: { 'docs/.vitepress/config.mts': "export default { link: '/gorfou/' }\n" } },
+    {},
+    /gorfou-section:start/
+  ],
+  [
+    'over an untracked file among the Gorfou pages',
+    {},
+    { 'docs/en/gorfou/draft.md': 'Draft\n' },
+    /uncommitted changes/
   ],
   ['an invalid identity', { identity: { ...OWN_IDENTITY, identifier: 'x' } }, {}, /"identifier"/],
   [
@@ -306,6 +355,9 @@ test('undoes its changes when a later step fails', () => {
   assert.equal(state(root), before)
   assert.ok(existsSync(join(root, 'app/backend/Cargo.toml')))
   assert.ok(!existsSync(join(root, CHECKSUMS_FILE)))
+  // What was deleted is back, the folders that held it included.
+  assert.ok(existsSync(join(root, 'docs/en/gorfou/images/page.png')))
+  assert.equal(read(root, 'docs/.vitepress/config.mts'), SITE_CONFIG)
 })
 
 const templateOnly = { skip: !isTemplateRepository(ROOT) }
@@ -368,5 +420,81 @@ test("the starting pages link to headings of the template's documentation", temp
           .replaceAll(' ', '-')
       )
     if (anchor) assert.ok(anchors.includes(anchor), link)
+  }
+})
+
+// The build needs the repository's installed dependencies.
+const builds = {
+  skip: !isTemplateRepository(ROOT) || !existsSync(join(ROOT, 'node_modules/vitepress'))
+}
+
+/**
+ * Copies the template's repository as its working tree is, commits it, gives it another identity
+ * and links the installed dependencies, as a repository about to be set up.
+ *
+ * @returns {string} the copy's path.
+ * @throws {Error} when git or a file fails.
+ * @example
+ * const root = copyRepository()
+ */
+function copyRepository() {
+  const root = temporaryDirectory()
+  const listed = git(ROOT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard')
+  for (const file of splitNul(Buffer.from(listed))) {
+    // A file deleted but not yet staged is still listed.
+    if (existsSync(join(ROOT, file))) cpSync(join(ROOT, file), join(root, file))
+  }
+  git(root, 'init', '--quiet')
+  // The linked dependencies below are links, which the "node_modules/" of .gitignore doesn't match.
+  write(root, { '.git/info/exclude': 'node_modules\n' })
+  commit(root, 'chore: copy the template')
+  const identity = JSON.parse(read(root, 'app.identity.json'))
+  write(root, { 'app.identity.json': json({ ...identity, ...OWN_IDENTITY }) })
+  // The root's and each workspace package's dependencies.
+  const manifests = splitNul(Buffer.from(listed)).filter((file) => file.endsWith('package.json'))
+  for (const folder of manifests.map((file) => dirname(file))) {
+    const modules = join(ROOT, folder, 'node_modules')
+    const target = join(root, folder, 'node_modules')
+    if (existsSync(modules)) symlinkSync(modules, target, 'junction')
+  }
+  return root
+}
+
+/**
+ * Runs an installed tool in a copy.
+ *
+ * @param {string} root - the copy.
+ * @param {string} tool - the tool's script, from node_modules/.
+ * @param {...string} args - its arguments.
+ * @returns {void}
+ * @throws {Error} when it fails, with what it printed.
+ * @example
+ * runTool(root, 'vitepress/bin/vitepress.js', 'build', 'docs')
+ */
+function runTool(root, tool, ...args) {
+  const result = spawnSync(process.execPath, [join(root, 'node_modules', tool), ...args], {
+    cwd: root,
+    encoding: 'utf8'
+  })
+  assert.equal(result.status, 0, `${tool}: ${result.stdout}${result.stderr}`)
+}
+
+test('the documentation of a repository set up builds, without the Gorfou section', builds, () => {
+  const root = copyRepository()
+  const result = runScript(root, 'template-setup.mjs')
+  assert.equal(result.status, 0, result.output)
+  assert.ok(!existsSync(join(root, 'docs/en/gorfou')))
+  assert.doesNotMatch(read(root, 'docs/.vitepress/config.mts'), /['"`]\/gorfou\//)
+
+  // The build fails on a dead link or a missing image; the tests, on a menu naming a missing page.
+  runTool(root, 'vitepress/bin/vitepress.js', 'build', 'docs')
+  runTool(root, 'vitest/vitest.mjs', 'run', 'docs/.vitepress')
+
+  const dist = join(root, 'docs/.vitepress/dist')
+  assert.ok(existsSync(join(dist, 'index.html')))
+  assert.ok(!existsSync(join(dist, 'gorfou')))
+  const pages = readdirSync(dist, { recursive: true }).filter((file) => file.endsWith('.html'))
+  for (const page of pages) {
+    assert.doesNotMatch(read(dist, page), /href="\/(my-app\/)?gorfou\//, page)
   }
 })

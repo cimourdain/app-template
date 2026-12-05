@@ -479,3 +479,15 @@ test('has sections of the upgrade notes titled with a version or Unreleased, new
   assert.deepEqual(versions, sorted)
   if (titles.includes('Unreleased')) assert.equal(titles[0], 'Unreleased')
 })
+
+test("brings none of the template's Gorfou documentation back", () => {
+  const { template, project } = setUp()
+  release(template, 'v1.2.0', {
+    'docs/en/gorfou/index.md': '# Gorfou\n',
+    'docs/.vitepress/config.mts': "export default { link: '/gorfou/' }\n"
+  })
+  const result = update(project, template, 'v1.2.0')
+  assert.equal(result.status, 0, result.output)
+  assert.equal(read(project, 'docs/en/gorfou/index.md'), null)
+  assert.equal(read(project, 'docs/.vitepress/config.mts'), null)
+})

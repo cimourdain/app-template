@@ -1,11 +1,13 @@
 /**
  * The repository's VitePress configuration of the documentation site, generated from the Markdown
  * files of `docs/en/`: the template's settings (`gorfou/vitepress/config.ts`) and the repository's
- * own, here its three menus (Gorfou, Usage
- * and Contributing) and their sidebars, which name its pages.
+ * own, here its menus and their sidebars, which name its pages.
  *
  * Add or replace settings in the object passed to `mergeSiteConfig`: a value replaces the
  * template's, and a list is appended to it.
+ *
+ * The setup of a new repository (gorfou/scripts/template-setup.mjs) removes what is between the
+ * `gorfou-section` comments, with the pages of `docs/en/gorfou/`: keep every entry about them there.
  *
  * Used by the `docs:dev`, `docs:build` and `docs:preview` scripts. Exports the configuration
  * function as the default.
@@ -19,11 +21,14 @@ export default ({ mode }: { mode: string }) =>
     mergeSiteConfig(templateSiteConfig(mode), {
       themeConfig: {
         nav: [
+          // gorfou-section:start
           { text: 'Gorfou', link: '/gorfou/', activeMatch: '/gorfou/' },
+          // gorfou-section:end
           { text: 'Usage', link: '/guide/', activeMatch: '/guide/' },
           { text: 'Contributing', link: '/contributing/', activeMatch: '/contributing/' }
         ],
         sidebar: {
+          // gorfou-section:start
           '/gorfou/': [
             {
               text: 'Gorfou',
@@ -45,6 +50,7 @@ export default ({ mode }: { mode: string }) =>
               ]
             }
           ],
+          // gorfou-section:end
           '/guide/': [
             {
               text: 'Usage',
