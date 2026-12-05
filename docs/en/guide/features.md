@@ -1,10 +1,14 @@
 # Features
 
-Not yet available.
+## Available
 
-This page will list each feature area of the app, with a link to its page:
+- [Home](./usage/features/home.md): the single screen of %APP_NAME%, where you get a greeting for the
+  name you type.
 
-- [Home](./usage/features/home.md)
+## Planned
+
+None of these can be used yet:
+
 - [List](./usage/features/list.md)
 - [General settings](./usage/features/general.md)
 - [Presets](./usage/features/presets.md)

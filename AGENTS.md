@@ -25,6 +25,19 @@ code. It says where code goes, and links to who owns which file.
 - A new repository starts with the files of `gorfou/starter/`: when a change affects one of them,
   or adds a contributing page, update its starting version too.
 
+## Documentation Sections
+
+A new page, example or screenshot goes to the section of `docs/en/` its reader uses:
+
+- **Usage** (`guide/`, screenshots in `guide/images/`): installing and using the example application
+  only, speaking to its user. Nothing about the template.
+- **Gorfou** (`gorfou/`, screenshots in `gorfou/images/`): everything about building an application
+  from the template, the examples of what it exposes included.
+- **Contributing** (`contributing/`): working on the code.
+
+A new repository gets its own starting versions of the Usage pages that describe the example
+application (`gorfou/starter/docs/en/guide/`): keep them generic.
+
 ## Template Identity
 
 Before writing a file, a path or a user-facing string, check

@@ -78,8 +78,9 @@ steps. Running `make template-setup` again is [refused](#when-the-setup-refuses)
   folder's icon paths into its `backend/tauri.*.conf.json`.
 - **Starting versions.** Each file of `gorfou/starter/` replaces the one at the same path from the
   root: `README.md`, `AGENTS.md`, `TODO.md` (the backlog's conventions, with no Story nor question),
-  `DECISIONS.md`, the documentation's index, the quickstart and the contributing pages, which link to
-  this documentation for the template, the tooling and the releases. The other pages stay.
+  `DECISIONS.md`, the documentation's index, the Usage introduction, features, quickstart and Home
+  pages, and the contributing pages, which link to this documentation for the template, the tooling
+  and the releases. The other pages stay.
 - **Gorfou documentation.** This section is about the template, so your application's documentation
   has only Usage and Contributing: the setup removes `docs/en/gorfou/`, pages and images, and from
   `docs/.vitepress/config.mts` what is between the `// gorfou-section:start` and

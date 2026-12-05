@@ -17,6 +17,17 @@ What is specific to the application goes in the application folder, `{{APP_FOLDE
 frontend, backend, Rust dependencies, Tauri configuration, capabilities and icons. The template's
 `gorfou/frontend/` and `gorfou/backend/host/` only start the application.
 
+## Documentation Sections
+
+The documentation of this application has only two sections, and a new page, example or screenshot
+goes to the one its reader uses:
+
+- **Usage** (`docs/en/guide/`, screenshots in `docs/en/guide/images/`): installing and using the
+  application, speaking to its user.
+- **Contributing** (`docs/en/contributing/`): working on the code.
+
+The template's own documentation is published by the template: link to it rather than copy it.
+
 ## Template Identity
 
 The app's display name, package name, identifier, description, author, license and repository are
