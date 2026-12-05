@@ -5,41 +5,48 @@ A starting point for desktop and mobile applications built with Tauri and Vue.
 This repository is a **template**: a project generated from it starts from this code and then
 renames it to its own identity. To do that, follow [Using this template](#using-this-template).
 
+The template owns `template/` and the `.github/workflows/template-*.yml` workflows, which updates
+replace; everything else is yours. See
+[Using the template](https://cimourdain.github.io/app-template/contributing/template.html) for what
+you may edit and where your code goes.
+
 ## Using this template
 
 The app's name, package name, identifier, description, author and repository are all defined in
 one file, `app.identity.json`. The other files that repeat them are generated from it.
 
+Create your repository with GitHub's **Use this template** (or from a copy committed to git), then,
+from its root:
+
 1. **Edit `app.identity.json`.** Set each field:
    - `name`: the display name shown to users, e.g. "My App".
-   - `packageName`: the package name, in kebab-case, e.g. "my-app".
+   - `packageName`: the package name, in kebab-case, e.g. "my-app". The folder holding the
+     application's own code is renamed after it.
    - `identifier`: the reverse-DNS identifier, e.g. `com.example.my-app`.
    - `description`: a short description of the app.
    - `author`: the author's name.
    - `license`: the license identifier, e.g. `MIT`.
-   - `repository`: the GitHub repository as `org/repo`. The sync script writes it into the address
-     the desktop app looks for updates at, and the documentation site reads it for its release links
-     and install scripts, so set it to your own repository.
-2. **Run the sync script:** `node template/scripts/sync-identity.mjs`. It needs only Node, no install step.
-   It writes the README's links to the documentation site, and the values into `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`,
-   the flavor overlays `src-tauri/tauri.dev.conf.json` and `src-tauri/tauri.local.conf.json`, and the
-   release-please package name in `.release/release-please-config.json`. The update address goes
-   into `src-tauri/tauri.conf.json` too.
-   To check without writing anything, run `node template/scripts/sync-identity.mjs --check`. It exits with an
-   error if any generated field is out of sync. The documentation needs no sync: its pages write
-   `%APP_NAME%`, `%PACKAGE_NAME%` and `%REPOSITORY%`, which are replaced when the site is built.
-3. **Replace the icons.** Edit `resources/app-icons.toml` (the text and each flavor's colors, see
-   [Application icons](https://cimourdain.github.io/app-template/contributing/local-usage.html#application-icons)), run `make icons`,
-   and commit the regenerated files.
-4. **Update the Rust lock file:** run `cargo check` in `src-tauri/`, so `Cargo.lock` takes the new
-   package name.
-5. **Use your own update signing key.** Set `plugins.updater.pubkey` in
-   `src-tauri/tauri.conf.json` to your public key, or back to
-   `REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY` if you don't publish updates yet. See
-   [Desktop auto-update signing](https://cimourdain.github.io/app-template/contributing/dev-workflow.html#desktop-auto-update-signing).
-6. **Enable GitHub Pages** to publish the documentation: Settings → Pages → Source →
-   **GitHub Actions**. Until then, the `Documentation` workflow fails on each push to `main`.
-7. **Commit** your changes.
+   - `repository`: the GitHub repository as `org/repo`. It is written into the address the desktop
+     app looks for updates at, and the documentation site reads it for its release links and
+     install scripts, so set it to your own repository.
+
+   Leave `appFolder` as it is: the next step handles it.
+
+2. **Run the setup:** `make template-setup`. It needs Node, pnpm on your `PATH` and git, but no
+   install step. It renames the application folder, replaces the template's README, backlog,
+   decisions, agent rules and contributing pages with starting versions, resets the changelog and
+   the version, and records the checksums of the template's files. See
+   [Creating a repository](https://cimourdain.github.io/app-template/contributing/template.html#creating-a-repository)
+   for what it changes and when it refuses.
+3. **Do the next steps it prints:** install, icons, license holder, update signing key, GitHub
+   settings, checks, then commit.
+
+### Updating from the template
+
+To receive a later version of the template, commit your work, then run
+`make template-update VERSION=vX.Y.Z`. It replaces the template's files, prints what you must change
+by hand and leaves the result for you to review and commit. See
+[Updating from the template](https://cimourdain.github.io/app-template/contributing/template.html#updating-from-the-template).
 
 ## Quickstart
 
@@ -63,6 +70,7 @@ The documentation is published at <https://cimourdain.github.io/app-template/>, 
 - [Installation](https://cimourdain.github.io/app-template/guide/usage/installation.html)
 - [Quickstart](https://cimourdain.github.io/app-template/guide/usage/quickstart.html)
 - [Features](https://cimourdain.github.io/app-template/guide/features.html)
+- [Using the template](https://cimourdain.github.io/app-template/contributing/template.html)
 - [Local usage](https://cimourdain.github.io/app-template/contributing/local-usage.html)
 - [Architecture](https://cimourdain.github.io/app-template/contributing/architecture.html)
 - [Development workflow](https://cimourdain.github.io/app-template/contributing/dev-workflow.html)

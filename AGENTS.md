@@ -3,8 +3,27 @@
 Rules every AI coding agent must follow when making changes in this repository. See
 [TODO.md](./TODO.md) for the backlog this template is built from, and
 [DECISIONS.md](./DECISIONS.md) for the decisions already taken (stack, packaging, identity,
-licensing). This repository is itself a **template**: a project generated from it inherits this
-file as its own starting point and adapts it as it diverges.
+licensing). This repository is itself a **template**: a repository created from it receives
+`template/` by updates, and starts with its own version of this file,
+[template/starter/AGENTS.md](./template/starter/AGENTS.md).
+
+## Template Layout
+
+Read [docs/en/contributing/template.md](./docs/en/contributing/template.md) before adding or moving
+code. It says who owns which file.
+
+- Code every application shares goes to the **template**: `template/` (frontend in
+  `template/frontend/`, backend in `template/backend/plugin/`, the application's start in
+  `template/frontend/src/main.ts` and `template/backend/host/`, scripts, configuration bases) and
+  the `.github/workflows/template-*.yml` workflows. It names no application and holds nothing an
+  application changes or generates: it reads the identity and the application folder.
+- What is specific to this application goes in the application folder, `app/`: its frontend,
+  backend, Rust dependencies, Tauri configuration, capabilities and icons (`app/resources/`).
+- A change a repository created from the template must follow by hand, such as a new dependency or
+  permission in its own files, gets a note under "Unreleased" in
+  [template/UPGRADE_NOTES.md](./template/UPGRADE_NOTES.md).
+- A new repository starts with the files of `template/starter/`: when a change affects one of them,
+  or adds a contributing page, update its starting version too.
 
 ## Template Identity
 
@@ -18,8 +37,9 @@ ever touches that one source (plus the icon files it points to).
 
 Read [docs/en/contributing/architecture.md](./docs/en/contributing/architecture.md) before
 changing code: its "Code patterns" section holds the code style rules (Vue/TypeScript on the
-frontend, Rust on the `src-tauri/` side), and the rest of the page the process boundaries and how
-they talk to each other through Tauri commands.
+frontend, Rust in the backend crates: `template/backend/host/`, `template/backend/plugin/` and
+`app/backend/`), and the rest of the page the process boundaries and how they talk to each other
+through Tauri commands.
 
 ## Code Best Practices
 
@@ -52,15 +72,48 @@ committing: it holds the Conventional Commits convention release-please reads, t
 process and the documentation site. Never edit the version, `CHANGELOG.md` or the release-please
 manifest by hand.
 
+## Time Limit
+
+A task that runs for more than 15 minutes is aborted, whether you perform it yourself or through a
+subagent. Note when it starts, and check the elapsed time rather than only waiting for it to end.
+
+1. Stop it. Keep the work that is finished and consistent; don't discard it.
+2. List what remains and split it into subtasks that can each be completed and verified in less than
+   15 minutes.
+3. Add the subtasks to the progress report, then perform them in order.
+
+When what remains can't be split (a single long build or test run, or a change that leaves the
+project broken until it is whole), let it finish and say why in the conversation.
+
+## Progress Report
+
+When performing a Story or several tasks of [TODO.md](./TODO.md), print an updated progress report
+in the conversation after each task is done, without waiting to be asked. It is a table with one
+row per task of the run, in execution order: the order, the task, its status as an emoji followed by
+a word, and what remains when it is not simply done.
+
+| Status | Meaning                  |
+| ------ | ------------------------ |
+| ✅     | Done                     |
+| ⚠️     | Done, not fully verified |
+| 🔄     | Running                  |
+| ⏳     | Waiting                  |
+| ❓     | Needs the user           |
+| ❌     | Failed                   |
+
 ## Per-Change Checklist
 
 Before considering any change complete:
 
-1. The change is covered by tests (Vitest for the frontend, `cargo test` for `src-tauri/`).
+1. The change is covered by tests (Vitest for the frontend, `cargo test` for the backend crates,
+   Node's test runner for the scripts of `template/scripts/`).
 2. `make tests`, `make lint` and `make typecheck` all pass, `make build-system-unpacked` when the
    change could affect packaging, and `make build-docs` when the documentation changed (it fails
    on a dead link).
-3. The documentation in `docs/en/` is updated to reflect the change.
+3. The documentation in `docs/en/` is updated to reflect the change. **Every component a task
+   exposes for others to use** (a UI component, a page to build on, a function, a command, an
+   interface, a configuration entry) gets a usage example there, one that works as written, and a
+   screenshot for each example that changes what is on screen (made-up data; see 7).
 4. A new or changed user-facing feature is reflected in
    [docs/en/guide/features.md](./docs/en/guide/features.md) and the [README](./README.md).
 5. A change to the code architecture, the Tauri command contract or the files/settings the app

@@ -1,0 +1,8 @@
+# The permissions a capability of ../capabilities/ grants with "application:default". Every
+# command of the application is allowed here, so that the capability needs no change when one is
+# added.
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Allows every command of the application: today, the starter screen's greet."
+permissions = ["allow-greet"]

@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../template/backend/host/gen/schemas/desktop-schema.json",
+  "identifier": "application",
+  "description": "The application's permissions in the main window",
+  "windows": ["main"],
+  "permissions": ["application:default"]
+}

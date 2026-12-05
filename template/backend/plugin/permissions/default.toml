@@ -1,0 +1,8 @@
+# The permissions the template grants with "template:default" in a capability of
+# template/backend/host/capabilities/. Every command the template adds is allowed here, so that no
+# capability needs a change when the template adds one.
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Allows every command of the template: it has none yet."
+permissions = []

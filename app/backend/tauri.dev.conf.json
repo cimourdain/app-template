@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "App Template - DEV",
+  "bundle": {
+    "icon": [
+      "../../../app/resources/icons-dev/32x32.png",
+      "../../../app/resources/icons-dev/128x128.png",
+      "../../../app/resources/icons-dev/128x128@2x.png",
+      "../../../app/resources/icons-dev/icon.icns",
+      "../../../app/resources/icons-dev/icon.ico"
+    ]
+  }
+}

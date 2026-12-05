@@ -1,0 +1,15 @@
+{
+  "name": "@template/frontend",
+  "description": "The template's frontend package: it starts the application from its pages and settings sections, which the repository adds to, hides or replaces. A template update replaces it.",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./appFlavor": "./src/appFlavor.ts"
+  },
+  "peerDependencies": {
+    "@tauri-apps/api": "^2",
+    "vue": "^3.5.13"
+  }
+}

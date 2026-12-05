@@ -10,7 +10,9 @@ can update to:
 3. Merge the release pull request. The workflow creates the release, then builds and attaches
    the packages.
 
-The workflows are in `.github/workflows/`, and the local actions they share in `template/actions/`.
+The [workflows](#workflow-files) are in `.github/workflows/`, and the local actions they share in
+`template/actions/`. Creating a repository from the template and updating it from the template are
+in [Using the template](./template.md).
 
 Two repository settings must be changed by hand, since no file of the
 repository can set them:
@@ -18,17 +20,233 @@ repository can set them:
 [enable GitHub Pages](#enabling-github-pages-once). For desktop updates,
 [set up a signing key](#desktop-auto-update-signing) too.
 
+## Workflow files
+
+Each workflow is a pair of files. The jobs are in a
+[reusable workflow](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)
+of the template, which a template update replaces: don't edit it in a repository created from the
+template. A short file of the repository holds the triggers, the permissions and the call.
+
+| Repository file            | Template file                       | Check names                         |
+| -------------------------- | ----------------------------------- | ----------------------------------- |
+| `ci.yml`                   | `template-ci.yml`                   | `ci / lint`, `ci / build-linux`...  |
+| `conventional-commits.yml` | `template-conventional-commits.yml` | `conventional-commits / commitlint` |
+| `release.yml`              | `template-release.yml`              | `release / release-please`...       |
+| `docs.yml`                 | `template-docs.yml`                 | `docs / build-docs`...              |
+
+Use these check names in branch protection rules.
+
+### Adding jobs
+
+Add the repository's jobs to its own files, next to the call:
+
+- **Permissions.** These files grant nothing by default: give each job what it needs, such as
+  `contents: read` to check out.
+- **Order.** `needs:` with the calling job's name (`ci`, `release`, `docs`) waits for all the
+  template's jobs.
+- **Release pull requests.** The template's jobs skip them; a job of your own needs the same `if` as
+  theirs to skip them too.
+- **Outputs.** Only the release call has some: see [`release.yml`](#releaseyml-using-the-outputs).
+
+### Calling the template's workflows
+
+What each call takes and gives. No reusable workflow of the template declares an input, so a call
+has no `with:`.
+
+| Template workflow                   | Called on                        | Permissions the calling job grants                         | Secrets                                                                          | Outputs                       |
+| ----------------------------------- | -------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------- |
+| `template-ci.yml`                   | `pull_request`, `push` to `main` | `contents: read`                                           | None                                                                             | None                          |
+| `template-conventional-commits.yml` | `pull_request` only              | `contents: read`                                           | None                                                                             | None                          |
+| `template-release.yml`              | `push` to `main`                 | `contents: write`, `issues: write`, `pull-requests: write` | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, both optional | `release_created`, `tag_name` |
+| `template-docs.yml`                 | `push` to `main`, or run by hand | `contents: read`, `pages: write`, `id-token: write`        | None                                                                             | None                          |
+
+The examples below are whole repository files (without their comments), each with a job of your own
+after the call. Keep your file's comments, and copy only the job you want. They were checked against
+the template's workflow files, but not run on GitHub.
+
+#### `ci.yml`: a check of your own
+
+`needs: ci` runs the job after the template's. It runs the `check-seed` target of
+[Adding your own targets](./local-usage.md#adding-your-own-targets), so add that target and its
+script first. The `setup-build` action installs Node, pnpm and the dependencies; its `rust: 'false'`
+input leaves Rust out.
+
+```yaml
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: ./.github/workflows/template-ci.yml
+    permissions:
+      contents: read
+
+  check-seed:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./template/actions/setup-build
+        with:
+          rust: 'false'
+      - run: make check-seed
+```
+
+#### `release.yml`: using the outputs
+
+`release_created` is `true` when this run created a release, and `tag_name` is that release's tag.
+`attach-license` uses both: after all the template's jobs, it checks out the tag and attaches
+`LICENSE.md` to the release with the template's `upload-release-assets` action, whose inputs are
+`tag` and `files` (one pattern per line, each of which must match a file).
+
+```yaml
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release:
+    uses: ./.github/workflows/template-release.yml
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+  attach-license:
+    needs: release
+    if: >-
+      ${{ !cancelled() && needs.release.result == 'success'
+      && needs.release.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ needs.release.outputs.tag_name }}
+          persist-credentials: false
+      - uses: ./template/actions/upload-release-assets
+        with:
+          tag: ${{ needs.release.outputs.tag_name }}
+          files: LICENSE.md
+```
+
+#### `docs.yml`: after the site is published
+
+```yaml
+name: Documentation
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  docs:
+    uses: ./.github/workflows/template-docs.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+  announce-docs:
+    needs: docs
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: echo "The documentation of $GITHUB_SHA is published"
+```
+
+#### `conventional-commits.yml`: check the pull request's title too
+
+The template checks the commits, not the title, which a squash merge may use as its message. This
+job runs on the same events as the call, so editing only the title doesn't run it again.
+
+```yaml
+name: Conventional Commits
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  conventional-commits:
+    uses: ./.github/workflows/template-conventional-commits.yml
+    permissions:
+      contents: read
+
+  title:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./template/actions/setup-build
+        with:
+          rust: 'false'
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: echo "$TITLE" | pnpm exec commitlint
+```
+
+### What the call must keep
+
+- **Permissions.** What the calling job grants is the most the template's jobs can get; each of them
+  asks only for its own part. When one asks for more than is granted, GitHub rejects the whole run.
+- **Secrets.** `release.yml` passes the two [signing secrets](#desktop-auto-update-signing) by name,
+  so the template's jobs receive no other secret of the repository.
+- **Concurrency.** Don't give a caller the group of a job it calls (`release-please`): GitHub would
+  cancel the run as a deadlock.
+
+`make tests` checks the permissions, the secrets and the concurrency groups
+(`template/scripts/workflows.test.mjs`). It reads the files without a YAML parser, so write the
+callers' `jobs`, `permissions`, `secrets` and `concurrency` as indented blocks, not between braces.
+
 ## Commit messages
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), with the rules
-of `@commitlint/config-conventional` (`commitlint.config.cjs`):
+of `@commitlint/config-conventional`. They are in `template/config/commitlint.cjs`, which
+`commitlint.config.cjs` extends with the repository's own rules (see
+[Configuration](./architecture.md#configuration)):
 
 ```text
 <type>(<optional scope>): <description>
 ```
 
 [release-please](https://github.com/googleapis/release-please) reads them to choose the next version
-and to write the changelog, from the sections set in `.release/release-please-config.json`:
+and to write the changelog, from the sections of the [release configuration](#release-configuration).
+The template's are:
 
 | Type       | Changelog section |
 | ---------- | ----------------- |
@@ -48,10 +266,11 @@ A `!` after the type (`feat!: ...`), or a `BREAKING CHANGE:` footer, marks a bre
 release-please's default rules, a breaking change raises the major version, `feat` the minor one,
 and other releases the patch one.
 
-The `Conventional Commits` workflow (`conventional-commits.yml`) checks every commit of a pull
-request when it is opened, reopened or receives new commits. It does not check the pull request's
-title, nor what is pushed to `main`. release-please reads the commits of `main`: if you squash
-merge, make sure the resulting commit message follows the convention.
+The `Conventional Commits` workflow (`conventional-commits.yml`, calling
+`template-conventional-commits.yml`) checks every commit of a pull request when it is opened,
+reopened or receives new commits. It does not check the pull request's title, nor what is pushed to
+`main`. release-please reads the commits of `main`: if you squash merge, make sure the resulting
+commit message follows the convention.
 
 To check a message before committing, from the repository root, after `make install`:
 
@@ -61,7 +280,7 @@ echo "fix: keep the window size" | pnpm exec commitlint
 
 ## Pull request checks
 
-The `CI` workflow (`ci.yml`) publishes nothing.
+The `CI` workflow (`ci.yml`, calling `template-ci.yml`) publishes nothing.
 
 | Job             | Pull request | Push to `main` | What it does                                                               |
 | --------------- | ------------ | -------------- | -------------------------------------------------------------------------- |
@@ -82,8 +301,8 @@ The `CI` workflow (`ci.yml`) publishes nothing.
 
 ## Releases
 
-The `Release` workflow (`release.yml`) runs on every push to `main`. It does not wait for the `CI`
-workflow of that push.
+The `Release` workflow (`release.yml`, calling `template-release.yml`) runs on every push to `main`.
+It does not wait for the `CI` workflow of that push.
 
 ### Allowing the release pull request, once
 
@@ -91,17 +310,95 @@ Open Settings → Actions → General and, under "Workflow permissions", enable 
 to create and approve pull requests**. Without it, the `release-please` job cannot open the release
 pull request and fails. An organization can lock this setting: change it there first.
 
+### Release configuration
+
+release-please reads `.release/release-please-config.json` and cannot extend a base file, so that
+file is generated and committed. Don't edit it. It is built from, each one winning over the ones
+above it:
+
+| Source                                     | Owner      | Holds                                                  |
+| ------------------------------------------ | ---------- | ------------------------------------------------------ |
+| `template/config/release-please.base.json` | Template   | The release type, tag format and changelog sections    |
+| `app.identity.json`                        | Repository | `packageName`, as `packages["."]["package-name"]`      |
+| `.release/release-please.app.json`         | Repository | Optional: the repository's own release-please settings |
+
+`node template/scripts/sync-identity.mjs` writes it. With `--check`, which `make lint` and
+`make lint-check` run, it fails when the file is out of date.
+
+`release-please.app.json` has the shape of a release-please configuration, with only what it adds or
+changes. How it merges:
+
+- Objects merge key by key, at any depth, `packages` and `packages["."]` included.
+- Any other value replaces the one below. An array is replaced as a whole: to add one changelog
+  section, list them all.
+- A key cannot be removed, only given another value.
+- To change a setting the base holds, set it under `packages["."]` too: release-please prefers a
+  package's setting over the same one at the top level.
+
+For instance, to also update the version written in a file of your own:
+
+```json
+{
+  "packages": {
+    ".": {
+      "extra-files": [{ "type": "json", "path": "my-file.json", "jsonpath": "$.version" }]
+    }
+  }
+}
+```
+
+The template repository uses this to update `version` in `template/template.json` at each of its
+releases. According to release-please's
+[JSON updater](https://github.com/googleapis/release-please/blob/main/src/updaters/generic-json.ts),
+only the `X.Y.Z` part of the string at `jsonpath` is replaced, so the tag keeps its `v`. The
+[setup of a new repository](./template.md#what-the-setup-changes) removes that entry.
+
+Another example: name the changelog's sections, list the `chore` commits there, and have a breaking
+change raise the minor version, not the major one, before 1.0.0 (release-please's
+`bump-minor-pre-major`). `.release/release-please.app.json` then holds:
+
+```json
+{
+  "packages": {
+    ".": {
+      "bump-minor-pre-major": true,
+      "changelog-sections": [
+        { "type": "feat", "section": "New", "hidden": false },
+        { "type": "fix", "section": "Fixed", "hidden": false },
+        { "type": "chore", "section": "Maintenance", "hidden": false }
+      ]
+    }
+  }
+}
+```
+
+If your file already has settings, such as `extra-files`, add these next to them. Then generate the
+configuration, check it, and commit both files:
+
+```sh
+node template/scripts/sync-identity.mjs
+node template/scripts/sync-identity.mjs --check
+git diff .release/
+```
+
+In `.release/release-please-config.json`, `packages["."]` now holds `bump-minor-pre-major`, and its
+`changelog-sections` are these three only, as a list is replaced as a whole.
+
+Neither the sync script nor this configuration writes the release manifest, `CHANGELOG.md` or the
+app's version: only release-please does, in its release pull request.
+
 ### The release pull request
 
 On a push to `main` with changes to release, release-please opens a release pull request, or updates
 the open one. It holds the new version in `package.json` and
 `.release/release-please-manifest.json`, and the new entries of `CHANGELOG.md`. Never edit those by
-hand.
+hand. In the template repository, it also holds the new tag in `template/template.json`.
 
 - **First version.** The manifest starts at `0.0.0`. The first release's version is the one the
   first release pull request proposes.
-- **The app's version** is `package.json`'s: `src-tauri/tauri.conf.json` reads it from there.
-  `src-tauri/Cargo.toml` is not bumped, so its version does not tell which release you have.
+- **The app's version** is `package.json`'s: `template/backend/host/tauri.conf.json` reads it from
+  there. The crates' `Cargo.toml` are not bumped, so their version does not tell which release you
+  have.
 - **Its checks.** The workflow opens the pull request with the default `GITHUB_TOKEN`. According to
   [GitHub's documentation](https://docs.github.com/en/actions/concepts/security/github_token), the
   workflows it would trigger don't start by themselves: they wait for someone with write access to
@@ -109,6 +406,9 @@ hand.
   those checks, approve the runs before merging.
 
 ### What merging it does
+
+In the template's repository, first [name the upgrade notes](./template.md#naming-the-upgrade-notes)
+after the version.
 
 Merging the release pull request is what releases. release-please tags the version (`v` followed by
 the version number) and creates the GitHub release. The release is public at once, before any
@@ -157,7 +457,8 @@ An installed desktop app updates itself with Tauri's
 signature matches the public key the app was built with. Android has no such update. No screen of
 the app checks for updates yet (Story ABT in the backlog).
 
-**The template ships without a key**: `src-tauri/tauri.conf.json` holds the placeholder
+**The template ships without a key**: the application folder's `backend/tauri.app.conf.json`
+(`app/backend/tauri.app.conf.json` here) holds the placeholder
 `REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY`. Until the setup below is done, releases go on, but they
 carry no update signature and no `latest.json`.
 
@@ -179,7 +480,7 @@ Run these from the repository root, on your own computer, after `make install`.
    It writes the private key to `~/.tauri/%PACKAGE_NAME%.key` and the public key to
    `~/.tauri/%PACKAGE_NAME%.key.pub`.
 
-2. **Commit the public key.** In `src-tauri/tauri.conf.json`, replace the value of
+2. **Commit the public key.** In `app/backend/tauri.app.conf.json`, replace the value of
    `plugins` → `updater` → `pubkey` with the whole content of the `.pub` file (one line). Give the
    text itself, not the file's path.
 
@@ -192,7 +493,8 @@ Run these from the repository root, on your own computer, after `make install`.
    ```
 
    The second command asks for the password. If the key has none, skip it. The release workflow
-   reads repository (or organization) secrets: its jobs name no GitHub environment.
+   reads repository (or organization) secrets, which `release.yml` passes to the template's jobs: they
+   name no GitHub environment.
 
 4. **Back up the private key and the password** outside the repository. Never commit the private
    key. Installed apps accept only updates signed with the key matching their public key: if it is
@@ -204,7 +506,7 @@ build log when they don't. After the first signed release, check that log for th
 ### What a release publishes
 
 When the secret exists and the public key is not the placeholder, the release workflow builds with
-`src-tauri/tauri.updater.conf.json`, which sets `bundle.createUpdaterArtifacts`. Local builds and
+`template/backend/host/tauri.updater.conf.json`, which sets `bundle.createUpdaterArtifacts`. Local builds and
 pull request builds never use that file, so they need no key.
 
 | System  | Update bundle                       | Attached with it |
@@ -235,8 +537,8 @@ The app reads
 
 ## Documentation site
 
-On every push to `main`, the `Documentation` workflow (`docs.yml`) builds the documentation in the
-release [flavor](./local-usage.md#build-flavors) and deploys it to GitHub Pages, at
+On every push to `main`, the `Documentation` workflow (`docs.yml`, calling `template-docs.yml`)
+builds the documentation in the release [flavor](./local-usage.md#build-flavors) and deploys it to GitHub Pages, at
 the repository's Pages address. The site therefore describes `main`,
 which can be ahead of the latest release. To publish again without a push, run the workflow by hand
 (Actions → Documentation → Run workflow, on `main`).

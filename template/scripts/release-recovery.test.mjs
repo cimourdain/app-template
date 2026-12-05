@@ -1,6 +1,7 @@
 /**
- * Tests of the step of .github/workflows/release.yml that finds, on a re-run, the release an
- * earlier attempt created. The step's shell script runs with a stand-in `gh`; skipped on Windows.
+ * Tests of the step of .github/workflows/template-release.yml that finds, on a re-run, the release
+ * an earlier attempt created. The step's shell script runs with a stand-in `gh`; skipped on
+ * Windows.
  *
  * Content: a runner of that step, and its found, not found and tag without release cases.
  * Exports nothing.
@@ -26,7 +27,7 @@ const options = { skip: process.platform === 'win32' }
  */
 function recover(tag, viewStatus = 0) {
   const workflow = readFileSync(
-    new URL('../../.github/workflows/release.yml', import.meta.url),
+    new URL('../../.github/workflows/template-release.yml', import.meta.url),
     'utf8'
   )
   const step = workflow.split('- name: Find the release an earlier attempt created')[1]

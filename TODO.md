@@ -91,6 +91,11 @@ project ends up using. Rule of thumb:
 A higher effort/tier than these is never set by default.
 ```
 
+**Usage examples:** a task that exposes a component for others to use (a UI component, a page to
+build on, a function, a command, an interface, a configuration entry) documents an example of its
+use in `docs/en/`, one that works as written, with a screenshot when the example changes what is on
+screen. It is part of the task's acceptance, whether or not the task says so.
+
 **Persisted data impact:** a task whose change touches what the app persists (a new settings file,
 a new field of a JSON file already written, the exported/imported format) states it in a
 `Persisted data impact` line of its template: the change, and whether it needs a migration for
@@ -208,76 +213,37 @@ No open question.
 Prioritized Stories and tasks.
 
 Identity, scaffolding, tooling and pipeline are delivered. Tasks are ordered to minimize upfront
-complexity: template updates → application shell → the List page's features, from its data model to
+complexity: template updates → renaming → documentation → portable Windows build → application shell → the List page's features, from its data model to
 its presets → Settings → About → Android → signed updates. Each task is intentionally small.
 
-The generic entity the List page manages is named **Element** throughout (its attributes are an
-open bag, not a fixed domain model): a project built from this template renames/replaces it with
-its own domain entity once the List page's machinery (search, filter, sort, view, multi-selection,
-presets) is in place.
+The generic entity the List page manages is named **Element** throughout. The template provides
+the List page and knows nothing of the domain: the application folder declares what an Element is
+and how it is searched, shown, sorted, filtered and acted on.
 
-### 2.1 - Priority 1 — Template updates
+Each Story's **Code** paragraph says where its code goes: to the **template** (`template/` and
+`.github/workflows/template-*.yml`), which derived repositories receive by an update, or to the
+**repository** (the application folder, `app/` here, and the root files), which an update doesn't
+replace. A Story's documentation goes in this repository's `docs/en/` and `README.md`. When template
+code needs a change in a repository's file (a dependency, a plugin, a permission), it also gets a
+note in `template/UPGRADE_NOTES.md`. Paths are today's: GR-06 renames `template/`.
+
+### 2.1 - Priority 1 — Template updates, renaming, documentation and portable build
 
 #### Story TUP - Template Update Process
 
-A repository created from this template must receive the template's later versions without merge
-conflicts, and keep its own code and data apart from the template's. This comes before the
-application's pages, so that they are built in the right place from the start.
-
-Design (see [DECISIONS.md](./DECISIONS.md), "Template updates"):
-
-- **Ownership.** `template/` and `.github/workflows/template-*.yml` belong to the template: a
-  derived repository doesn't edit them, and an update replaces them. Everything else belongs to the
-  repository, `src/` and `src-tauri/` included, except the files generated from the template's.
-- **Fixed places.** A file a tool only reads at a fixed path stays there, as a short file of the
-  repository that extends or calls the template's.
-- **Version.** The template's version is its release tag, recorded in `template/template.json` with
-  the template's repository. It is independent of the app's own version.
-- **Documentation.** The template owns the TypeScript and VitePress configuration, not the pages. A
-  derived repository's contributing pages link to the template's published documentation for
-  tooling and releases, and describe only what is its own. That site follows the template's `main`,
-  so it can be ahead of the version a repository holds.
-- **No local patch.** A fix to template code is made in the template, then received by an update.
-- **Pages.** A repository adds its own pages and settings sections, and can hide or replace any of
-  the template's.
-
-##### TUP-01 - Action - Create the template folder and move the tooling into it
-
-- **Type:** Feature.
-- **Agent:** capable model / high effort — many files move, and every path that names them.
-- **Pre-requisites:** none.
-- **Context:** template and application files are mixed at the root.
-- **Functional description:** the template's tooling lives in `template/`, and every command works
-  as before.
-- **Functional requirements:**
-  - `template/template.json` holds the template's repository and version.
-  - The scripts, the icon generator and the composite actions are in `template/`.
-  - The Makefile targets live in `template/`; the root Makefile includes them and can add its own.
-  - `make tests`, `make lint-check`, `make typecheck`, `make icons` and `make build-docs` pass, and
-    regenerating the icons changes nothing.
-
-##### TUP-02 - Action - Split the configuration into a template base and a repository part
-
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — each tool has its own way to extend a configuration.
-- **Pre-requisites:** TUP-01.
-- **Context:** a change to a configuration file would overwrite a repository's own settings.
-- **Functional description:** a repository customizes the lint, type check, build and documentation
-  settings without editing a template file.
-- **Functional requirements:**
-  - ESLint, TypeScript, Vite and commitlint have their base in `template/`, which the root files
-    extend.
-  - The documentation's TypeScript and VitePress configuration are in `template/`. The argument of
-    `defineConfig` is extracted into an object the repository's `docs/.vitepress/config.mts`
-    customizes, its menus and sidebars included.
-  - `docs/en/` stays the repository's.
-  - Tests show that a repository's value replaces or completes the base one.
+A repository created from this template receives the template's later versions without merge
+conflicts, and keeps its own code and data apart from the template's. The process is built (see
+[DECISIONS.md](./DECISIONS.md) and
+[the template page](./docs/en/contributing/template.md)); what is left of its tasks is what could
+not be verified yet. Each task says what remains; the rest of its text is done.
 
 ##### TUP-03 - Action - Generate the release-please configuration
 
+- **Remaining:** at the next release, check that release-please updates the version in
+  `template/template.json`.
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — follows how the identity sync generates its files.
-- **Pre-requisites:** TUP-01.
+- **Pre-requisites:** None.
 - **Context:** release-please can't extend a base configuration.
 - **Functional description:** the template's release settings reach a repository by an update, and
   the repository keeps its own additions.
@@ -287,29 +253,14 @@ Design (see [DECISIONS.md](./DECISIONS.md), "Template updates"):
   - The generated file is committed, and the lint fails when it is out of date.
   - The manifest, `CHANGELOG.md` and the app's version are never written by an update.
 
-##### TUP-04 - Action - Separate the application code from the template's
-
-- **Type:** Feature.
-- **Agent:** most-capable model / medium effort — defines the extension points every later page uses.
-- **Pre-requisites:** TUP-02.
-- **Context:** `src/` and `src-tauri/` are a starter with no boundary between template and app.
-- **Functional description:** a repository adds its own screens and backend commands without
-  editing a template file.
-- **Functional requirements:**
-  - The frontend's shared code is a package in `template/`, which `src/` starts and extends.
-  - The package starts the application from a list of pages and settings sections to which the
-    repository adds its own, and from which it hides or replaces any of the template's, each named
-    by a stable identifier. Tests cover the four cases, and an unknown identifier fails clearly.
-  - The backend's shared code is a Tauri plugin in `template/`, with its permissions; the
-    application's command handler stays free for the repository.
-  - `docs/en/contributing/architecture.md` describes both extension points.
-  - `make build-system-unpacked` succeeds and the app starts.
-
 ##### TUP-05 - Action - Split the workflows into template and repository files
 
+- **Remaining:** the verification on GitHub (a pull request's checks, a push to `main`, a
+  release pull request's checks), then the release jobs at the next release, with the paths TUP-11
+  moved.
 - **Type:** Feature.
 - **Agent:** capable model / high effort — permissions, outputs and conditions cross the call.
-- **Pre-requisites:** TUP-01, TUP-03.
+- **Pre-requisites:** None.
 - **Context:** a repository that adds a job would lose it, or miss the template's fixes.
 - **Functional description:** the template's CI, release and documentation jobs are updated with the
   template, and a repository adds jobs around them.
@@ -323,72 +274,300 @@ Design (see [DECISIONS.md](./DECISIONS.md), "Template updates"):
 - **Technical details:** check names change (`release / build-linux`); say so in the upgrade notes.
   The release job itself runs only at the next release: record what remains to verify then.
 
-##### TUP-06 - Action - Add the template update command
+##### TUP-11 - Action - Move `src/` and `src-tauri/` into the template and `resources/` into the application folder
+
+- **Remaining:** start the application and check that it greets.
+- **Type:** Precision.
+- **Agent:** most-capable model / medium effort — a template-owned folder must hold nothing an
+  application changes.
+- **Pre-requisites:** None.
+- **Context:** `src/` and `src-tauri/` belong to the repository, so they miss the template's
+  updates, and the application's `resources/` are at the root.
+- **Functional description:** the application's starting code, frontend and backend, is updated with
+  the template, and everything specific to the application is in its folder.
+- **Functional requirements:**
+  - `src/` and `src-tauri/` are in `template/`, with their history, under names that say what they
+    hold: `src/` and `index.html` join `template/frontend/`; `src-tauri/` becomes
+    `template/backend/host/`, the Tauri project that builds the application; the template's plugin
+    moves from `template/backend/` to `template/backend/plugin/`. `resources/` is in the application
+    folder.
+  - Nothing an application changes is left in `template/`: identity values, updater public key,
+    capabilities, icons, dependencies and lock file are in the application folder or in
+    repository files, so the checksum check passes after `sync-identity`, `make icons`, adding a
+    backend dependency and setting up a new repository.
+  - The setup of a new repository, the update command, the Makefile, the workflows, the
+    configuration files and the documentation follow the new layout.
+  - Upgrade notes say how a repository moves its former `src/` and `src-tauri/` changes.
+  - `make tests`, `make lint-check`, `make typecheck`, `make icons` (nothing changes),
+    `make build-docs` and `make build-system-unpacked` pass, and the app starts and greets.
+
+##### TUP-12 - Action - Document usage examples of the components the template already exposes
+
+- **Remaining:** run the workflow examples on GitHub; run the backend command example in the
+  application's window and the dev overlay example as written. Hiding and replacing a settings
+  section is part of SET-01.
+- **Type:** Precision.
+- **Agent:** capable model / high effort — every extension point, each example tried.
+- **Pre-requisites:** None.
+- **Context:** the template's extension points are described, not all with an example.
+- **Functional description:** someone building an application can copy an example for each thing
+  the template exposes.
+- **Functional requirements:**
+  - Pages and settings sections (add, hide, replace), the application's backend commands, the
+    configuration bases, the Makefile targets, the workflows' calls and outputs, the
+    release-please additions, the setup and update commands and the icon utility each have an
+    example in `docs/en/`.
+  - Each example was run as written, in a scratch copy where it changes files.
+  - Each example that changes what is on screen has a screenshot, with made-up data.
+
+#### Story GR - Gorfou Renaming
+
+The template is renamed from "App Template" to **Gorfou**, the French name of the crested
+penguins, with a penguin as its mascot. It follows Story TUP, so that the files it moves are not
+edited by both. The penguin belongs to this repository: a repository created from the template
+keeps its own name, README title and documentation index.
+
+**Code:** repository for the name and the penguin: `app.identity.json` and the files
+`sync-identity` writes, `app/resources/` (the icons included), `README.md`, `docs/en/` and
+`DECISIONS.md`. Template: `template/template.json` (GR-01); for GR-05, the identity field in
+`template/scripts/sync-identity.mjs`, the title's rule in `template/frontend/src/appFlavor.ts` and
+`template/scripts/template-setup.mjs`, while the window's title is set today in
+`template/backend/host/src/lib.rs` (template); GR-06 moves `template/` and changes every file naming it.
+
+##### GR-01 - Action - Rename the application to Gorfou
 
 - **Type:** Feature.
-- **Agent:** capable model / high effort — replaces files in a user's repository, so it must be safe.
-- **Pre-requisites:** TUP-02, TUP-03, TUP-05.
-- **Context:** nothing brings a template version into a derived repository.
-- **Functional description:** `make template-update VERSION=vX.Y.Z` brings that version, shows what
-  changed, and leaves the result to review and commit.
+- **Agent:** capable model / medium effort — one identity file, then the names it doesn't generate.
+- **Pre-requisites:** None.
+- **Persisted data impact:** a new identifier changes the app's data directory. No data is written
+  yet, so there is nothing to migrate.
+- **Context:** the application is named "App Template".
+- **Functional description:** the app, its packages, its documentation and its window titles are
+  named Gorfou.
 - **Functional requirements:**
-  - It replaces `template/` and `.github/workflows/template-*.yml`, files removed by the template
-    included, regenerates the generated files and records the version.
-  - It refuses to run over uncommitted changes, or over a template file edited locally, and changes
-    nothing when the download fails.
-  - It records the checksums of the template's files, and the lint fails when one differs. The
-    template's own repository, which has none, is not checked.
-  - It reports the version's upgrade notes, such as a new permission for a repository's workflow.
-- **Technical details:** it runs on the developer's computer: GitHub's default Actions token can't
-  push workflow changes.
+  - `app.identity.json` has the name `Gorfou`, the package name `gorfou`, the identifier
+    `com.example.gorfou` and the repository `cimourdain/gorfou`; `sync-identity` and the Cargo lock file are
+    up to date.
+  - `template/template.json` names the same repository.
+  - No "App Template" or `app-template` remains where it names the product; history such as the
+    changelog is left as is.
+  - The local `origin` remote points to the renamed repository, and the documentation site is
+    published and loads at its new address.
+- **Technical details:** the emoji is not part of the name: package and file names stay plain text.
+  The owner renames the repository on GitHub by hand: ask them to when the task starts, and wait for
+  their confirmation before pushing anything that names the new address.
 
-##### TUP-07 - Action - Add the setup of a new repository
+##### GR-02 - Action - Draw a penguin on the application icons
 
 - **Type:** Feature.
-- **Agent:** capable model / medium effort — a fixed list of files to reset.
-- **Pre-requisites:** TUP-06.
-- **Context:** a repository created from the template starts with the template's history files,
-  backlog and documentation.
-- **Functional description:** one command, after editing `app.identity.json`, turns a copy of the
-  template into the repository's own project.
+- **Agent:** small/fast model / low effort — one value, then the generator.
+- **Pre-requisites:** None.
+- **Context:** the icons draw a hammer.
+- **Functional description:** the icons of the three flavors draw 🐧, still told apart by their
+  background color.
 - **Functional requirements:**
-  - It resets `CHANGELOG.md`, the release manifest and the app's version, and replaces `TODO.md`,
-    `DECISIONS.md`, `README.md` and `AGENTS.md` with starting versions.
-  - It replaces the contributing pages with short ones linking to the template's published
-    documentation for tooling and releases.
-  - It records the template files' checksums.
-  - It refuses to run in the template's own repository.
+  - `resources/app-icons.toml` has the text `🐧`, and `make icons` regenerates the icons and the
+    documentation favicon from it.
+  - The documentation and `DECISIONS.md` name the penguin where they named the former emoji.
 
-##### TUP-08 - Action - Document template updates and adapt the backlog
+##### GR-03 - Action - Explain the name in the documentation index
+
+- **Type:** Feature.
+- **Agent:** small/fast model / low effort — one short section.
+- **Pre-requisites:** GR-01.
+- **Context:** the documentation index says "Not yet available" and nothing explains the name.
+- **Functional description:** a reader of the documentation's first page learns what a gorfou is.
+- **Functional requirements:**
+  - `docs/en/index.md` has a short section explaining that "gorfou" is the French name of the
+    crested penguins (genus _Eudyptes_, rockhoppers among them).
+  - It links to the [Wikipedia article](https://en.wikipedia.org/wiki/Crested_penguin).
+  - The setup of a new repository doesn't carry the section over.
+
+##### GR-04 - Action - Put the penguin in the README's title
+
+- **Type:** Feature.
+- **Agent:** small/fast model / low effort — one title and the sentences around it.
+- **Pre-requisites:** GR-01.
+- **Context:** the README is titled "App Template".
+- **Functional description:** the README is titled "🐧 Gorfou".
+- **Functional requirements:**
+  - The title is `# 🐧 Gorfou`, and the introduction names the template Gorfou.
+  - The setup of a new repository doesn't carry the penguin over.
+
+##### GR-05 - Action - Show the penguin in the window title
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — one new identity field, read where the title is set.
+- **Pre-requisites:** GR-01.
+- **Context:** the window title is the application's name only.
+- **Functional description:** the application's window is titled "🐧 Gorfou", followed by the
+  flavor's suffix in dev and local builds ("🐧 Gorfou - DEV").
+- **Functional requirements:**
+  - The emoji is an optional field of `app.identity.json`, apart from the name, so a repository
+    created from the template sets its own or none; without it the title is the name alone.
+  - Package, binary and file names, and the product name, stay free of the emoji.
+  - The setup of a new repository removes the penguin.
+  - Tests cover the title with and without the field, in each flavor.
+- **Technical details:** the title is set from the product name at startup; update
+  `docs/en/contributing/architecture.md` and the README's description of the identity fields.
+
+##### GR-06 - Action - Rename the template folder to `gorfou`
 
 - **Type:** Precision.
-- **Agent:** capable model / high effort — several pages and every later Story.
-- **Pre-requisites:** TUP-04, TUP-07.
-- **Context:** the documentation and the backlog describe the former layout.
-- **Functional description:** a reader knows what they may edit, how to update, and where new code
-  goes.
+- **Agent:** capable model / high effort — every tool, workflow and page that names the folder.
+- **Pre-requisites:** GR-01.
+- **Context:** the template's files are in `template/`, as Story TUP created it.
+- **Functional description:** the template's files are in `gorfou/`, and everything works as before,
+  the setup and update of a derived repository included.
 - **Functional requirements:**
-  - A documentation page covers creating a repository, ownership, customizing and updating, and
-    where upgrade notes are.
-  - `AGENTS.md`, `README.md` and the contributing pages match the new layout; Dependabot or
-    Renovate, if configured, ignores the template's files.
-  - Every remaining Story says whether its code goes to the template or the repository, with its
-    paths.
+  - The folder is moved with its history, and no path to `template/` remains: Makefile, workflows,
+    configuration files, ownership and checksum rules, release-please settings and documentation.
+  - The update command replaces `gorfou/`.
+  - `make tests`, `make lint-check`, `make typecheck`, `make build-docs`,
+    `make build-system-unpacked` and a trial update of a customized copy pass.
+- **Technical details:** do it before any repository is created from the template, or the update
+  command must also move that repository's folder. Names inside the folder and the
+  `template-*.yml` workflows are unchanged.
 
-##### TUP-09 - Action - Verify an update on a trial repository
+#### Story DR - Documentation Refactor
+
+The documentation site is split in three sections by reader:
+
+- **Gorfou**, for someone building an application from the template: creating a repository,
+  starting a new project, customizing, updating, and the components the template exposes. It is
+  about the template, so the documentation of an application built from it doesn't show it.
+- **Usage**, for the users of the example application of this repository.
+- **Contributing**, for someone working on the code, kept as it is.
+
+It follows Story GR, which sets the names it uses.
+
+**Code:** repository: `docs/en/`, the menus and sidebars of `docs/.vitepress/config.mts`,
+`README.md`, `AGENTS.md`. Template: the setup of a new repository and its starting pages
+(`template/scripts/`, `template/starter/`).
+
+##### DR-01 - Action - Add the Gorfou section
+
+- **Type:** Feature.
+- **Agent:** capable model / high effort — many pages, links and screenshots move.
+- **Pre-requisites:** GR-06, TUP-12.
+- **Context:** how to use the template is spread over the README and the contributing pages.
+- **Functional description:** a "Gorfou" menu leads someone from creating a repository to
+  customizing and updating it.
+- **Functional requirements:**
+  - Its pages cover creating a repository from the template, starting a new project, what belongs
+    to whom, each exposed component with its example and screenshots (TUP-12), and upgrading
+    (DR-04).
+  - Content about using the template moves there; the contributing pages keep what concerns working
+    on the code and link to it, without repeating it.
+  - The README points to the section.
+  - No link is broken, the starting pages' links to the published documentation included.
+
+##### DR-04 - Action - Document how to upgrade Gorfou
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — a guide checked by running it.
+- **Pre-requisites:** DR-01.
+- **Context:** the update command is described among the contributing pages, without a walkthrough
+  of an upgrade from start to finish.
+- **Functional description:** a page of the Gorfou section takes the maintainer of an application
+  from the Gorfou version they have to a later one.
+- **Functional requirements:**
+  - It says how to find the current version and the available ones, and what each release changes.
+  - It gives the steps in order, with their commands: what to commit first, running the update,
+    reading and applying the upgrade notes, refreshing the dependencies and lock files, testing,
+    reviewing and committing.
+  - It says what an update replaces and what it never touches, and why template files aren't edited
+    in an application.
+  - For each reason an update refuses or fails, it says what to do, and how to return to the
+    previous state.
+  - It covers skipping several versions at once, and what a major version means.
+  - It shows a complete example upgrade with its output, run as written.
+
+##### DR-02 - Action - Keep the Gorfou section out of applications' documentation
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — an extension of the new repository setup.
+- **Pre-requisites:** DR-01.
+- **Context:** a new repository would copy the section.
+- **Functional description:** the documentation of an application built from Gorfou shows only its
+  Usage and Contributing sections.
+- **Functional requirements:**
+  - The setup of a new repository removes the Gorfou pages, their images and their menu and sidebar
+    entries; its pages that need them link to Gorfou's published documentation.
+  - A template update doesn't bring them back.
+  - A test sets a repository up and builds its documentation: no Gorfou page or menu, no broken
+    link.
+
+##### DR-03 - Action - Make Usage the guide of the example application
 
 - **Type:** Precision.
-- **Agent:** capable model / medium effort — runs the real commands and fixes what they show.
-- **Pre-requisites:** TUP-08.
-- **Context:** the process has only been tested piece by piece.
-- **Functional description:** a customized repository receives a newer template version and keeps
-  its customizations.
+- **Agent:** capable model / medium effort — rewrites a few pages for another reader.
+- **Pre-requisites:** DR-01.
+- **Context:** the usage pages mix the example application and the template.
+- **Functional description:** Usage explains installing and using the example application, and
+  nothing about the template.
 - **Functional requirements:**
-  - A local copy is set up as a new repository, then customized: a page, a command, a documentation
-    page, a workflow job and a release setting.
-  - Updating it to a later local template version that changes, adds and removes template files
-    leaves every customization, and its checks pass.
-- **Out of scope:** creating a repository on GitHub, unless the user asks for it.
+  - Its pages speak to the application's user; template topics are in the Gorfou section.
+  - `AGENTS.md` says which section a new page or example goes to, and the starting `AGENTS.md` that
+    an application has only Usage and Contributing.
+
+#### Story WPB - Windows Portable Build
+
+Releases offer a portable version for Windows next to the NSIS and MSI installers: an archive to
+unpack and run, with no installation. It is a template feature, so repositories created from the
+template get it. Tauri has no portable bundle of its own: the archive is made from the built
+executable. It follows Stories TUP and GR, which move and rename the files it changes.
+
+The portable version relies on the WebView2 runtime of Windows, and it doesn't update itself: where
+the installed version offers to install an update (Story ABT), it offers to see the release. It
+keeps its data in the user's data folder, as the installed version, which it shares it with.
+
+**Code:** template: `.github/workflows/template-release.yml`, `template/template.mk`
+(`build-win`), the archive's script and tests in `template/scripts/`, and recognising the portable
+form in `template/backend/plugin/` and `template/frontend/` (WPB-02). Repository: `docs/en/` and
+`README.md` (WPB-03).
+
+##### WPB-01 - Action - Build and publish the portable archive
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — one more asset in the Windows release job.
+- **Pre-requisites:** GR-06.
+- **Context:** Windows users can only install the application.
+- **Functional description:** each release also holds a `.zip` that runs once unpacked.
+- **Functional requirements:**
+  - The release has `<app name>_<version>_x64-portable.zip`, holding the release flavor's
+    executable, any file it needs to run, and the license.
+  - The installers, their names, the update manifest and the installation script are unchanged.
+  - `make build-win` makes the same archive, of the local flavor.
+  - Tests cover the archive's name and content.
+- **Acceptance criteria:** on a Windows computer, the archive of a CI build unpacks and the
+  application starts; a release holds the archive once one is published.
+
+##### WPB-02 - Action - Make the application recognise its portable form
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — a small, tested rule read by later Stories.
+- **Pre-requisites:** WPB-01.
+- **Context:** the executable behaves the same installed or unpacked.
+- **Functional description:** the application knows it is portable, so that it doesn't offer to
+  update itself.
+- **Functional requirements:**
+  - The archive holds a marker the application recognises; an installed version never does.
+  - The frontend and the backend can ask whether the application is portable, for Story ABT.
+  - Both forms use the same data folder.
+  - Tests cover both forms.
+
+##### WPB-03 - Action - Document the portable version
+
+- **Type:** Precision.
+- **Agent:** small/fast model / low effort — pages following the two tasks above.
+- **Pre-requisites:** WPB-02.
+- **Context:** the Installation page only describes the installers.
+- **Functional description:** a user knows when to pick the portable version, how to run and update
+  it by hand, and that it shares its data with an installed version.
+- **Functional requirements:**
+  - The Installation page, the development workflow's release content, the features page and the
+    README cover it, including the WebView2 requirement and the lack of code signing.
 
 ### 2.2 - Priority 2 — Application shell
 
@@ -404,6 +583,11 @@ from the application belongs to Story LOG.
 - Default level per flavor: dev `verbose`, local build `debug`, release `info`.
 - Override: the `LOG_LEVEL` environment variable, read at startup. Its name doesn't depend on
   the app's name, so a rename leaves it alone.
+
+**Code:** template: the logger in `template/backend/plugin/` and `template/frontend/src/`, which
+the code of `app/` and `template/backend/host/` also logs through; a third-party logging plugin, if
+used, is a direct dependency registered in `template/backend/host/` (`Cargo.toml`, `src/lib.rs`,
+`capabilities/`). Repository: that plugin's JavaScript package in the root `package.json`.
 
 ##### LLM-01 - Action - Add the logger and its default level per flavor
 
@@ -458,6 +642,10 @@ from the application belongs to Story LOG.
 
 #### Story NAV - Application Shell and Navigation
 
+**Code:** template: the routes, sidebar, layout and first tokens in `template/frontend/src/`.
+Repository: the application's changes to the pages stay in `app/frontend/src/`; Vue Router joins
+the root `package.json` (and the `peerDependencies` of `template/frontend/package.json`).
+
 ##### NAV-01 - Action - Add the application's routes
 
 - **Type:** Feature.
@@ -470,7 +658,7 @@ from the application belongs to Story LOG.
 - **Functional requirements:**
   - Vue Router is added with these routes; each renders a placeholder until its own Story fills
     it in.
-  - The routes come from the page list of TUP-04: a repository adds, hides or replaces one without
+  - The routes come from the template's page list: a repository adds, hides or replaces one without
     editing `template/`. A hidden page has no route, and the application still opens on a page when
     Home is hidden.
 
@@ -486,7 +674,7 @@ from the application belongs to Story LOG.
   title bar shows the current flavor's name (Story MEI).
 - **Functional requirements:**
   - The active route is highlighted in the sidebar.
-  - The entries come from the page list of TUP-04, so an added, hidden or replaced page needs no
+  - The entries come from the template's page list, so an added, hidden or replaced page needs no
     change to the sidebar. What depends on a hidden page, such as the List's presets group, is
     hidden with it.
   - The sidebar exposes a typed slot/prop the List presets (Story LPR) and their sidebar ordering/
@@ -511,61 +699,173 @@ from the application belongs to Story LOG.
   - The token values are those of the default theme, Catppuccin Frappé (see
     [DECISIONS.md](./DECISIONS.md) section 5).
 
-#### Story HOM - Home Page
+#### Story AC - Application Content
 
-##### HOM-01 - Action - Add the empty Home page
+What this application adds to the template, all in the application folder (`app/` here):
+its menu structure, its home page, its background tasks and its own theme. A repository created
+from the template replaces them with its own. The application folder also holds the List page's
+data and definition (Story LST) and the About page's information (Story ABT). The template renders
+and runs them, and provides no home page content and no background task of its own.
+
+**Code:** the declarations are the repository's, in `app/frontend/src/` (and `app/backend/` for
+Rust code); their types and what reads them are the template's, in `template/frontend/src/` (and
+`template/backend/plugin/` where Rust reads them).
+
+##### AC-01 - Action - Define the menu structure
 
 - **Type:** Feature.
-- **Agent:** small/fast model / low effort — a single, intentionally empty page.
+- **Agent:** capable model / medium effort — a typed declaration read by the sidebar.
 - **Pre-requisites:** NAV-03.
-- **Context:** the request specifies Home as an empty page; this task closes that requirement and
-  its documentation/screenshot obligation.
-- **Functional description:** opening the app (or clicking Home) shows the application shell with
-  an empty content area — no placeholder text implying unfinished work, just the intended empty
-  state.
+- **Context:** the sidebar's entries come from the template's page list.
+- **Functional description:** the application decides which entries its menu has, in which order
+  and grouping.
 - **Functional requirements:**
-  - The Home route renders inside the shell with no content beyond it.
-- **Technical details:** replace the "Home" stub with a short page stating it's intentionally
-  minimal, with its screenshot.
+  - The menu (entries, order and groups) is declared in the application folder; here it is Home,
+    List, Settings and About.
+  - It names template and application pages by their identifiers; an unknown one fails clearly.
+  - Changing it needs no change to `template/`.
+
+##### AC-02 - Action - Define the home page content
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — moves the starter screen into the shell.
+- **Pre-requisites:** NAV-03.
+- **Context:** the starter screen stands alone, outside the application's shell.
+- **Functional description:** the Home page shows, inside the shell, the application's content: here
+  the Vite, Vue and Tauri logos and the greeting form.
+- **Functional requirements:**
+  - The Home route renders the content declared in the application folder; the template has none, and
+    shows an empty page without it.
+  - Its colors come from the theme tokens.
+  - The Home guide page and its screenshot show it.
+
+##### AC-03 - Action - Declare the background tasks
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — the contract Story BGT's runner will use.
+- **Pre-requisites:** None.
+- **Context:** nothing declares a background task, and the template provides none.
+- **Functional description:** the application lists its background tasks in one place; here two
+  placeholders, a quick one and a long one.
+- **Functional requirements:**
+  - The definitions (key, label, description, what runs) are Rust code in the application folder's
+    backend, so tasks don't depend on the window; the template holds only their type.
+  - Duplicate keys fail clearly.
+  - Nothing runs them yet: BGT-00 may refine the contract, and Story BGT builds the runner and the
+    page.
+
+##### AC-04 - Action - Define the "Gruvbox Light" theme
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — one palette over NAV-03's tokens.
+- **Pre-requisites:** NAV-03.
+- **Context:** only the template's default colors exist.
+- **Functional description:** the application brings one theme of its own, "Gruvbox Light".
+- **Functional requirements:**
+  - The theme is declared in the application folder, with a stable identifier, a light color scheme
+    and a value for every token, from Gruvbox's published light palette.
+  - A test fails when a token has no value.
+  - Story THM lists it after the template's themes, and extends it with the tokens it adds.
 
 ### 2.3 - Priority 3 — The List page
 
 #### Story LST - List Page Core, Data Model and Search
 
-##### LST-00 - Refinement - Define the Element model and its Tauri command contract
+The template provides a List page that an application uses with its own data. The application
+folder chooses the database and declares the data structure, its mock data and the list's
+definition: searched fields, view modes and attributes, sort criteria, filters and actions on a
+selection. No attribute name appears in `template/`. The template provides the components that work
+with the database and encrypt its content, with JSON, SQLite and PostgreSQL implementations; this
+application uses the JSON one
+([DECISIONS.md](./DECISIONS.md), "Local data format").
+
+**Code:** template: the storage interface, its implementations and commands in
+`template/backend/plugin/`; the List page, the definition's types and its state in
+`template/frontend/src/`; LST-06's CI server in `.github/workflows/template-ci.yml`. Repository:
+the structure, mock data, choice of database and list definition in `app/`; the List guide page in
+`docs/en/guide/usage/features/list.md`.
+
+##### LST-00 - Refinement - Define the list contract and the database components
 
 - **Type:** Feature.
-- **Agent:** most-capable model / medium effort — this shapes every later List Story; getting the
-  extension point right matters more than any single task.
+- **Agent:** most-capable model / medium effort — the boundary every later List Story builds on.
 - **Pre-requisites:** NAV-03.
-- **Context:** the List page needs a generic entity to operate on; since this is a template, it
-  ships a documented extension point rather than a concrete domain.
+- **Context:** nothing says what an application must provide to get a List page.
 - **Functional description/requirements this Refinement settles, building LST-01..04:**
-  - `Element`: `{ id: string, title: string, attributes: Record<string, string | number | boolean
-    | string[]> }` — an open attribute bag, so filters/sort/view (Stories LFT/LSR/LVM) can operate
-    on whichever attributes a concrete project's elements happen to have.
-  - A Tauri command `list_elements() -> Vec<Element>` is the single extension point a project
-    built from this template replaces with its own backend/domain logic; the template ships a
-    Rust-side mock implementation returning a small, clearly-fake dataset (so the UI has something
-    to show and screenshot), documented as "replace me" in both the Rust doc comment and
-    `architecture.md`.
-  - Builds tasks LST-01 (the command + mock data), LST-02 (the page skeleton), LST-03 (the search
-    input), LST-04 (routing + docs stub), each an `Action` task below.
+  - A typed list definition the application provides: the data structure (each attribute's key,
+    label and type, plus the Element's id and title), searched fields, view modes and shown
+    attributes, sort criteria and default order, filters, and multi-selection actions.
+  - The database structure is defined once, in the application folder, and read by both the frontend
+    and the backend; the template validates stored data against it.
+  - The template provides a storage interface that does not assume a kind of database (JSON files,
+    SQLite, PostgreSQL or another), the JSON implementation, and the commands that use the
+    interface. The application chooses an implementation, the template's or its own.
+  - Everything passes through one template layer where Story CPP adds encryption, for any
+    implementation; the design says what a database can no longer do with encrypted content, and how
+    an implementation keeps a secret it needs, such as a server's password.
+  - The application provides the mock data written into the database when it is empty.
+  - Builds LST-01 (structure, storage and mocks), LST-05 (SQLite), LST-06 (PostgreSQL), LST-02
+    (the page), LST-03 (search), LST-04 (routing and docs stub), each an `Action` task.
 
-##### LST-01 - Action - Implement the `list_elements` command and its frontend wrapper
+##### LST-01 - Action - Create the database from the application's structure, with mocks
 
 - **Type:** Feature.
-- **Agent:** capable model / medium effort — a Tauri command plus a typed TS wrapper.
+- **Agent:** capable model / high effort — an interface, its JSON implementation and typed commands.
 - **Pre-requisites:** LST-00.
-- **Context:** no Tauri command exists yet.
-- **Functional description:** the frontend can fetch the list of elements from the Rust backend
-  through one typed function call.
+- **Persisted data impact:** adds the elements file in the app's data directory, following the
+  application's structure; no migration needed (first version). Story CPP adds encryption.
+- **Context:** the application stores no data.
+- **Functional description:** on first start the database holds the application's mock elements,
+  and the frontend reads them through one typed call.
 - **Functional requirements:**
-  - The Rust command returns a fixed, documented-as-mock list of `Element`s (e.g. a dozen
-    entries with varied attributes, enough to exercise filters/sort/view later).
-  - A frontend wrapper (e.g. `src/api/elements.ts`) calls it via `invoke` and exposes a typed
-    `listElements(): Promise<Element[]>`.
-  - A Rust unit test and a frontend unit test both cover this command/wrapper.
+  - The structure definition, the choice of database and the mock data (a dozen clearly fake
+    elements, with varied attributes) are in the application folder; the template holds none.
+  - The storage interface and its JSON implementation are in the template; this application uses
+    the latter. A test runs the same commands over a second implementation.
+  - An empty database is filled with the mocks once; existing data is never overwritten.
+  - Data that doesn't match the structure fails clearly, without being destroyed.
+  - Rust and frontend tests cover seeding, reading and a mismatch.
+  - Each element has a stable identifier, and the template records its modification date and keeps
+    a record of deletions, for Story SYN's merge.
+
+##### LST-05 - Action - Add the SQLite implementation of the storage interface
+
+- **Type:** Feature.
+- **Agent:** capable model / high effort — a second implementation, with a native dependency.
+- **Pre-requisites:** LST-01.
+- **Persisted data impact:** for an application choosing it, a SQLite file in the app's data
+  directory; this application keeps JSON, so nothing to migrate.
+- **Context:** the template only provides the JSON implementation.
+- **Functional description:** an application chooses SQLite in its folder, without writing storage
+  code.
+- **Functional requirements:**
+  - It implements LST-00's interface and passes the same tests as the JSON one, seeding, structure
+    mismatch and encrypted content included.
+  - It is optional: an application not choosing it builds none of its dependencies.
+  - Queries are parameterized; an application's attribute names never become raw SQL.
+  - Desktop builds on Linux, Windows and macOS succeed with it; Android is checked by Story AND.
+  - The architecture page says how to choose it.
+
+##### LST-06 - Action - Add the PostgreSQL implementation of the storage interface
+
+- **Type:** Feature.
+- **Agent:** most-capable model / medium effort — a remote server: connection, secrets and failures.
+- **Pre-requisites:** LST-05.
+- **Persisted data impact:** for an application choosing it, tables on its server and the local
+  connection settings; this application keeps JSON, so nothing to migrate.
+- **Context:** the template provides no implementation for a database server.
+- **Functional description:** an application chooses PostgreSQL in its folder and says where the
+  server is; the app reports clearly when it can't reach it.
+- **Functional requirements:**
+  - It implements LST-00's interface and passes the same tests as the others, run in CI against a
+    real, disposable server; without one, they are skipped with a message.
+  - It is optional: an application not choosing it builds none of its dependencies.
+  - Connections are encrypted (TLS) unless the application explicitly allows otherwise for a local
+    server.
+  - The server's password is never in the repository, the build or the logs; it is kept as LST-00
+    designs.
+  - An unreachable server or refused password shows an error without losing anything.
+  - Queries are parameterized.
 
 ##### LST-02 - Action - Build the List page skeleton
 
@@ -573,11 +873,12 @@ from the application belongs to Story LOG.
 - **Agent:** capable model / medium effort — the base page every later List Story extends.
 - **Pre-requisites:** LST-01.
 - **Context:** the List route is still an empty placeholder (Story NAV).
-- **Functional description:** the List page shows every element as a simple row (title plus its
-  attributes), with no styling polish, filters, sort or selection yet — the foundation the other
+- **Functional description:** the template's List page, given the application's definition, shows
+  every element as a simple row (title plus its attributes), with no styling polish, filters, sort or selection yet — the foundation the other
   List Stories build on.
 - **Functional requirements:**
-  - On load, the page calls `listElements()` and renders one row per element.
+  - On load, the page calls `listElements()` and renders one row per element, labelled from the
+    definition; a test uses a second, unrelated definition.
   - A loading state and an empty state (no element returned) are both handled.
 
 ##### LST-03 - Action - Add the search input
@@ -587,12 +888,13 @@ from the application belongs to Story LOG.
 - **Pre-requisites:** LST-02.
 - **Context:** there is no way to narrow the list yet.
 - **Functional description:** typing in the search field narrows the shown elements to those
-  whose title matches, live as the user types.
+  whose searched fields match, live as the user types.
 - **Functional requirements:**
-  - The search field filters on the element's `title`, case-insensitively, as a **regular
+  - The search field filters on the fields the definition searches (here the `title`),
+    case-insensitively, as a **regular
     expression** (as in the inspiration projects): `^foo-.*-(web|bff)$`, `pay|pricing`.
-  - An invalid regular expression is flagged under the field and filters nothing (shows every
-    element), rather than throwing.
+  - An invalid regular expression is flagged under the field and shows no element, rather than
+    throwing.
 
 ##### LST-04 - Action - Reserve the List page's shareable state and its docs stub
 
@@ -611,6 +913,9 @@ from the application belongs to Story LOG.
     screenshot; the rest of the page is filled in as LVM/LSR/LFT/LMA/LPR close.
 
 #### Story LVM - List View Modes and Attributes
+
+**Code:** template: the toggle and the View menu in `template/frontend/src/`. Repository: the view
+modes and shown attributes in `app/frontend/src/`; `docs/en/guide/usage/features/list.md`.
 
 ##### LVM-01 - Action - Add the Grid/List view toggle
 
@@ -631,16 +936,19 @@ from the application belongs to Story LOG.
 - **Agent:** capable model / medium effort — a menu over the Element's dynamic attribute set.
 - **Pre-requisites:** LVM-01.
 - **Context:** every attribute is always shown; there is no way to declutter the view.
-- **Functional description:** a View menu lists every attribute key present on the loaded
-  elements, each with a show/hide checkbox; the title is always shown. Both Grid cards and List
+- **Functional description:** a View menu lists every attribute the definition lets be shown,
+  each with a show/hide checkbox; the title is always shown. Both Grid cards and List
   rows honor the current selection.
 - **Functional requirements:**
-  - The menu is built dynamically from the union of attribute keys across the loaded elements (no
-    hardcoded attribute name anywhere in this task's code), matching the generic `Element` model.
+  - The menu and the view modes offered come from the application's definition; no attribute name
+    appears in `template/`.
   - The visible-attributes set is part of the page's state (LST-04).
 - **Technical details:** close out `list.md`'s "View" section with its screenshot.
 
 #### Story LSR - List Sort
+
+**Code:** template: the sort engine and menu in `template/frontend/src/`. Repository: the sort
+criteria and default order in `app/frontend/src/`; `docs/en/guide/usage/features/list.md`.
 
 ##### LSR-01 - Action - Implement the multi-attribute sort engine
 
@@ -651,7 +959,8 @@ from the application belongs to Story LOG.
   explicit ordering yet.
 - **Functional description:** the shown elements (after search/filters) are ordered by an ordered
   list of `{attribute, direction}` entries: the first entry decides, the next ones break its ties;
-  by default, elements are sorted by `title` ascending.
+  the default order is the definition's
+  (here `title` ascending).
 - **Functional requirements:**
   - The sort is stable (equal-by-every-chosen-attribute elements keep their original relative
     order).
@@ -664,7 +973,7 @@ from the application belongs to Story LOG.
 - **Agent:** capable model / medium effort — a menu wired to LSR-01's engine.
 - **Pre-requisites:** LSR-01.
 - **Context:** there is no UI to change the sort order yet.
-- **Functional description:** a Sort menu lists every attribute with a checkbox to use it in the
+- **Functional description:** a Sort menu lists every sort criterion of the definition with a checkbox to use it in the
   order, a direction toggle (ascending/descending, worded per the attribute's type), and ↑/↓
   buttons to move a used attribute earlier or later in the tie-break order.
 - **Functional requirements:**
@@ -672,6 +981,9 @@ from the application belongs to Story LOG.
 - **Technical details:** close out `list.md`'s "Sort" section with its screenshot.
 
 #### Story LFT - List Filters
+
+**Code:** template: the filter engine and popover in `template/frontend/src/`. Repository: the
+declared filters in `app/frontend/src/`; `docs/en/guide/usage/features/list.md`.
 
 ##### LFT-00 - Refinement - Design the generic filter model
 
@@ -683,7 +995,7 @@ from the application belongs to Story LOG.
   to specific anime attributes); this template needs the same UX over the open `Element.attributes`
   bag.
 - **Functional description/requirements this Refinement settles, building LFT-01/02:**
-  - One filter group per attribute key found across the loaded elements. A `string`/`string[]`/
+  - One filter group per filter the application's definition declares. A `string`/`string[]`/
     `boolean` attribute gets a **categorical** group: every distinct value seen, each a tri-state
     control (unset → include (green) → exclude (red) → unset); within a group, an element passes
     when it matches at least one **included** value and no **excluded** value (OR within a group).
@@ -698,8 +1010,8 @@ from the application belongs to Story LOG.
 - **Agent:** capable model / high effort — a non-trivial, dynamically-built popover UI.
 - **Pre-requisites:** LFT-00.
 - **Context:** there is no filter UI yet.
-- **Functional description:** a Filter button opens a popover with one section per attribute
-  group (per LFT-00's rule); the button turns to an active/alert color while any filter is set.
+- **Functional description:** a Filter button opens a popover with one section per declared
+  filter group (per LFT-00's rule); the button turns to an active/alert color while any filter is set.
 - **Functional requirements:**
   - Categorical groups show every distinct value as a tri-state chip/checkbox; range groups show
     Min/Max number fields.
@@ -718,6 +1030,10 @@ from the application belongs to Story LOG.
 - **Technical details:** close out `list.md`'s "Filters" section with its screenshot.
 
 #### Story LMA - List Multi-Selection and Actions
+
+**Code:** template: selection, the action menu and the action's type in `template/frontend/src/`.
+Repository: the actions, the placeholder included, in `app/frontend/src/` (and `app/backend/` for
+Rust code they call); `docs/en/guide/usage/features/list.md`.
 
 ##### LMA-01 - Action - Add selection (checkboxes, Select all)
 
@@ -745,15 +1061,19 @@ from the application belongs to Story LOG.
   toolbar, which elements it skipped or failed on (if any), mirroring the inspiration projects'
   per-element skip/failure report.
 - **Functional requirements:**
-  - A typed `ElementAction` registry (`{ key, label, run(elements): Promise<ActionResult> }`) is
-    the extension point a project built from this template fills in with its own actions; the
-    template ships exactly one example action (clearly documented as a placeholder to replace,
-    e.g. logging the selected elements' titles to the console) so the menu/Run flow is
-    demonstrable and testable.
+  - The actions are the definition's `ElementAction`s (`{ key, label, run(elements):
+    Promise<ActionResult> }`). The template ships none; this application declares one placeholder
+    (logging the number of selected elements) so the flow is demonstrable and testable.
+  - Without any declared action, the page offers no selection.
 - **Technical details:** close out `list.md`'s "Multi-selection and actions" section with its
   screenshot.
 
 #### Story LPR - List Presets
+
+**Code:** template: presets, their pages and sidebar entries in `template/frontend/src/`, and Rust
+code persisting them in `template/backend/plugin/`; a third-party plugin used to persist them
+(LPR-03) is wired in `template/backend/host/`. Repository: the List guide page; that plugin's
+JavaScript package in the root `package.json`.
 
 ##### LPR-00 - Refinement - Design what a preset captures and how its page behaves
 
@@ -770,7 +1090,8 @@ from the application belongs to Story LOG.
     open); a preset's own page (`/list/presets/:id`) opens with **the preset's** state instead,
     never touches the List page's own state, and changes made while visiting a preset aren't saved
     unless the user explicitly updates it (LPR-04).
-  - Builds LPR-01 (save), LPR-02 (preset page + sidebar entry), LPR-03 (persistence), LPR-04
+  - Builds LPR-01 (save), LPR-02 (preset page + sidebar entry), LPR-06 (storage component), LPR-03
+    (persistence), LPR-04
     (update/delete), LPR-05 (reset), each an `Action` task.
 
 ##### LPR-01 - Action - Add "Save preset"
@@ -797,18 +1118,39 @@ from the application belongs to Story LOG.
   - Navigating away from a preset's page and back to "List" shows the List page's own state,
     unaffected by having visited the preset.
 
+##### LPR-06 - Action - Add the template's storage component for named items
+
+- **Type:** Feature.
+- **Agent:** most-capable model / medium effort — the layer every saved file goes through, and
+  which encryption is later added to.
+- **Pre-requisites:** LST-01.
+- **Context:** the template's own data (presets, themes, settings) has no common way to be saved.
+- **Functional description:** a feature saves and loads a named item, without handling files.
+- **Functional requirements:**
+  - `AppStorage`, in the template's backend, saves, loads and deletes named JSON items in the app's
+    data directory, over LST-00's storage layer; the frontend calls it through typed commands and
+    needs no access to the file system.
+  - A name can't lead outside the data directory.
+  - An interrupted write keeps the former content; a damaged item is reported and never silently
+    replaced.
+  - It records identifiers, modification dates and deletions for lists of items (Story SYN).
+  - It writes plain JSON; CPP-03 adds encryption inside it without changing its callers.
+  - Tests cover each of these.
+
 ##### LPR-03 - Action - Persist presets to disk
 
 - **Type:** Feature.
-- **Agent:** capable model / medium effort — JSON file read/write through Tauri's fs/path APIs.
+- **Agent:** capable model / medium effort — presets saved through the template's storage component.
 - **Persisted data impact:** adds a `presets.json` file in the app's data directory; no migration
   needed (first version).
-- **Pre-requisites:** LPR-02.
+- **Pre-requisites:** LPR-02, LPR-06.
 - **Context:** presets only live in memory so far; they disappear on restart.
 - **Functional description:** presets created, updated or deleted survive an app restart.
 - **Functional requirements:**
-  - Presets are written to a JSON file in the app's per-platform data directory (via Tauri's
-    `path`/`fs` plugins), loaded on startup.
+  - Presets are saved through `AppStorage` (LPR-06) as `presets.json`, and loaded on startup;
+    no file is written directly.
+  - Each preset has a stable identifier and a modification date, and a deletion is recorded, for
+    Story SYN's merge.
 
 ##### LPR-04 - Action - Add Update and Delete on a preset's page
 
@@ -830,7 +1172,7 @@ from the application belongs to Story LOG.
 - **Context:** there is no quick way back to the defaults yet; the request specifically asks for
   reset to be on the List page, not on preset pages.
 - **Functional description:** a broom icon, next to Save preset, on the **List page only**,
-  clears the search, every filter, restores the default sort (by title, ascending) and the default
+  clears the search, every filter, restores the definition's default sort and the default
   view (mode + every attribute shown).
 - **Functional requirements:**
   - The button is not offered on a preset's own page (presets are changed only via Update, LPR-04).
@@ -841,6 +1183,9 @@ from the application belongs to Story LOG.
 
 #### Story SET - Settings Shell and General Page
 
+**Code:** template: the shell and the sections list in `template/frontend/src/`. Repository: the
+application's changes to the sections in `app/frontend/src/`; `docs/en/guide/`.
+
 ##### SET-01 - Action - Add the Settings sub-navigation
 
 - **Type:** Feature.
@@ -848,16 +1193,18 @@ from the application belongs to Story LOG.
 - **Pre-requisites:** NAV-03.
 - **Context:** `/settings` is a single empty placeholder route so far (Story NAV).
 - **Functional description:** opening Settings shows its own sub-navigation (General, Presets,
-  Themes, Import/Export, Notifications, Background Tasks, Logs), defaulting to General.
+  Themes, Import/Export, Sync, Notifications, Background Tasks, Logs), defaulting to General.
 - **Functional requirements:**
   - Each sub-page is its own nested route (`/settings/general`, `/settings/presets`,
-    `/settings/themes`, `/settings/import-export`, `/settings/notifications`,
+    `/settings/themes`, `/settings/import-export`, `/settings/sync`, `/settings/notifications`,
     `/settings/background-tasks` — itself holding a further nested per-task route,
     `/settings/background-tasks/:key`, Story BGT —, `/settings/logs`), filled in by Stories SET
-    (General), SPM, THM, IEX, CPP (General's configuration path/password section), NOT, BGT, LOG
+    (General), SPM, THM, IEX, SYN, CPP (General's configuration path/password section), NOT, BGT, LOG
     respectively.
-  - The sections come from the list of TUP-04: a repository adds, hides or replaces one. Settings
+  - The sections come from the template's sections list: a repository adds, hides or replaces one. Settings
     opens on the first section shown when General is hidden.
+  - The documentation's customization examples gain hiding and replacing a settings section, run as
+    written with screenshots: the template had no section to name when they were first written.
 
 ##### SET-02 - Action - Add the empty General sub-page
 
@@ -871,6 +1218,9 @@ from the application belongs to Story LOG.
   - Replace the "Settings" stub's General part with a short note and screenshot.
 
 #### Story SPM - Settings: Presets Management
+
+**Code:** template: `template/frontend/src/`, and `template/backend/plugin/` for what persisting the
+new preset fields needs. Repository: `docs/en/guide/usage/features/presets.md`.
 
 ##### SPM-01 - Action - Build the Presets management page
 
@@ -904,12 +1254,17 @@ from the application belongs to Story LOG.
 
 #### Story THM - Settings: Themes
 
+**Code:** template: the tokens, included themes, gallery, previews and editor in
+`template/frontend/src/`, and Rust code persisting themes in `template/backend/plugin/`. Repository: the
+application's own themes and styles (AC-04, THM-06) in `app/frontend/src/`, whose components also
+move to the tokens (THM-01); `docs/en/guide/usage/features/themes.md` and the architecture page.
+
 ##### THM-00 - Refinement - Design the theme token set and the preview mechanism
 
 - **Type:** Feature.
 - **Agent:** most-capable model / high effort — every page built so far needs its colors expressed
   as tokens, and the mock-preview mechanism is reused by every later page/story.
-- **Pre-requisites:** NAV-03, HOM-01, LST-02, LVM-02, LFT-01, SET-01.
+- **Pre-requisites:** NAV-03, AC-02, LST-02, LVM-02, LFT-01, SET-01.
 - **Context:** NAV-03 defined a minimal token set; by this point several pages exist and must all
   be re-expressed over one consistent token set before a gallery/custom themes can work.
 - **Functional description/requirements this Refinement settles, building THM-01..05:**
@@ -943,7 +1298,7 @@ from the application belongs to Story LOG.
 
 - **Type:** Feature.
 - **Agent:** capable model / high effort — palettes plus the mock-preview gallery grid.
-- **Pre-requisites:** THM-01.
+- **Pre-requisites:** THM-01, LPR-06.
 - **Context:** `/settings/themes` is still an empty stub; only one (default) palette exists.
 - **Functional description:** Settings → Themes shows a gallery, one tile per included theme, each
   previewed live on the mock pages (THM-00); clicking a tile applies it at once and it's
@@ -956,7 +1311,7 @@ from the application belongs to Story LOG.
     - Gruvbox Material: Gruvbox Material dark, Gruvbox Material light.
     - Tokyo Night: Tokyo Night, Tokyo Night Storm, Tokyo Night Light.
   - Catppuccin Frappé is active when no choice has been saved, or the saved theme no longer exists.
-  - Exactly one theme is active at a time; the choice is persisted (JSON, app data directory).
+  - Exactly one theme is active at a time; the choice is saved through `AppStorage` (LPR-06).
 - **Technical details:** take the colors from each palette's official published values, and keep
   one definition per theme so adding a token is checked against all of them (e.g. a test that every
   theme defines every token).
@@ -975,8 +1330,10 @@ from the application belongs to Story LOG.
 - **Functional requirements:**
   - The new theme is named, created and applied; it's added to the gallery after the included
     themes.
-- **Persisted data impact:** custom themes are appended to a `custom-themes.json` file (token
-  values keyed by name).
+  - Each custom theme has a stable identifier and a modification date, and a deletion (THM-05) is
+    recorded, for Story SYN's merge.
+- **Persisted data impact:** custom themes are saved through `AppStorage` (LPR-06) as
+  `custom-themes.json` (token values keyed by name).
 
 ##### THM-04 - Action - Add custom theme creation, Advanced mode
 
@@ -1007,7 +1364,33 @@ from the application belongs to Story LOG.
   and close out the Themes guide page (its stub) with its screenshots (gallery, creation
   form, the app in a couple of the included themes).
 
+##### THM-06 - Action - Let an application extend the template's themes with its own styles
+
+- **Type:** Feature.
+- **Agent:** capable model / high effort — the token set, the gallery and the editor all take
+  application additions.
+- **Pre-requisites:** THM-04.
+- **Context:** an application can only bring whole themes (AC-04); its own components have no way
+  to be styled consistently in the template's themes.
+- **Functional description:** an application adds its own styles to the template's themes, so its
+  own pages and components look right whichever theme the user picks.
+- **Functional requirements:**
+  - In its folder, the application declares additional tokens, their values per theme (with a
+    fallback from the template's tokens), overrides of template values for a theme, and style
+    rules using them. Nothing in `template/` changes, and an update keeps them.
+  - Application tokens appear in the custom theme editor (both modes) and in the gallery's
+    previews, and are saved with custom themes.
+  - A test fails when a token has no value in a theme, or a declaration names an unknown theme or
+    token.
+  - A theme added by a later template version still works, through the fallbacks.
+
 #### Story IEX - Settings: Import/Export
+
+**Code:** template: the page in `template/frontend/src/`; reading, validating and encrypting the
+file in `template/backend/plugin/`; a third-party plugin, such as for the file dialogs, is wired in
+`template/backend/host/`. Repository: the data's structure stays in `app/` (Story LST); that
+plugin's JavaScript package in the root `package.json`;
+`docs/en/guide/usage/features/import-export.md`.
 
 ##### IEX-01 - Action - Add Export
 
@@ -1057,11 +1440,58 @@ from the application belongs to Story LOG.
 - **Technical details:** close out the Import/Export guide page (its stub) with its
   screenshot.
 
+##### IEX-04 - Action - Include the settings and the application's data in exports
+
+- **Type:** Feature.
+- **Agent:** capable model / high effort — the export format now carries any application's data.
+- **Pre-requisites:** IEX-03, LST-01.
+- **Persisted data impact:** extends the export format (new parts, a new `formatVersion`); files of
+  the former version are still imported.
+- **Context:** an export holds presets and custom themes only, not the application's configuration
+  and data, which Story SYN synchronizes.
+- **Functional description:** export and import also offer "Include settings" and "Include data".
+- **Functional requirements:**
+  - Data is read and written through the storage interface, whatever the database, and validated
+    against the application's structure before anything is replaced.
+  - Secrets (passwords, Story SYN's credentials) and what belongs to one computer (the data folder's
+    path) are never exported.
+  - A failed import leaves everything as it was.
+  - The file carries each item's identifier, modification date and the deletion records, which
+    Story SYN's merge needs.
+
+##### IEX-05 - Action - Add optional password encryption of exports
+
+- **Type:** Feature.
+- **Agent:** most-capable model / medium effort — reuses CPP-03's scheme for a portable file.
+- **Pre-requisites:** IEX-04, CPP-03.
+- **Persisted data impact:** adds an encrypted form of the export file, saying how to derive its
+  key; plain exports are unchanged.
+- **Context:** an export is always readable by whoever gets the file.
+- **Functional description:** "Protect with a password" (off by default) encrypts the export;
+  importing such a file asks for the password before showing what it holds.
+- **Functional requirements:**
+  - The password is chosen for the export, confirmed, and kept nowhere; it need not be the
+    application's. The page says it can't be recovered.
+  - The file alone is enough to decrypt it on another computer with the password.
+  - A wrong password says so and allows another try; a damaged or altered file is refused whole.
+  - Exporting without a password while the application's data is encrypted warns that the file
+    will be readable.
+  - Tests cover the round trip, a wrong password and an altered file.
+
 #### Story CPP - Settings General: Configuration Path and Password Protection
 
 Extends the General sub-page (Story SET) with the two settings it was left empty for: where the
 app's local data lives, with a safe way to move it, and an optional password that, once set,
 encrypts everything the app persists. See [DECISIONS.md](./DECISIONS.md) section 4.
+
+The encryption applies to the template's JSON files and to the application's database, whatever it
+is, through the storage components of Story LST. Relocation moves the local files only: a database
+on a server stays where it is.
+
+**Code:** template: `AppStorage`, relocation and encryption in `template/backend/plugin/`; the General
+section and the unlock prompt in `template/frontend/src/`. Repository: the test over the example
+application's data (CPP-06) goes with it, in `app/`; the pages of CPP-06 and CPP-07
+in `docs/en/`.
 
 ##### CPP-00 - Refinement - Design the storage module, the relocation flow and the encryption scheme
 
@@ -1069,16 +1499,17 @@ encrypts everything the app persists. See [DECISIONS.md](./DECISIONS.md) section
 - **Agent:** most-capable model / medium effort — a cross-cutting module every other
   persisted-data Story (LPR, THM, IEX, BGT, LOG) ends up going through; getting its contract and
   the no-recovery trade-off right matters more than any single task.
-- **Pre-requisites:** SET-02, LPR-03, THM-02, THM-03.
-- **Context:** every persisted file so far (presets, themes) is written directly through Tauri's
-  fs/path APIs, each Story reinventing its own read/write; nothing lets a user relocate or
-  encrypt their data.
-- **Functional description/requirements this Refinement settles, building CPP-01..05:**
-  - A single Rust-side `AppStorage` module becomes the only way any part of the app reads or
-    writes a persisted JSON "slot" (presets, themes, general settings, background task
-    schedules/history — Story BGT —, and the log files — Story LOG); it transparently encrypts
-    on write and decrypts on read whenever a password is set, and is a plain passthrough
-    otherwise, so no caller needs to know which mode it's in.
+- **Pre-requisites:** SET-02, LST-01, LST-05, LST-06, LPR-06, LPR-03, THM-02, THM-03.
+- **Context:** presets and themes already go through `AppStorage` (LPR-06), and the database
+  through Story LST's storage layer, both in clear; nothing lets a user relocate or encrypt their
+  data.
+- **Functional description/requirements this Refinement settles, building CPP-01..07:**
+  - LPR-06's `AppStorage` module becomes the only way any part of the app reads or
+    writes persisted content: the JSON "slots" (presets, themes, general settings, background task
+    schedules/history — Story BGT —, and the log files — Story LOG) and the application's database,
+    over LST-00's storage interface. It transparently encrypts on write and decrypts on read
+    whenever a password is set, and is a plain passthrough otherwise, so no caller needs to know
+    which mode it's in, nor which database is behind.
   - Relocating the configuration path follows animonitor's Data folder pattern: pick a new
     folder, then "Restart and move my data" restarts the app, which copies everything there,
     verifies the copy, and switches to it; the old folder is kept until an explicit, separate
@@ -1089,11 +1520,14 @@ encrypts everything the app persists. See [DECISIONS.md](./DECISIONS.md) section
     set and holds what's needed to verify an attempt (not the password itself). Losing the
     password makes the encrypted data permanently unrecoverable — there is no backdoor, no
     recovery question, nothing: the warning (CPP-02) says exactly this.
-  - Exported files (Story IEX) are deliberately left out of encryption: a user exports them to
-    move or share data, so they stay plain, portable JSON, as already decided.
+  - Exported files (Story IEX) are not encrypted by the application's password: they are plain,
+    portable JSON unless the user protects an export with a password of its own (IEX-05).
   - Builds CPP-01 (path display + relocation), CPP-02 (password definition + warning), CPP-03
-    (the `AppStorage` module + marker file), CPP-04 (retrofit presets/themes onto it), CPP-05
-    (the startup unlock prompt), each an `Action` task.
+    (encryption in `AppStorage` + marker file), CPP-04 (encrypting what already exists), CPP-05
+    (the startup unlock prompt), CPP-06 (showing the encryption in the example), CPP-07
+    (documenting its impacts), each an `Action` task.
+  - Settles what encryption does to file names, folder names and the database's own names (tables,
+    keys): which stay readable and why, or how they are hidden.
 
 ##### CPP-01 - Action - Show and relocate the configuration path
 
@@ -1130,7 +1564,7 @@ encrypts everything the app persists. See [DECISIONS.md](./DECISIONS.md) section
   - A mismatched confirmation, or a current-password check that fails when changing/removing it,
     is rejected with a clear message; nothing is changed either way.
 
-##### CPP-03 - Action - Implement the `AppStorage` module and the marker file
+##### CPP-03 - Action - Add encryption to `AppStorage` and the marker file
 
 - **Type:** Feature.
 - **Agent:** most-capable model / high effort — the encryption scheme itself (key derivation, the
@@ -1139,11 +1573,11 @@ encrypts everything the app persists. See [DECISIONS.md](./DECISIONS.md) section
 - **Persisted data impact:** adds an unencrypted marker file (e.g. `security.json`) recording
   whether a password is set and the data needed to verify an attempt and derive the key (a salt
   and a verification token — never the password, never the derived key).
-- **Pre-requisites:** CPP-02.
+- **Pre-requisites:** CPP-02, LPR-06.
 - **Context:** CPP-02 lets a user set a password; nothing reads/writes an encrypted file yet.
 - **Functional description:** setting a password (CPP-02) re-encrypts every existing persisted
-  slot with it; removing it decrypts them back to plain JSON; every slot read/write goes through
-  this module from here on.
+  slot and the database's content with it; removing it decrypts them back to plain content; every
+  read and write goes through this module from here on.
 - **Functional requirements:**
   - A password-based key derivation function (e.g. Argon2id) with a per-installation random salt,
     and an authenticated encryption cipher (e.g. AES-256-GCM), are used — exact parameters chosen
@@ -1154,18 +1588,22 @@ encrypts everything the app persists. See [DECISIONS.md](./DECISIONS.md) section
 - **Technical details:** update `architecture.md`'s "what the app persists" section with this
   module and the marker file.
 
-##### CPP-04 - Action - Retrofit presets and themes onto `AppStorage`
+##### CPP-04 - Action - Verify that presets, themes and the database are encrypted
 
 - **Type:** Precision (refines an existing task).
-- **Agent:** capable model / medium effort — mechanical once CPP-03 exists; no behavior change
-  when no password is set.
-- **Pre-requisites:** CPP-03, LPR-03, THM-02, THM-03.
-- **Context:** presets (`presets.json`, Story LPR-03) and themes (Story THM-02/03) are still read
-  and written directly via Tauri's fs/path APIs, bypassing `AppStorage`.
+- **Agent:** capable model / medium effort — checks and wiring once CPP-03 exists; no behavior
+  change when no password is set.
+- **Pre-requisites:** CPP-03, LST-01, LPR-03, THM-02, THM-03.
+- **Context:** presets, themes (through `AppStorage`) and the application's database (Story LST)
+  were written before encryption existed.
 - **Functional description:** no visible change when no password is set; once one is set, presets
   and custom themes are encrypted at rest like every other slot.
 - **Functional requirements:**
-  - Every existing automated test of Stories LPR/THM still passes unchanged (behavior preserved).
+  - Setting a password encrypts what was already saved, the database included.
+  - A test fails when the app writes persisted content without going through the storage
+    components.
+  - Every existing automated test of Stories LST, LPR and THM still passes unchanged (behavior
+    preserved).
 
 ##### CPP-05 - Action - Add the startup unlock prompt
 
@@ -1184,7 +1622,56 @@ encrypts everything the app persists. See [DECISIONS.md](./DECISIONS.md) section
 - **Technical details:** close out the General guide page (its stub) with the configuration
   path/password sections and their screenshots.
 
+##### CPP-06 - Action - Show in the example application that its data is encrypted
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — a status line, an end-to-end test and a walkthrough.
+- **Pre-requisites:** CPP-05.
+- **Context:** encryption is invisible in the app: nothing lets a user or a developer see that the
+  application's data is protected.
+- **Functional description:** with the example application, anyone can see that its data is
+  readable without a password and unreadable with one.
+- **Functional requirements:**
+  - Settings → General says whether the data is encrypted, next to the data folder's path, with a
+    button opening that folder.
+  - An end-to-end test reads the example's elements file: the mock values are there without a
+    password, none of them once one is set, they come back after unlocking, and the file is plain
+    again once the password is removed.
+  - The same test runs over the SQLite and PostgreSQL implementations.
+  - The General guide page walks through it, with screenshots, and says what stays readable (such
+    as file names, and whatever CPP-00 leaves in clear) and that the mock data shipped with the app
+    is not secret.
+
+##### CPP-07 - Action - Document the impacts of the database choice and of encryption on names
+
+- **Type:** Precision.
+- **Agent:** capable model / medium effort — checks each claim against the three implementations.
+- **Pre-requisites:** CPP-06.
+- **Context:** someone building an application from the template can't tell what their choice of
+  database changes once a password is set, nor what remains readable.
+- **Functional description:** before choosing a database, a developer knows what it implies; a user
+  knows what a password protects.
+- **Functional requirements:**
+  - For JSON, SQLite and PostgreSQL, and for an application's own implementation, the
+    documentation says: what is encrypted and what stays readable (names, sizes, dates, record
+    counts, identifiers); what the database can no longer do (querying, sorting, indexing,
+    constraints); the effect on performance and size; what setting, changing or removing the
+    password does to existing data, interruptions included; what relocating the data folder moves;
+    how to back up and restore; and, for a server, what is protected on the server, how its own
+    password is kept and what several users or computers sharing it implies.
+  - It lists every configuration and data file of the app: its name, what it holds, whether it is
+    encrypted, and whether its name or its folder's name changes with a password. The unencrypted
+    marker file and the logs are included.
+  - The developer pages hold the database comparison and the file list; the user guide says in plain
+    words what stays readable.
+  - Each statement matches the behaviour, checked by CPP-06's tests or by trying it; a test fails
+    when the app writes a file the list doesn't name.
+
 #### Story NOT - Settings: Notifications
+
+**Code:** template: the page in `template/frontend/src/`; the notification plugin is wired in
+`template/backend/host/` (`Cargo.toml`, `src/lib.rs`, `capabilities/`). Repository: its JavaScript
+package in the root `package.json`; `docs/en/guide/usage/features/notifications.md`.
 
 ##### NOT-01 - Action - Add the Notifications page with a dummy trigger
 
@@ -1196,7 +1683,7 @@ encrypts everything the app persists. See [DECISIONS.md](./DECISIONS.md) section
   capability yet.
 - **Functional description:** Settings → Notifications has one "Send a test notification" button;
   it checks/requests the OS notification permission, then shows a native notification with
-  placeholder text ("App Template — Test notification" / "This is a dummy notification."),
+  placeholder text ("`<app name>` — Test notification" / "This is a dummy notification."),
   reporting whether it was sent.
 - **Functional requirements:**
   - If permission is denied, the button's area explains it instead of silently doing nothing.
@@ -1212,21 +1699,27 @@ encrypts everything the app persists. See [DECISIONS.md](./DECISIONS.md) section
 
 #### Story BGT - Settings: Background Tasks
 
-Ships a generic background task runner — one task at a time, schedulable, with a history — and
-two dummy tasks that demonstrate it, after the pattern of animonitor's Background Tasks page
+Ships a generic background task runner — one task at a time, schedulable, with a history. The
+template provides no task: the two dummy tasks of this application are declared in its folder
+(AC-03), after the pattern of animonitor's Background Tasks page
 (Running/Queued/Planned/History tabs, a configurable history retention with a purge button). A
-concrete project replaces the two dummy tasks with its own, through the same registry.
+concrete project replaces them with its own, through the same registry.
+
+**Code:** template: the runner, schedules and history in `template/backend/plugin/`; the pages in
+`template/frontend/src/`. Repository: the two dummy tasks in `app/` (AC-03);
+`docs/en/guide/usage/features/background-tasks.md`.
 
 ##### BGT-00 - Refinement - Design the task model, the one-at-a-time runner and its persistence
 
 - **Type:** Feature.
 - **Agent:** most-capable model / medium effort — the run/queue/schedule/history data model is
   shared by every later task of this Story and by whichever real tasks a project adds later.
-- **Pre-requisites:** CPP-03.
+- **Pre-requisites:** CPP-03, AC-03.
 - **Context:** nothing executes, queues or schedules a background task yet.
 - **Functional description/requirements this Refinement settles, building BGT-01..06:**
-  - A `BackgroundTaskDefinition` registry entry: `{ key, label, description, run(options,
-    onProgress) }`; the template ships exactly two, clearly documented as placeholders: a
+  - A `BackgroundTaskDefinition` registry entry, in Rust: `{ key, label, description, run(options,
+    on_progress) }`, as AC-03 declares it; tasks run in the backend, not in the window; the application folder holds two, clearly documented as
+    placeholders, and the template none: a
     **Dummy quick task** (resolves after a couple of seconds, one or two progress steps) and a
     **Dummy long task** (several steps over roughly ten seconds, to exercise the progress UI).
   - A `TaskSchedule`: **Manual only** (the default), a **one-time** run at a chosen date/time, or
@@ -1244,10 +1737,10 @@ concrete project replaces the two dummy tasks with its own, through the same reg
     Planned/History tabs), BGT-04 (each task's own subpage with its three tabs), BGT-05 (live
     progress), BGT-06 (docs), each an `Action` task.
 
-##### BGT-01 - Action - Add the task registry, the two dummy tasks and the one-at-a-time runner
+##### BGT-01 - Action - Add the task registry and the one-at-a-time runner
 
 - **Type:** Feature.
-- **Agent:** capable model / medium effort — a Rust queue/runner plus the two placeholder tasks.
+- **Agent:** capable model / medium effort — a Rust queue/runner for the application's tasks.
 - **Pre-requisites:** BGT-00.
 - **Context:** no task can be defined or run yet.
 - **Functional description:** requesting either dummy task's run queues it if another is already
@@ -1274,6 +1767,8 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 - **Functional requirements:**
   - The retention setting (1–365 days) is itself persisted and editable from the History tab
     (BGT-03).
+  - Each schedule has a stable identifier and a modification date, and a deletion is recorded, for
+    Story SYN's merge.
 
 ##### BGT-03 - Action - Build the Background Tasks page and its three cross-task tabs
 
@@ -1331,6 +1826,9 @@ concrete project replaces the two dummy tasks with its own, through the same reg
   - Screenshots: the page's task list, the three tabs, and a task's own subpage.
 
 #### Story LOG - Settings: Logs
+
+**Code:** template: storing, searching and clearing in `template/backend/plugin/`; the page in
+`template/frontend/src/`. Repository: `docs/en/guide/usage/features/logs.md`.
 
 ##### LOG-00 - Refinement - Design the log storage and query model
 
@@ -1406,26 +1904,164 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 - **Functional requirements:**
   - Screenshot: the Logs page with a search and a narrowed range applied.
 
-#### Story ABT - About Page
+#### Story SYN - Settings: Sync
 
-##### ABT-01 - Action - Build the About page shell
+A Settings page, Sync, keeps the application's configuration and data in step with a remote copy,
+which is an export file (Story IEX). This first iteration handles a file on a server, over SSH
+(SFTP) or FTP, and a file on Google Drive. Other destinations can be added later behind the same
+interface. It is a template feature.
+
+Sync is automatic and merges both sides item by item. Every synchronized item therefore has a
+stable identifier and a modification date, and a deletion leaves a record, from the first version
+of each kind of data (LST-01, LPR-03, THM-03, BGT-02).
+
+The template provides the components (page, merge engine, SFTP/FTP and Google Drive destinations,
+and the sync run itself). The application decides which destinations it offers, and whether it
+syncs automatically by declaring the sync background task in its folder; the template declares no
+task. This application offers both destinations and declares the task.
+
+**Code:** template: the page in `template/frontend/src/`; the engine, destinations and credentials
+in `template/backend/plugin/`; a third-party plugin is wired in `template/backend/host/`; any
+server its tests need in CI in `.github/workflows/template-ci.yml`. Repository: the application's
+Google client (SYN-03) in `app/`; the guide page and its entry in `docs/.vitepress/config.mts`
+(SYN-05).
+
+##### SYN-00 - Refinement - Design the sync flow, the destinations and the credentials
 
 - **Type:** Feature.
-- **Agent:** capable model / medium effort — reads identity via the built-in Tauri `app` API.
+- **Agent:** most-capable model / high effort — merging, remote data, secrets and a risk of losing changes.
+- **Pre-requisites:** IEX-05.
+- **Context:** data stays on one computer.
+- **Functional description/requirements this Refinement settles, building SYN-01..05:**
+  - One interface for a destination (test, read, write, the remote file's date and version), so
+    another can be added.
+  - How the application chooses its destinations and declares the sync task from the template's
+    components; without any destination, there is no Sync page.
+  - The merge, item by item: additions, changes and deletions from both sides are combined. When
+    one item changed on both, the newest change wins and the other version is kept and can be
+    restored; a deletion against a later change keeps the item. Settles how settings are split into
+    items, clocks that differ between computers, how long deletion records are kept, and data
+    written by another version of the application.
+  - Sync runs at start, at exit, on a schedule and on demand; a remote file changed by another
+    computer during a sync is not overwritten.
+  - Where credentials and tokens are kept, with and without an application password; they are never
+    exported, logged or committed.
+  - Builds SYN-01 (page and merge engine), SYN-02 (SFTP and FTP), SYN-03 (Google Drive), SYN-04
+    (automatic sync), SYN-05 (documentation), each an `Action` task.
+
+##### SYN-01 - Action - Add the Sync page and the merge engine
+
+- **Type:** Feature.
+- **Agent:** most-capable model / medium effort — a merge that must never lose data.
+- **Pre-requisites:** SYN-00, SET-01.
+- **Persisted data impact:** adds the sync settings and the state of the last sync, in
+  `AppStorage`; no migration needed.
+- **Context:** there is no Sync page.
+- **Functional description:** the page chooses a destination among those the application offers,
+  says what it synchronizes, tests the connection, syncs on demand and shows the last result.
+- **Functional requirements:**
+  - The remote file can be protected with a password, as IEX-05; the page warns when it is not.
+  - Both sides are merged as SYN-00 designs, through the storage interface; merging twice changes
+    nothing, and two computers syncing in turn end with the same content.
+  - Before a merge changes local data, a copy of it is kept; the page lists the versions a merge set
+    aside and restores them.
+  - Tests cover additions, changes, deletions and each conflict, from two simulated computers.
+  - An interrupted or failed sync leaves both sides usable, and says why.
+
+##### SYN-02 - Action - Add the SFTP and FTP destinations
+
+- **Type:** Feature.
+- **Agent:** capable model / high effort — network protocols and their security.
+- **Pre-requisites:** SYN-01.
+- **Context:** the engine has no destination.
+- **Functional description:** the user gives a server, a path and credentials.
+- **Functional requirements:**
+  - SFTP accepts a password or a key file, and checks the server's host key: an unknown one is
+    confirmed by the user, a changed one is refused.
+  - FTP uses TLS (FTPS) by default; plain FTP needs an explicit choice, with a warning that the
+    password and the data travel readable.
+  - The remote file is replaced only once the new one is fully written.
+  - Tests run against disposable local servers.
+
+##### SYN-03 - Action - Add the Google Drive destination
+
+- **Type:** Feature.
+- **Agent:** most-capable model / medium effort — sign-in in the system browser and token storage.
+- **Pre-requisites:** SYN-01.
+- **Context:** only servers can be used.
+- **Functional description:** the user signs in to Google in their browser and chooses to sync to
+  their Drive; signing out forgets the access.
+- **Functional requirements:**
+  - Sign-in uses OAuth for installed applications with PKCE, asking only for access to the files
+    the application creates.
+  - Each application uses its own Google client, given in the application folder or at build time;
+    the template ships none. Without one, the destination is not offered.
+  - A refused or expired access asks to sign in again, without losing data.
+  - Tests use a stand-in for Google's service.
+- **Technical details:** the owner creates the Google Cloud project and client by hand; document the
+  steps, including Google's review requirements.
+
+##### SYN-04 - Action - Sync automatically
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — a background task built from the template's sync run.
+- **Pre-requisites:** SYN-02, SYN-03, BGT-02, NOT-01.
+- **Context:** syncing is manual only.
+- **Functional description:** once a destination is set, sync runs at start, at exit and on a
+  schedule, shown in Background Tasks, and can be paused.
+- **Functional requirements:**
+  - The template provides the sync run as a component; the task itself is declared in the
+    application folder, here by this application. Without it, sync is on demand only.
+  - It never blocks using the application; a sync at exit that can't finish in a short time is left
+    for the next start.
+  - Offline or failed syncs are retried and reported as notifications (Story NOT), without
+    repeating the same one.
+
+##### SYN-05 - Action - Document and screenshot Sync
+
+- **Type:** Precision.
+- **Agent:** small/fast model / low effort — documentation following SYN-01..04.
+- **Pre-requisites:** SYN-04.
+- **Context:** Sync has no guide page.
+- **Functional description:** the guide explains each destination, what is synchronized, conflicts,
+  the password protection and what stays readable on the remote side.
+- **Functional requirements:**
+  - Screenshots of the page for each destination, with made-up values.
+
+#### Story ABT - About Page
+
+The template provides an About page that an application builds on: the application's page uses it,
+gives it the information it requires and may add its own content.
+
+**Code:** template: the page, its contract, the update checks and the changelog in
+`template/frontend/src/` (and `template/backend/plugin/` for Rust code). Repository: the application's
+page in `app/frontend/src/`, replacing the template's `about`;
+`docs/en/guide/usage/features/about.md`.
+
+##### ABT-01 - Action - Build the template's About page and the application's
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — a page with a typed contract and its first user.
 - **Pre-requisites:** NAV-03.
 - **Context:** `/about` is still an empty placeholder (Story NAV).
-- **Functional description:** the About page shows the current flavor's app name and icon, its
-  version, a link to the GitHub repository and a link to the published documentation site.
+- **Functional description:** the About page shows the application's icon, name, description and
+  version, with links to its repository, its releases and its documentation.
 - **Functional requirements:**
-  - The name/version come from Tauri's `getName()`/`getVersion()` API (enabled by default), not
-    retyped; the repository and documentation links come from `app.identity.json`.
+  - The template's page requires, as a typed contract: name, description, icon, repository path,
+    releases address, documentation address, author and license. A missing one fails the type check.
+  - The application's page, in the application folder, provides them and may add content; nothing in
+    the template's page names this application.
+  - The values come from `app.identity.json`, and the name and version from Tauri's
+    `getName()`/`getVersion()`; none is typed a second time.
+  - Later tasks of this Story (updates, changelog) read the addresses from this contract.
+  - Tests render the page with another application's values.
 
 ##### ABT-02 - Refinement - Design the update check/install flow across platforms
 
 - **Type:** Feature.
 - **Agent:** most-capable model / medium effort — desktop can self-replace, Android (and a
   from-source build) can't; getting the per-platform UI branch right needs one clear rule.
-- **Pre-requisites:** ABT-01.
+- **Pre-requisites:** ABT-01, WPB-02 (the portable Windows version doesn't update itself).
 - **Context:** `tauri-plugin-updater` (Story REL) covers Linux/Windows/macOS only; Android has
   no equivalent self-update mechanism (Google Play, or a sideloaded APK's own check, handles it
   instead, per [DECISIONS.md](./DECISIONS.md) section 3).
@@ -1493,6 +2129,12 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 
 #### Story AND - Android Platform Support
 
+**Code:** template: `.github/workflows/template-ci.yml` and `template-release.yml`,
+`template/actions/setup-android/`, `template/template.mk` and the responsive pass of
+`template/frontend/src/`. Repository: the generated Android project (Tauri writes it in
+`template/backend/host/gen/android/`, inside the template: AND-00 settles where it goes), the
+responsive pass of `app/frontend/src/` and `docs/en/`.
+
 ##### AND-00 - Refinement - Review the app for Android-specific gaps
 
 - **Type:** Feature.
@@ -1519,7 +2161,8 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 - **Agent:** capable model / medium effort — `tauri android init` plus icon generation.
 - **Pre-requisites:** AND-00.
 - **Context:** no Android project exists yet; `tauri android init` generates one from the existing
-  `src-tauri/` configuration.
+  `template/backend/host/` configuration; what it generates there belongs to the application, so it
+  must not stay inside `template/`.
 - **Functional description:** `make run-android`-equivalent (`tauri android dev`) opens the app on
   an emulator or a connected device, showing the same pages as desktop.
 - **Functional requirements:**
@@ -1576,6 +2219,12 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 
 Releases are published unsigned until the repository's owner sets up the update signing key.
 
+**Code:** template: `.github/workflows/template-release.yml` and
+`template/scripts/updater-*.mjs`, and the plugin in `template/backend/host/`. Repository: the
+public key in `app/backend/tauri.app.conf.json`, the
+JavaScript bindings in the root `package.json`, the secrets in GitHub's settings and
+`docs/en/contributing/`.
+
 ##### REL-03 - Action - Set up signed desktop auto-updates
 
 - **Type:** Feature.
@@ -1590,7 +2239,7 @@ Releases are published unsigned until the repository's owner sets up the update 
 - **Functional description:** a release publishes everything an installed desktop app needs to
   discover and install the next release itself.
 - **Functional requirements:**
-  - `tauri-plugin-updater` is added to `src-tauri/` (desktop targets only) and its JS bindings to
+  - `tauri-plugin-updater` is added to `template/backend/host/` (desktop targets only) and its JS bindings to
     the frontend.
   - A signing keypair is generated once (`tauri signer generate`); the public key is committed to
     `tauri.conf.json`'s updater plugin config, the private key is stored only as a repository/

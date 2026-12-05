@@ -1,7 +1,13 @@
-// Commit-message rules for Conventional Commits, enforced on every pull request by
-// `.github/workflows/conventional-commits.yml` and usable locally with `pnpm exec commitlint`.
-// release-please (the release workflow, release.yml) relies on the same convention to compute version bumps
-// and changelog entries.
+/**
+ * The repository's commit-message rules, enforced on every pull request by
+ * `.github/workflows/conventional-commits.yml` (which calls the template's job) and usable locally
+ * with `pnpm exec commitlint`: the template's (`template/config/commitlint.cjs`) and the
+ * repository's own.
+ *
+ * Add the repository's `rules` here: they replace the template's rule of the same name.
+ *
+ * Exports the commitlint configuration.
+ */
 module.exports = {
-  extends: ['@commitlint/config-conventional']
+  extends: ['./template/config/commitlint.cjs']
 }

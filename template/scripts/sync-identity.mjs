@@ -1,5 +1,9 @@
 /**
- * Propagates app.identity.json into the files that must repeat it.
+ * Propagates app.identity.json into the files that must repeat it, and generates
+ * .release/release-please-config.json. The identity may name the application folder ("appFolder",
+ * the package name by default): the path of its backend crate in the root Cargo.toml, and its Tauri
+ * configuration files (`backend/tauri.app.conf.json`, `backend/tauri.<flavor>.conf.json`), which
+ * name its icons, follow it.
  *
  *   node template/scripts/sync-identity.mjs           patch the out-of-sync fields
  *   node template/scripts/sync-identity.mjs --check   list them and fail, writing nothing
@@ -7,25 +11,56 @@
  *
  * Dependency-free on purpose: it must run before `pnpm install`.
  * Only the managed values are rewritten; the rest of each file is kept byte for byte.
+ * The release-please configuration is the exception: release-please cannot extend a base, so the
+ * whole file is generated from template/config/release-please.base.json, the identity's package
+ * name and the optional .release/release-please.app.json, each merged over the previous ones.
+ * The release manifest, CHANGELOG.md and the app's version are never written.
  * Exit codes: 0 in sync, 1 out of sync (--check), 2 error.
- * Exports nothing: it is run, not imported.
+ * Run as a command; template-setup.mjs also imports it. Exports `docsSite` and `validateIdentity`.
  */
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const IDENTITY_FILE = 'app.identity.json'
+const RELEASE_BASE_FILE = 'template/config/release-please.base.json'
+// The repository's own release-please settings, optional.
+const RELEASE_APP_FILE = '.release/release-please.app.json'
+// The crate of the application folder's backend, a path dependency of the template's Tauri project
+// through the root Cargo.toml's [workspace.dependencies].
+const APP_CRATE = 'tauri-plugin-application'
+// The icon files of each flavor that the Tauri configuration bundles, in the application folder's
+// resources/icons-<flavor>/ (template.mk's ICON_FILES), and the path of the repository's root from
+// the template's Tauri project, against which Tauri resolves them.
+const ICON_FILES = ['32x32.png', '128x128.png', '128x128@2x.png', 'icon.icns', 'icon.ico']
+const HOST_TO_ROOT = '../../..'
+// Folders the application folder can't be: the project's own, those that git ignores or that a tool
+// fills, and the names Windows can't give a folder.
+const RESERVED_FOLDERS =
+  /^(template|src|src-tauri|docs|resources|public|dist|build|target|coverage|logs|con|prn|aux|nul|com\d|lpt\d)$/
 
-// Same suffixes as src/shared/appFlavor.ts, repeated here because this script cannot import
-// TypeScript. The tests compare the overlays with that module.
+// Same suffixes as template/frontend/src/appFlavor.ts, repeated here because this script cannot
+// import TypeScript. The tests compare the overlays with that module.
 const FLAVOR_SUFFIXES = { dev: ' - DEV', local: ' - Local Build' }
 
-// The `--config` overlays of tauri.conf.json; the release flavor has none.
+/**
+ * Lists the icons a flavor bundles, as the template's Tauri project finds them.
+ *
+ * @param {string} folder - the application folder.
+ * @param {string} flavor - the build flavor.
+ * @returns {string[]} the icon paths, relative to template/backend/host/.
+ * @example
+ * bundleIcons('app', 'dev')[0] // '../../../app/resources/icons-dev/32x32.png'
+ */
+const bundleIcons = (folder, flavor) =>
+  ICON_FILES.map((file) => `${HOST_TO_ROOT}/${folder}/resources/icons-${flavor}/${file}`)
+
+// The `--config` overlays of the application's Tauri configuration; the release flavor has none.
 const OVERLAY_TARGETS = Object.entries(FLAVOR_SUFFIXES).map(([flavor, suffix]) => ({
-  file: `src-tauri/tauri.${flavor}.conf.json`,
-  patch: patchJson,
-  fields: (id) => ({ productName: `${id.name}${suffix}` })
+  file: (id) => `${id.appFolder}/backend/tauri.${flavor}.conf.json`,
+  patch: patchTauriConf,
+  fields: (id) => ({ productName: `${id.name}${suffix}`, icons: bundleIcons(id.appFolder, flavor) })
 }))
 
 /**
@@ -40,14 +75,14 @@ const updaterEndpoint = (repository) =>
   `https://github.com/${repository}/releases/latest/download/latest.json`
 
 /**
- * The address of the documentation site on GitHub Pages, as docs/.vitepress/siteBase.ts serves it.
+ * The address of the documentation site on GitHub Pages, as template/vitepress/siteBase.ts serves it.
  *
  * @param {string} repository - the GitHub repository, as org/repo.
  * @returns {string} the site's address, ending with a slash.
  * @example
  * docsSite('acme/app') // 'https://acme.github.io/app/'
  */
-const docsSite = (repository) => {
+export const docsSite = (repository) => {
   const [owner, repo] = repository.split('/')
   const isOwnerSite = repo.toLowerCase() === `${owner}.github.io`.toLowerCase()
   return `https://${owner}.github.io/${isOwnerSite ? '' : `${repo}/`}`
@@ -91,24 +126,26 @@ const TARGETS = [
   },
   {
     file: '.release/release-please-config.json',
-    patch: (text, fields, file) => patchJsonAt(text, ['packages', '.'], fields, file),
-    fields: (id) => ({ 'package-name': id.packageName })
+    generated: true,
+    patch: patchGenerated,
+    fields: (id, root) => releaseConfig(root, id)
   },
   {
-    file: 'src-tauri/tauri.conf.json',
+    file: (id) => `${id.appFolder}/backend/tauri.app.conf.json`,
     patch: patchTauriConf,
     fields: (id) => ({
       productName: id.name,
+      mainBinaryName: id.packageName,
       identifier: id.identifier,
-      version: '../package.json',
-      updaterEndpoints: [updaterEndpoint(id.repository)]
+      updaterEndpoints: [updaterEndpoint(id.repository)],
+      icons: bundleIcons(id.appFolder, 'release')
     })
   },
   {
-    file: 'src-tauri/Cargo.toml',
-    patch: patchCargoToml,
+    file: 'Cargo.toml',
+    patch: patchCargoManifest,
     fields: (id) => ({
-      name: id.packageName,
+      appFolder: id.appFolder,
       description: id.description,
       authors: [id.author],
       license: id.license
@@ -143,16 +180,16 @@ const FORMATS = {
 }
 
 /**
- * Reads and validates app.identity.json.
+ * Checks the fields of an identity, the application folder it names included.
  *
- * @param {string} root - the project directory.
- * @returns {Record<string, string>} the identity.
- * @throws {Error} when the file cannot be read, is not a JSON object or has an invalid field.
+ * @param {Record<string, unknown>} identity - the content of app.identity.json.
+ * @returns {Record<string, string>} the identity, "appFolder" filled with the package name when it
+ * has none.
+ * @throws {Error} listing every missing or invalid field.
  * @example
- * readIdentity('/path/to/project').repository // 'acme/app'
+ * validateIdentity({ ...identity, appFolder: undefined }).appFolder // identity.packageName
  */
-function readIdentity(root) {
-  const identity = parseJsonObject(read(root, IDENTITY_FILE), IDENTITY_FILE)
+export function validateIdentity(identity) {
   const problems = []
   for (const [key, { pattern, expected }] of Object.entries(FORMATS)) {
     const value = identity[key]
@@ -164,10 +201,47 @@ function readIdentity(root) {
     else if (pattern && !pattern.test(value))
       problems.push(`"${key}" must be ${expected}, got ${JSON.stringify(value)}`)
   }
+  const folderProblem = problems.length === 0 && appFolderProblem(identity)
+  if (folderProblem) problems.push(folderProblem)
   if (problems.length > 0) {
     throw new Error(`invalid ${IDENTITY_FILE}:\n  - ${problems.join('\n  - ')}`)
   }
-  return identity
+  return { ...identity, appFolder: identity.appFolder ?? identity.packageName }
+}
+
+/**
+ * Reads and validates app.identity.json.
+ *
+ * @param {string} root - the project directory.
+ * @returns {Record<string, string>} the identity, "appFolder" filled with the package name when the
+ * file has none.
+ * @throws {Error} when the file cannot be read, is not a JSON object or has an invalid field.
+ * @example
+ * readIdentity('/path/to/project').repository // 'acme/app'
+ */
+function readIdentity(root) {
+  return validateIdentity(parseJsonObject(read(root, IDENTITY_FILE), IDENTITY_FILE))
+}
+
+/**
+ * Tells why the application folder of an identity can't be used: it must be a plain kebab-case
+ * folder name that no other folder of the project takes.
+ *
+ * @param {Record<string, unknown>} identity - the identity, its other fields valid.
+ * @returns {string | undefined} the problem; undefined when the folder is fine.
+ * @example
+ * appFolderProblem({ packageName: 'app', appFolder: 'docs' }) // '"appFolder" must not be ...'
+ */
+function appFolderProblem({ appFolder, packageName }) {
+  const folder = appFolder ?? packageName
+  const given = appFolder === undefined ? ' (the package name, by default)' : ''
+  if (typeof folder !== 'string' || !FORMATS.packageName.pattern.test(folder)) {
+    return `"appFolder" must be a folder name in kebab-case, got ${JSON.stringify(folder)}`
+  }
+  if (RESERVED_FOLDERS.test(folder)) {
+    return `"appFolder" must not be ${JSON.stringify(folder)}${given}, a name already taken or reserved`
+  }
+  return undefined
 }
 
 // --- Shared helpers -------------------------------------------------------
@@ -361,25 +435,108 @@ function patchJsonAt(text, path, fields, file) {
 }
 
 /**
- * Patches tauri.conf.json: its top-level identity fields and the updater's endpoints.
+ * Patches a Tauri configuration file of the application folder: its top-level identity fields and,
+ * when given, the updater's endpoints and the bundled icons.
  *
  * @param {string} text - the document.
- * @param {object} fields - the top-level values, and `updaterEndpoints` for plugins.updater.
+ * @param {object} fields - the top-level values, `updaterEndpoints` for plugins.updater and `icons`
+ * for bundle.icon.
  * @param {string} file - the document's name, for the error messages.
  * @returns {{text: string, changed: string[]}} the new document and the fields that differed.
- * @throws {Error} when the document has no plugins.updater object.
+ * @throws {Error} when the document lacks the plugins.updater or bundle object to patch.
  * @example
- * patchTauriConf(text, { productName: 'App', updaterEndpoints: [url] }, 'tauri.conf.json')
+ * patchTauriConf(text, { productName: 'App', updaterEndpoints: [url] }, 'tauri.app.conf.json')
  */
-function patchTauriConf(text, { updaterEndpoints, ...fields }, file) {
-  const top = patchJson(text, fields, file)
-  const updater = patchJsonAt(
-    top.text,
-    ['plugins', 'updater'],
-    { endpoints: updaterEndpoints },
-    file
+function patchTauriConf(text, { updaterEndpoints, icons, ...fields }, file) {
+  let result = patchJson(text, fields, file)
+  const nested = [
+    [['plugins', 'updater'], updaterEndpoints && { endpoints: updaterEndpoints }],
+    [['bundle'], icons && { icon: icons }]
+  ]
+  for (const [path, values] of nested) {
+    if (!values) continue
+    const patched = patchJsonAt(result.text, path, values, file)
+    result = { text: patched.text, changed: [...result.changed, ...patched.changed] }
+  }
+  return result
+}
+
+// --- release-please -------------------------------------------------------
+
+/**
+ * Tells whether a JSON value is an object, not an array or null.
+ *
+ * @param {unknown} value - the value.
+ * @returns {boolean} whether it is an object.
+ * @example
+ * isObject([]) // false
+ */
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+
+/**
+ * Merges a JSON value over another: two objects are merged member by member, at any depth;
+ * anything else, arrays included, replaces the base's value.
+ *
+ * @param {unknown} base - the value merged over.
+ * @param {unknown} over - the value that wins.
+ * @returns {unknown} the merged value; neither argument is changed.
+ * @example
+ * merge({ a: { b: [1], c: 2 } }, { a: { b: [3] } }) // { a: { b: [3], c: 2 } }
+ */
+function merge(base, over) {
+  if (!isObject(base) || !isObject(over)) return over
+  const keys = new Set([...Object.keys(base), ...Object.keys(over)])
+  return Object.fromEntries(
+    [...keys].map((key) => {
+      if (!Object.hasOwn(over, key)) return [key, base[key]]
+      return [key, Object.hasOwn(base, key) ? merge(base[key], over[key]) : over[key]]
+    })
   )
-  return { text: updater.text, changed: [...top.changed, ...updater.changed] }
+}
+
+/**
+ * Builds the release-please configuration: the template's base, then the identity's package name,
+ * then the repository's additions, which win.
+ *
+ * @param {string} root - the project directory.
+ * @param {Record<string, string>} identity - the app's identity.
+ * @returns {object} the configuration.
+ * @throws {Error} when the base cannot be read, either file is not a JSON object or the result has
+ * no packages["."] object.
+ * @example
+ * releaseConfig('/path/to/project', { packageName: 'app' }).packages['.']['package-name'] // 'app'
+ */
+function releaseConfig(root, identity) {
+  const base = parseJsonObject(read(root, RELEASE_BASE_FILE), RELEASE_BASE_FILE)
+  const named = merge(base, { packages: { '.': { 'package-name': identity.packageName } } })
+  const hasAdditions = existsSync(join(root, RELEASE_APP_FILE))
+  console.log(
+    `Generating the release-please configuration from ${RELEASE_BASE_FILE}` +
+      (hasAdditions ? ` and ${RELEASE_APP_FILE}.` : `; no ${RELEASE_APP_FILE}.`)
+  )
+  const config = hasAdditions
+    ? merge(named, parseJsonObject(read(root, RELEASE_APP_FILE), RELEASE_APP_FILE))
+    : named
+  if (!isObject(config.packages) || !isObject(config.packages['.'])) {
+    throw new Error(`the release-please configuration has no packages["."] object`)
+  }
+  return config
+}
+
+/**
+ * Replaces a generated JSON file as a whole, when its content is out of date. Line endings are not
+ * compared, and the file's own are kept.
+ *
+ * @param {string} text - the current document, '' when there is none.
+ * @param {object} data - the content it must hold.
+ * @returns {{text: string, changed: string[]}} the new document and whether it differed.
+ * @example
+ * patchGenerated('', { a: 1 }).changed // ['generated content']
+ */
+function patchGenerated(text, data) {
+  const expected = `${JSON.stringify(data, null, 2)}\n`
+  if (text.replaceAll('\r\n', '\n') === expected) return { text, changed: [] }
+  return { text: expected.replaceAll('\n', eolOf(text)), changed: ['generated content'] }
 }
 
 // --- TOML -----------------------------------------------------------------
@@ -477,15 +634,16 @@ const toToml = (value) =>
   Array.isArray(value) ? `[${value.map(toToml).join(', ')}]` : JSON.stringify(value)
 
 /**
- * Sets fields of Cargo.toml's [package] section, adding the missing ones.
+ * Sets fields of the root Cargo.toml's [workspace.package] section, adding the missing ones.
  *
  * @param {string} text - the document.
  * @param {object} fields - the values to set, by key.
  * @param {string} file - the document's name, for the error messages.
  * @returns {{text: string, changed: string[]}} the new document and the keys that differed.
- * @throws {Error} when there is no [package] section or a managed key cannot be patched.
+ * @throws {Error} when there is no [workspace.package] section or a managed key cannot be patched.
  * @example
- * patchCargoToml('[package]\nname = "a"\n', { name: 'b' }, 'Cargo.toml').changed // ['name']
+ * patchCargoToml('[workspace.package]\nlicense = "a"\n', { license: 'b' }, 'Cargo.toml').changed
+ * // ['license']
  */
 function patchCargoToml(text, fields, file) {
   const found = new Map()
@@ -494,7 +652,7 @@ function patchCargoToml(text, fields, file) {
   for (const tokens of tomlStatements(text, file)) {
     if (tokens[0].word === '[') {
       const header = tokens.map((t) => t.word).join('')
-      inPackage = /^\[(package|"package"|'package')\]$/.test(header)
+      inPackage = /^\[workspace\.package\]$/.test(header)
       if (inPackage) sectionEnd = tokens.at(-1).end
       continue
     }
@@ -503,20 +661,22 @@ function patchCargoToml(text, fields, file) {
     const key = tomlString(tokens[0].word) ?? tokens[0].word
     if (!Object.hasOwn(fields, key)) continue
     if (tokens[1]?.word !== '=') {
-      throw new Error(`${file}: cannot patch [package] "${key}": dotted keys are not supported`)
+      throw new Error(
+        `${file}: cannot patch [workspace.package] "${key}": dotted keys are not supported`
+      )
     }
-    if (found.has(key)) throw new Error(`${file}: [package] defines "${key}" twice`)
+    if (found.has(key)) throw new Error(`${file}: [workspace.package] defines "${key}" twice`)
     const value = tokens.slice(2)
     // Anything else (inline table, boolean, number) is not ours to overwrite.
     if (!/^["'[]/.test(value[0]?.word ?? '')) {
       throw new Error(
-        `${file}: cannot patch [package] "${key}": expected a string or an array, ` +
-          'not a table or another type (workspace inheritance is not supported)'
+        `${file}: cannot patch [workspace.package] "${key}": expected a string or an array, ` +
+          'not a table or another type'
       )
     }
     found.set(key, { start: value[0].start, end: value.at(-1).end, value: tomlValue(value) })
   }
-  if (sectionEnd === null) throw new Error(`${file} has no [package] section`)
+  if (sectionEnd === null) throw new Error(`${file} has no [workspace.package] section`)
 
   const changed = []
   const edits = []
@@ -537,6 +697,57 @@ function patchCargoToml(text, fields, file) {
     edits.push({ start: at, end: at, text: `${lead}${missing.join(eol)}${eol}` })
   }
   return { text: applyEdits(text, edits), changed }
+}
+
+/**
+ * Points the workspace's dependency on the application folder's backend crate at the folder. A
+ * manifest without that dependency, or one that declares it without a path, is left as is.
+ *
+ * @param {string} text - the document.
+ * @param {string} folder - the application folder.
+ * @param {string} file - the document's name, for the error messages.
+ * @returns {{text: string, changed: string[]}} the new document and whether the path differed.
+ * @throws {Error} on an unterminated string or unbalanced brackets.
+ * @example
+ * patchAppDependency('[workspace.dependencies]\ntauri-plugin-application = { path = "a/backend" }\n',
+ *   'b', 'Cargo.toml').changed // ['[workspace.dependencies] tauri-plugin-application.path']
+ */
+function patchAppDependency(text, folder, file) {
+  const expected = `${folder}/backend`
+  let inDependencies = false
+  for (const tokens of tomlStatements(text, file)) {
+    if (tokens[0].word === '[') {
+      inDependencies = tokens.map((t) => t.word).join('') === '[workspace.dependencies]'
+      continue
+    }
+    if (!inDependencies || (tomlString(tokens[0].word) ?? tokens[0].word) !== APP_CRATE) continue
+    const key = tokens.findIndex((t, i) => t.word === 'path' && tokens[i + 1]?.word === '=')
+    const value = key === -1 ? undefined : tokens[key + 2]
+    if (!value || tomlString(value.word) === expected) break
+    return {
+      text: applyEdits(text, [{ start: value.start, end: value.end, text: toToml(expected) }]),
+      changed: [`[workspace.dependencies] ${APP_CRATE}.path`]
+    }
+  }
+  return { text, changed: [] }
+}
+
+/**
+ * Patches the root Cargo.toml: its [workspace.package] fields and the path of the application
+ * folder's crate.
+ *
+ * @param {string} text - the document.
+ * @param {object} fields - the [workspace.package] values, and `appFolder` for the dependency.
+ * @param {string} file - the document's name, for the error messages.
+ * @returns {{text: string, changed: string[]}} the new document and what differed.
+ * @throws {Error} as patchCargoToml does.
+ * @example
+ * patchCargoManifest(text, { appFolder: 'app', license: 'MIT' }, 'Cargo.toml').changed
+ */
+function patchCargoManifest(text, { appFolder, ...fields }, file) {
+  const packaged = patchCargoToml(text, fields, file)
+  const dependency = patchAppDependency(packaged.text, appFolder, file)
+  return { text: dependency.text, changed: [...packaged.changed, ...dependency.changed] }
 }
 
 // --- Command line ---------------------------------------------------------
@@ -566,7 +777,7 @@ function parseArgs(args) {
  *
  * @param {string[]} args - the command line arguments.
  * @returns {number} the exit code: 0 in sync or updated, 1 out of sync with --check.
- * @throws {Error} on a bad argument, identity or target file; nothing is then written.
+ * @throws {Error} on a bad argument, identity, source or target file; nothing is then written.
  * @example
  * main(['--check']) // 0
  */
@@ -574,11 +785,16 @@ function main(args) {
   const { check, root } = parseArgs(args)
   const identity = readIdentity(root)
   console.log(`Read ${IDENTITY_FILE}; comparing ${TARGETS.length} files.`)
+  if (!existsSync(join(root, identity.appFolder))) {
+    console.warn(`The application folder ${identity.appFolder}/ does not exist.`)
+  }
   // Every file is patched in memory first: an error in any of them writes nothing.
-  const results = TARGETS.map(({ file, patch, fields }) => ({
-    file,
-    ...patch(read(root, file), fields(identity), file)
-  })).filter((result) => result.changed.length > 0)
+  const results = TARGETS.map(({ file: target, generated, patch, fields }) => {
+    const file = typeof target === 'function' ? target(identity) : target
+    // A generated file may not exist yet.
+    const text = generated && !existsSync(join(root, file)) ? '' : read(root, file)
+    return { file, ...patch(text, fields(identity, root), file) }
+  }).filter((result) => result.changed.length > 0)
 
   if (results.length === 0) {
     console.log(`Identity in sync with ${IDENTITY_FILE}.`)
@@ -590,14 +806,20 @@ function main(args) {
     console.error('Run "node template/scripts/sync-identity.mjs" to update these fields.')
     return 1
   }
-  for (const { file, text } of results) writeFileSync(join(root, file), text)
+  for (const { file, text } of results) {
+    mkdirSync(dirname(join(root, file)), { recursive: true })
+    writeFileSync(join(root, file), text)
+  }
   console.log(`Updated from ${IDENTITY_FILE}:\n${list.join('\n')}`)
   return 0
 }
 
-try {
-  process.exitCode = main(process.argv.slice(2))
-} catch (error) {
-  console.error(`sync-identity: ${error.message}`)
-  process.exitCode = 2
+// Run only as a command, not when imported.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    process.exitCode = main(process.argv.slice(2))
+  } catch (error) {
+    console.error(`sync-identity: ${error.message}`)
+    process.exitCode = 2
+  }
 }

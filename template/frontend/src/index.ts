@@ -1,0 +1,22 @@
+/**
+ * The template's frontend package, `@template/frontend`: what its entry point, `src/main.ts`,
+ * starts, and the application folder extends. A template update replaces it: don't edit it in a
+ * repository created from the template.
+ *
+ * Exports `startApp`, `createTemplateApp` and `useAppEntries` (the application), the entry types,
+ * `AppEntryError` and `resolveEntries` (the lists), `templatePages` and
+ * `templateSettingsSections` (the template's lists). The build flavors are in the
+ * `@template/frontend/appFlavor` entry, usable outside the browser.
+ */
+export { createTemplateApp, startApp, type StartedApp } from './app'
+export { useAppEntries, type AppEntries } from './appEntries'
+export {
+  AppEntryError,
+  resolveEntries,
+  type AppCustomization,
+  type AppEntry,
+  type EntryCustomization,
+  type PageDefinition,
+  type SettingsSectionDefinition
+} from './entries'
+export { templatePages, templateSettingsSections } from './templateEntries'

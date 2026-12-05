@@ -1,0 +1,33 @@
+// The template's TypeScript settings of the frontend, which a repository's tsconfig.json extends.
+// ${configDir} is the folder of that file; ../frontend, the template's frontend package and entry
+// point, is relative to this one. */frontend is the application folder's package, whatever the
+// folder is named. A template update replaces this file.
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "lib": ["ES2020", "DOM"],
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "preserve",
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": [
+    "${configDir}/*/frontend/src/**/*.ts",
+    "${configDir}/*/frontend/src/**/*.vue",
+    "../frontend/src/**/*.ts",
+    "../frontend/src/**/*.vue"
+  ]
+}

@@ -1,10 +1,5 @@
+// The build configuration's TypeScript settings: the template's, then the repository's own (see
+// tsconfig.json).
 {
-  "compilerOptions": {
-    "skipLibCheck": true,
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "allowSyntheticDefaultImports": true,
-    "resolveJsonModule": true
-  },
-  "include": ["vite.config.ts", "app.identity.json"]
+  "extends": "./template/config/tsconfig.node.json"
 }

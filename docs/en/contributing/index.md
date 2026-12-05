@@ -5,6 +5,8 @@ template. The app is a [Tauri](https://tauri.app/) 2 application: a Vue 3 and Ty
 shown in the system webview, and a Rust backend. It is still at an early stage: the code is a small
 starting screen, and most of the features the template aims for are planned, not built.
 
+- [Using the template](./template.md): which files are the template's and which are yours, creating
+  a repository, customizing it, updating it and the upgrade notes.
 - [Local usage](./local-usage.md): prerequisites, `make` targets and build flavors.
 - [Development workflow](./dev-workflow.md): commit messages, pull request checks, releases, desktop
   update signing and the published documentation.

@@ -1,0 +1,25 @@
+# The application's Tauri plugin: its own backend code, commands and their permissions. The
+# template's Tauri project (template/backend/host/) depends on it through the root Cargo.toml's
+# [workspace.dependencies] and registers it with `tauri_plugin_application::init()`; a template
+# update never writes this folder.
+#
+# It is a member of the repository's Cargo workspace, with its Cargo.lock and target folder, both
+# at the root: it has no lock file of its own. Its dependencies are the application's own: add them
+# here.
+
+[package]
+name = "tauri-plugin-application"
+version = "0.0.0"
+edition = "2021"
+description = "The application's own commands and permissions."
+license = "MIT"
+publish = false
+# Tauri reads a plugin's permissions through this key: it must be "tauri-plugin-<name>".
+links = "tauri-plugin-application"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+log = "0.4"

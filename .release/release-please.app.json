@@ -1,0 +1,7 @@
+{
+  "packages": {
+    ".": {
+      "extra-files": [{ "type": "json", "path": "template/template.json", "jsonpath": "$.version" }]
+    }
+  }
+}

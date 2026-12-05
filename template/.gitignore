@@ -1,0 +1,11 @@
+# What the template's tools and builds write inside template/, so that git, and the template's
+# checksums, never see it, whatever the repository's own .gitignore says. A template update
+# replaces this file.
+
+# The capabilities' JSON schemas and resolved lists, written by Tauri's build of the application.
+/backend/host/gen/
+# The icon generator's build output and downloaded fonts (make icon-fonts).
+/tools/icon-generator/target/
+/tools/icon-generator/.fonts/
+# The frontend package's links, made by pnpm install.
+/frontend/node_modules/

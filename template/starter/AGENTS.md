@@ -1,0 +1,123 @@
+# Agent Guidelines — {{APP_NAME}}
+
+Rules every AI coding agent must follow when making changes in this repository. See
+[TODO.md](./TODO.md) for the backlog and [DECISIONS.md](./DECISIONS.md) for the decisions already
+taken.
+
+## Template Files
+
+This project is built from the template [{{TEMPLATE_REPOSITORY}}](https://github.com/{{TEMPLATE_REPOSITORY}}).
+**Never edit, add or remove a file of `template/` or a `.github/workflows/template-*.yml`
+workflow:** a template update replaces them, and `make lint` fails when one differs from its recorded
+checksum. Extend them from the repository's own files (see
+[docs/en/contributing/template.md](./docs/en/contributing/template.md)). A fix to template code is
+made in the template, then received with `make template-update`.
+
+What is specific to the application goes in the application folder, `{{APP_FOLDER}}/`: its
+frontend, backend, Rust dependencies, Tauri configuration, capabilities and icons. The template's
+`template/frontend/` and `template/backend/host/` only start the application.
+
+## Template Identity
+
+The app's display name, package name, identifier, description, author, license and repository are
+read from their single source, `app.identity.json`, or from what is generated from it: never
+hardcode them a second time. After a change to it, run `node template/scripts/sync-identity.mjs`.
+
+## Code Patterns
+
+Read [docs/en/contributing/architecture.md](./docs/en/contributing/architecture.md) before
+changing code, and the code style rules it links to.
+
+## Code Best Practices
+
+Follow the established best practices of Rust (the API guidelines, idiomatic error handling with
+`Result`, no `unwrap`/`expect` on failures that can happen at runtime, `clippy` clean) and of
+TypeScript (strict typing, no `any`, errors handled, ESLint clean). In addition, for every code
+file you write or change, tests and scripts included:
+
+- **File docstring:** the file starts with a docstring explaining its purpose, its content and what
+  it exports (`//!` in Rust; a `/** ... */` block in TypeScript and JavaScript; the same block at
+  the top of `<script>` in a Vue component).
+- **Function docstrings:** every function has a docstring explaining its purpose, its arguments,
+  what it returns (and the errors it can raise) and at least one example (`///` in Rust, TSDoc with
+  `@param`, `@returns` and `@example` in TypeScript).
+- **Logs:** every step the code performs is logged, with the level that fits it (`error`, `warn`,
+  `info` for what the user did or the app achieved, `debug` and `verbose` for the detail of the
+  steps), through the application's logger once the template provides it.
+  Never log a password, a secret or the content of the user's data.
+
+## Build and Test
+
+Read [docs/en/contributing/local-usage.md](./docs/en/contributing/local-usage.md) before building
+or testing. Use the Makefile targets (`make install`, `make tests`, `make lint`, `make typecheck`,
+`make run-dev`): they select the right Node and Rust toolchains.
+
+## Commit Messages
+
+Read [docs/en/contributing/dev-workflow.md](./docs/en/contributing/dev-workflow.md) before
+committing: it covers the Conventional Commits convention release-please reads, the CI, the release
+process and the documentation site. Never edit the version, `CHANGELOG.md` or the release-please
+manifest by hand.
+
+## Time Limit
+
+A task that runs for more than 15 minutes is aborted, whether you perform it yourself or through a
+subagent. Note when it starts, and check the elapsed time rather than only waiting for it to end.
+
+1. Stop it. Keep the work that is finished and consistent; don't discard it.
+2. List what remains and split it into subtasks that can each be completed and verified in less than
+   15 minutes.
+3. Add the subtasks to the progress report, then perform them in order.
+
+When what remains can't be split (a single long build or test run, or a change that leaves the
+project broken until it is whole), let it finish and say why in the conversation.
+
+## Progress Report
+
+When performing a Story or several tasks of [TODO.md](./TODO.md), print an updated progress report
+in the conversation after each task is done, without waiting to be asked. It is a table with one
+row per task of the run, in execution order: the order, the task, its status as an emoji followed by
+a word, and what remains when it is not simply done.
+
+| Status | Meaning                  |
+| ------ | ------------------------ |
+| ✅     | Done                     |
+| ⚠️     | Done, not fully verified |
+| 🔄     | Running                  |
+| ⏳     | Waiting                  |
+| ❓     | Needs the user           |
+| ❌     | Failed                   |
+
+## Per-Change Checklist
+
+Before considering any change complete:
+
+1. The change is covered by tests (Vitest for the frontend, `cargo test` for the backend).
+2. `make tests`, `make lint` and `make typecheck` all pass, `make build-system-unpacked` when the
+   change could affect packaging, and `make build-docs` when the documentation changed (it fails
+   on a dead link).
+3. The documentation in `docs/en/` is updated to reflect the change. **Every component a task
+   exposes for others to use** (a UI component, a page to build on, a function, a command, an
+   interface, a configuration entry) gets a usage example there, one that works as written, and a
+   screenshot for each example that changes what is on screen (made-up data; see 7).
+4. A new or changed user-facing feature is reflected in
+   [docs/en/guide/features.md](./docs/en/guide/features.md) and the [README](./README.md).
+5. A change to the code architecture, the Tauri command contract or the files/settings the app
+   persists updates
+   [docs/en/contributing/architecture.md](./docs/en/contributing/architecture.md).
+6. A change to the theme variables updates the "Theme tokens" section of
+   [docs/en/contributing/architecture.md](./docs/en/contributing/architecture.md).
+7. **A change to a page's UI or UX regenerates its screenshots** in `docs/en/guide/images/`
+   (built with mock/placeholder data, never real user data or secrets), and the guide pages
+   showing them stay accurate. A new page adds its first screenshot in the same change. This is a
+   hard requirement, not a suggestion: a documentation page claiming to show a screen must show
+   its current state.
+8. Once the template provides the themes gallery: a new page adds its preview to it (a mock of that
+   page with made-up data, listed where the other previews are), with its button's test updated.
+9. A style change updates, where needed, the theme previews so they still look like the pages, and
+   the theme tokens/variables they read from: components read colors from variables only, and no
+   variable is left unused or shown by no preview.
+10. A completed task (all its acceptance criteria verified) is deleted from
+    [TODO.md](./TODO.md), per its execution conventions (section 0.2); its Story is deleted once it
+    has no task left. A decision taken while executing a task is recorded in
+    [DECISIONS.md](./DECISIONS.md) instead of staying only in the commit history.

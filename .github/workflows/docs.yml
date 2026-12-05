@@ -1,14 +1,12 @@
-# Publishes the documentation site to GitHub Pages, on every push to main.
-#
-# Content:
-#   - build-docs: builds docs/ in the release flavor, under the repository's GitHub Pages path
-#     (DOCS_PAGES). It installs Node only, and no cache: nothing another run wrote is published.
-#   - deploy-docs: publishes what build-docs uploaded. Apart from the build, so that nothing
-#     installed to build the site can use its permissions.
+# Publishes the repository's documentation site to GitHub Pages, on every push to main: the
+# triggers, the permissions, the concurrency and the call of the template's jobs
+# (template-docs.yml, which a template update replaces).
 #
 # It can also be started by hand (Actions → Documentation → Run workflow, on main), for instance
-# once Pages has just been enabled. The repository needs Settings → Pages → Source set to
-# "GitHub Actions", else deploy-docs fails.
+# once Pages has just been enabled.
+#
+# Add the repository's own jobs below the call. Nothing is granted by default: give each job the
+# permissions it needs. "needs: docs" runs a job once the site is published.
 name: Documentation
 
 on:
@@ -25,39 +23,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-docs:
-    runs-on: ubuntu-latest
+  docs:
+    uses: ./.github/workflows/template-docs.yml
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: ./template/actions/setup-build
-        with:
-          cache: 'false'
-          rust: 'false'
-
-      - name: Build the documentation
-        env:
-          DOCS_PAGES: 'true'
-        run: pnpm docs:build
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: docs/.vitepress/dist
-
-  deploy-docs:
-    needs: build-docs
-    runs-on: ubuntu-latest
-    permissions:
       pages: write # create the Pages deployment
       id-token: write # prove to Pages which workflow deploys
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5

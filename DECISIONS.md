@@ -11,6 +11,8 @@ user request, it is added to the section of its topic (and removed from the ques
 
 ## 1. Product scope and platform
 
+- **Name** (2026-12-05): the template will be renamed Gorfou, repository `cimourdain/gorfou`
+  included (Story GR). The owner renames the repository on GitHub by hand.
 - **Purpose** (2026-12-05): this repository is a **template**, not a product. It is meant to be
   used (via GitHub's "Use this template", or a plain clone) as the starting point of a new desktop
   (and mobile) application, already wired with a Tauri + Vue stack, a generic CRUD-like "List"
@@ -37,27 +39,131 @@ user request, it is added to the section of its topic (and removed from the ques
   that needs them — package.json, `tauri.conf.json`, the docs site, the README) so that turning
   this template into a real project is a one-file (plus icons) change. That file is
   `app.identity.json`; `template/scripts/sync-identity.mjs` copies its values (the license
-  included) into `package.json`, `tauri.conf.json` and `Cargo.toml`, and its `--check` mode fails
-  when they differ.
+  included) into `package.json`, the application folder's `backend/tauri.*.conf.json` and the root
+  `Cargo.toml`, and its `--check` mode fails when they differ.
 - **Template updates** (2026-12-05): repositories created from the template get its updates through a
   vendored `template/` folder, which a script replaces with a tagged version and they don't edit.
-  The update itself is not built yet (Story TUP); the folder holds the tooling: `scripts/`,
-  `tools/icon-generator/`, the composite actions in `actions/`, the make targets in `template.mk`
-  (included by the root `Makefile`) and `template.json`, the template's repository and release tag.
-  `app.identity.json` and `resources/` stay the repository's. The template also owns
+  The folder holds the tooling: `scripts/`,
+  `config/`, `vitepress/`, `tools/icon-generator/`, the composite actions in `actions/`, the make
+  targets in `template.mk` (included by the root `Makefile`) and `template.json`, the template's
+  repository and release tag.
+  `app.identity.json` and the application folder stay the repository's. The template also owns
   `.github/workflows/template-*.yml`, reusable workflows that the repository's own workflows call;
   the release-please configuration is generated from a template base and the repository's
   additions. For the documentation, the template owns only the TypeScript and VitePress
   configuration, with the `defineConfig` argument extracted so a repository can customize it; the
   pages belong to the repository, and link to the template's published documentation for tooling
   and releases.
+- **Workflows** (2026-12-05): `ci.yml`, `conventional-commits.yml`, `docs.yml` and `release.yml`
+  are the repository's callers of the `template-*.yml` reusable workflows. The commit check is split
+  like the others, so that its job gets the template's fixes too. Every caller grants nothing by
+  default and gives the calling job the most the called jobs ask for. The CI and documentation
+  concurrency groups are the callers'; `release-please`'s stays on its job in the template. The
+  signing secrets are passed by name, not with `secrets: inherit`, so the template's jobs receive no
+  other secret; a template version needing a new one says so in its upgrade notes,
+  `template/UPGRADE_NOTES.md` (one section per version, "Unreleased" until its release).
+- **Template update command** (2026-12-05): `make template-update VERSION=vX.Y.Z` reads the tag's
+  files as git objects from a temporary bare repository, so nothing is checked out or run before the
+  files are replaced; links, submodules and unsafe paths are refused. It needs a clean tracked tree
+  and no untracked template file, and undoes its changes when a later step fails. The script of the
+  version held replaces the files, then calls the received version's
+  `template-post-update.mjs --root --from --to` (upgrade notes, generated files, checksums): this
+  command line is the contract between versions. `TEMPLATE_SOURCE` overrides the GitHub repository.
+- **Template checksums** (2026-12-05): `template/checksums.json`, SHA-256 per owned file, with LF
+  line endings for text files, over the files git tracks or doesn't ignore; the permission files
+  Tauri's build regenerates in `template/backend/plugin/permissions/` are left out, and what the
+  builds and tools write elsewhere in `template/` (`template/backend/host/gen/`, the icon
+  generator's output) is ignored by `template/.gitignore`, the template's own. `make lint` and
+  `lint-check` check it when it exists. A first update without it warns instead of refusing, since
+  committed edits can't be told apart.
+- **Setup of a new repository** (2026-12-05): `make template-setup`, once `app.identity.json` is
+  edited. The starting versions are in `template/starter/`, at the paths they take from the root. It
+  needs a git working tree with only `app.identity.json` uncommitted, undoes its changes when a step
+  fails, and refuses a second run, told by `template/checksums.json`, which it records. The
+  application folder takes the package name, whatever `appFolder` said. The guide pages, the site's
+  configuration and `LICENSE.md` are kept; the updater's public key is reported, never changed,
+  since whose it is can't be told. The starting README links to no page of the template's
+  documentation, as `sync-identity` would point those links at the project's site.
+- **Template documentation** (2026-12-05): creating a repository, ownership, customizing, updating
+  and the upgrade notes are in one page, `docs/en/contributing/template.md`, moved out of the
+  development workflow. A repository created from the template gets a short starting version at the
+  same path, which links to the template's published one.
+- **Naming the upgrade notes** (2026-12-05): the maintainer renames "Unreleased" to the proposed
+  version in a pull request of its own before merging the release pull request, as release-please
+  can't. An update still prints a non-empty "Unreleased" section, in case it was forgotten.
+- **Configuration bases** (2026-12-05): the bases of ESLint, TypeScript, Vite and commitlint are in
+  `template/config/`, that of VitePress in `template/vitepress/`; each root file extends or merges
+  them with its tool's own means. The documentation's menus and sidebars are in the repository's
+  `docs/.vitepress/config.mts`, not in the base, since every entry names a page of `docs/en/`, which
+  an update never writes. A repository's `markdown.config` runs after the template's rather than
+  replacing it. Tests of the repository's pages stay in `docs/.vitepress/`, those of the helpers
+  moved with them.
 - **Template pages** (2026-12-05): a repository created from the template can add its own pages and
   settings sections, and hide or replace any of the template's.
-- **Local data format** (2026-12-05): application settings, presets and custom themes are stored as
-  **plain JSON files** in the app's data directory (via Tauri's filesystem/path APIs), not a
-  database: the template has no inherent data model worth a schema, and JSON keeps the Android
-  build free of a native database dependency. A project built from this template that needs a
-  database replaces this layer; the import/export format (Story IEX) stays JSON either way.
+- **Template code** (2026-12-05): the frontend's shared code is `template/frontend/`, the pnpm
+  workspace package `@template/frontend`, used as TypeScript sources (no build step). `src/main.ts`
+  calls its `startApp()` with the application folder's customization: per list (pages, settings sections), `add`
+  (appended in order), `hide` and `replace` (the fields of a template entry, which keeps its
+  identifier and place), by stable identifier. An unknown identifier, an identifier both hidden and
+  replaced, a duplicate or an invalid one throws at start. The backend's shared code is
+  `template/backend/plugin/`, the Tauri plugin `tauri-plugin-template` (`template`), a path
+  dependency of the Tauri project (no lock of its own); its `template:default` permission allows
+  every template command, and the template's capability grants it. Third-party plugins (opener,
+  updater) stay direct dependencies of the Tauri project, as Tauri's build reads only direct
+  dependencies' permissions. `appFlavor.ts` moved into the package, since the template's VitePress
+  base imports it. The make targets check and test the whole Cargo workspace (`--workspace`).
+- **Application folder** (2026-12-05): what is specific to an application is in one folder the
+  template never writes, `app/` here, named after the application in a repository created from the
+  template. It holds the menu structure, the home page content, the background tasks (the template
+  provides none) and the application's themes, here "Gruvbox Light".
+- **Application folder layout** (2026-12-05): `app.identity.json`'s optional `appFolder` names it,
+  the package name by default. It holds `frontend/`, the workspace package `@application/frontend`,
+  and `backend/`, the Tauri plugin `tauri-plugin-application` (`application`, since `app` is Tauri's
+  own), granted by `application:default`; both names are independent of the folder's. The
+  application's commands are in that plugin rather than in the Tauri project's `invoke_handler`, so
+  that they and their permissions stay in the folder and adding one changes nothing outside it. The
+  folder also holds `resources/` (the icons' values, SVGs and `icons-<flavor>/`), the Tauri
+  configuration (`backend/tauri.app.conf.json`, `backend/tauri.<flavor>.conf.json`) and the
+  capabilities (`backend/capabilities/`). Only the root `Cargo.toml` and those Tauri files name the
+  folder, and `sync-identity` writes them; the workspace, TypeScript, Vite, make, Tauri build and
+  script settings match it by pattern or read the identity file. The template's `home` page is
+  empty.
+- **List and About pages** (2026-12-05): the template provides them, and the application feeds them.
+  For the List page, the application folder defines the database structure, the mock data written
+  into it, and the searched fields, view, sort criteria, filters and selection actions. The About
+  page requires the application's name, description, repository, releases and documentation
+  addresses, among others.
+- **Template and application folders** (2026-12-05): `src/` and `index.html` are in
+  `template/frontend/` (Vite's root, building into the root's `dist/`), `src-tauri/` is
+  `template/backend/host/` (crate `app-host`, binary renamed by `mainBinaryName`), the template's
+  plugin is `template/backend/plugin/`, and `resources/` is in the application folder (task
+  TUP-11). Nothing an application changes or generates is in `template/`:
+  - the repository's root `Cargo.toml` is a Cargo workspace (members `template/backend/*`; the
+    application's crate joins as a path dependency) holding `[workspace.dependencies]`
+    `tauri-plugin-application`, the bundles' description, authors and license
+    (`[workspace.package]`, inherited by the Tauri project) and the release profile, with
+    `Cargo.lock` and `target/` at the root; the icon generator is a workspace of its own;
+  - the Tauri project's `tauri.conf.json` has no identity: `template/scripts/tauri.mjs` passes the
+    application folder's `backend/tauri.app.conf.json` and the flavor's overlay as `--config`, and
+    `build.rs` merges `tauri.app.conf.json` itself when Cargo runs without the CLI, so a bare
+    `tauri build` fails rather than build without identity;
+  - `build.rs` copies the template's capabilities and the application folder's into `OUT_DIR`,
+    which Tauri reads (`capabilities_path_pattern`);
+  - Tauri's `gen/schemas/` output is ignored by `template/.gitignore`.
+  Known limit: an application can't add a third-party Tauri plugin that the frontend calls, since
+  Tauri's build reads only the Tauri project's direct dependencies' permissions; the template
+  brings the plugins it needs.
+- **Flavor overlays** (2026-12-05): an application's dev and local overlays may add their own
+  settings; they never set `identifier` or `mainBinaryName`.
+- **Documentation sections** (2026-12-05): "Gorfou" (using the template, not shown by
+  applications built from it), "Usage" (the example application) and "Contributing" (Story DR).
+- **Local data format** (2026-12-05): the template's own data (settings, presets, custom themes)
+  is stored as **plain JSON files** in the app's data directory. The application chooses the
+  database of its own data (JSON files, SQLite, PostgreSQL or another): the template provides the
+  components to work with it, an interface that any database implements and the encryption applied
+  through it, with JSON, SQLite and PostgreSQL implementations. This repository's example uses JSON, the simplest, which
+  also keeps the Android build free of a native database dependency. The import/export format
+  (Story IEX) stays JSON either way.
 - **License** (2026-12-05): MIT, the most permissive common choice for a public template others
   build on. `LICENSE.md` names the template's author as copyright holder; a project generated from
   the template updates it.
@@ -77,9 +183,10 @@ user request, it is added to the section of its topic (and removed from the ques
   all three. The documentation site mirrors it: its own title and favicon depend on how it was
   built (`docs:dev`, local `docs:build`, CI `docs:build`).
 
-- **Flavor mechanics** (2026-12-05): `pnpm tauri:dev` and `pnpm tauri:build:local` add a config
-  overlay; `pnpm tauri:build` and a bare `pnpm tauri dev` use the release identity, so developers use
-  `make run-dev`. The binary name is the same in every flavor. The documentation site takes the local
+- **Flavor mechanics** (2026-12-05): `template/scripts/tauri.mjs --flavor <flavor>` (behind the
+  make targets and the `pnpm tauri:*` scripts) adds the application folder's configuration, then the
+  flavor's overlay for `dev` and `local`; a bare `pnpm tauri dev` fails, as the template's
+  configuration has no identifier, so developers use `make run-dev`. The binary name is the same in every flavor. The documentation site takes the local
   flavor from `APP_BUILD=local`.
 - **Documentation placeholders** (2026-12-05): documentation pages take the app name, package name
   and repository from `app.identity.json` through build-time placeholders. The repository is
@@ -90,11 +197,11 @@ user request, it is added to the section of its topic (and removed from the ques
   code logs each step it performs; the rules are in [AGENTS.md](./AGENTS.md), "Code Best Practices".
 
 - **Icon generation** (2026-12-05): the flavor icons are generated by `template/tools/icon-generator/`, a
-  standalone Rust crate (own `Cargo.lock`, no Cargo workspace, name independent of the app's), from
-  `resources/app-icons.toml`: one text shared by the flavors ("🚀" by default) and each flavor's
+  standalone Rust crate (own `Cargo.lock`, a Cargo workspace of its own, name independent of the app's), from
+  the application folder's `resources/app-icons.toml`: one text shared by the flavors ("🔨"; the utility's own default stays "🚀") and each flavor's
   values; the background color tells them apart: release `#ca9ee6` (light purple, Frappé mauve),
   local `#a6d189` (green), dev `#ef9f76` (peach). `make icons` regenerates the SVGs and the
-  `src-tauri/icons-<flavor>/` files.
+  `icons-<flavor>/` files, all in the application folder's `resources/`.
 - **Icon rendering libraries** (2026-12-05): `resvg`/`usvg` 0.50 (text feature only, no system
   fonts), `skrifa` 0.49, `unicode-segmentation`, `clap` 4.6, `toml` 1.x — all build on Rust
   1.100.1. The utility picks the font per grapheme cluster and draws each font run as its own text
@@ -105,7 +212,7 @@ user request, it is added to the section of its topic (and removed from the ques
   machine; the first `make icons` or `make tests` needs the network. System fonts were rejected, as
   the icons would differ between machines. Known limitation: `usvg` ignores COLRv1 Porter-Duff
   composite modes, so Noto's flags show a grey shading box.
-- **Icon output format** (2026-12-05): the committed sources stay `resources/app-icon*.svg`, now
+- **Icon output format** (2026-12-05): the committed sources stay the application folder's `resources/app-icon*.svg`, now
   generated as flattened SVG (text and emojis turned into paths and gradients, no font needed):
   `tauri icon` takes them directly and the documentation favicon keeps inlining them. PNG output
   (`.png` extension, `--size`) exists for other uses.
@@ -123,6 +230,9 @@ user request, it is added to the section of its topic (and removed from the ques
 
 ## 3. Release and distribution
 
+- **Portable Windows version** (2026-12-05): releases will offer a portable archive next to the
+  installers (Story WPB). It keeps its data in the user's data folder, as the installed version, so
+  the two share it, and it doesn't update itself.
 - **Pull request checks** (2026-12-05): the CI never rewrites files, so it lints with
   `make lint-check` (`make lint` keeps fixing for developers), and it builds the documentation in
   the lint job. Its unpacked builds are `local` flavor, so an artifact is never mistaken for a
@@ -132,6 +242,11 @@ user request, it is added to the section of its topic (and removed from the ques
   Its GitHub release body is extended with a line linking to the published documentation
   (GitHub Pages) once the release is published, since release-please itself has no notion of that
   link (Story REL).
+- **Release configuration** (2026-12-05): `.release/release-please-config.json` is generated by
+  `sync-identity` and committed: the template's base, then the identity's package name, then the
+  repository's `.release/release-please.app.json`, which wins. Objects merge at any depth; arrays and
+  other values are replaced, so that a repository can also drop an entry of a list. The template
+  repository's own `release-please.app.json` updates `template/template.json`'s version.
 - **Release packages** (2026-12-05): Linux (AppImage, deb, rpm) and Windows (NSIS and MSI
   installers) for x86_64 only, and one universal macOS disk image for Apple Silicon and Intel.
   Nothing is code signed. Linux packages are built on Ubuntu 24.04, pinned, since they need a glibc
@@ -153,7 +268,7 @@ user request, it is added to the section of its topic (and removed from the ques
   About page hides the install-update action on Android and only offers "See the release".
 - **Update signing setup** (2026-12-05): the owner of the repository generates the keypair; the
   template commits the placeholder `REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY`. Only the release
-  workflow creates update bundles (`src-tauri/tauri.updater.conf.json`), and only when the private
+  workflow creates update bundles (`template/backend/host/tauri.updater.conf.json`), and only when the private
   key secret exists and the public key is not the placeholder; otherwise the release succeeds
   without them, so that local builds, pull requests and new projects need no key. The manifest lists
   each package type, so an installation updates with the kind of package it came from; the
@@ -161,11 +276,14 @@ user request, it is added to the section of its topic (and removed from the ques
 
 ## 4. Data protection
 
-- **One storage gatekeeper** (2026-12-05): every persisted JSON "slot" the app writes (settings,
-  presets, custom themes, background task schedules/history, logs — there is no SQL database in
-  this template, see section 1 "Local data format": "database" in a feature request maps to these
-  JSON files) goes through a single Rust-side `AppStorage` module (Story CPP), so encryption is
-  applied in exactly one place rather than re-implemented per feature.
+- **One storage gatekeeper** (2026-12-05): everything the app persists, the template's JSON files
+  and the application's database alike, is read and written through the template's storage
+  components (Stories LST and CPP), so encryption is applied in exactly one place rather than
+  re-implemented per feature or per database. Contents are encrypted before they reach the database,
+  so it can't query them: search, filters and sort run in the app.
+- **Storage from the first file** (2026-12-05): presets, themes and the other items the template
+  saves go through the `AppStorage` component from the start (task LPR-06), in clear until
+  encryption is added inside it; the window gets no direct file access.
 - **Configuration path relocation** (2026-12-05) follows animonitor's "Data folder" feature: pick
   a new folder, restart to copy the data there, verify the copy, keep the old folder until an
   explicit separate deletion; a folder already holding this app's data is never overwritten.
@@ -175,11 +293,23 @@ user request, it is added to the section of its topic (and removed from the ques
   then prompts for on every start. The key is held in memory only for the running session, never
   written to disk. **There is deliberately no recovery mechanism**: losing the password makes the
   encrypted data permanently unrecoverable, which the Settings UI warns about before the password
-  is set, not only after. Exported files (Story IEX) are deliberately excluded from this
-  encryption, since exporting is explicitly meant to produce a plain, portable, shareable file.
+  is set, not only after. Exported files (Story IEX) are not encrypted by this password: an export is plain, portable JSON
+  unless the user chooses to protect it with a password of its own, asked again on import.
+- **Sync merge** (2026-12-05): sync is automatic and merges both sides item by item, so every
+  synchronized item has a stable identifier, a modification date and a record of its deletion.
+- **Sync** (2026-12-05): a Settings page synchronizes the application's configuration and data with a
+  remote export file (Story SYN); the first iteration handles SSH (SFTP) or FTP servers and Google
+  Drive. The template provides the sync components; the application decides which destinations it
+  offers and whether it declares the automatic sync task.
+- **Background tasks** (2026-12-05): they run in Rust, so they don't depend on the window; the
+  template provides none.
+- **Invalid searches** (2026-12-05): an invalid search expression shows no result and is flagged,
+  in the List page and the logs alike.
 
 ## 5. Themes
 
+- **Application styles** (2026-12-05): an application can extend the template's themes with its own
+  styles, without editing the template.
 - **Included themes** (2026-12-05): twelve, with Catppuccin Frappé as the default: Catppuccin Frappé,
   Latte, Macchiato and Mocha; Nord Snow Storm, Frost and Aurora; Gruvbox Material dark and light;
   Tokyo Night, Tokyo Night Storm and Tokyo Night Light. Snow Storm is a light theme; Frost and
