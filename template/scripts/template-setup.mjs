@@ -5,7 +5,8 @@
  *   node template/scripts/template-setup.mjs
  *   --root <dir>                             work on another project directory
  *
- * It renames the application folder after the package name, writes the starting versions of
+ * It renames the application folder after the package name, removes the template's penguin from
+ * the identity's "emoji" (another emoji is kept), writes the starting versions of
  * template/starter/ over the template's own files (each at the same path from the root: README,
  * AGENTS, TODO, DECISIONS and documentation pages), resets CHANGELOG.md, the release manifest, the
  * app's version and the template's own release settings, runs sync-identity and records the
@@ -52,6 +53,8 @@ const RELEASE_APP_FILE = '.release/release-please.app.json'
 const MANIFEST_FILE = '.release/release-please-manifest.json'
 const PLACEHOLDER_PUBKEY = 'REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY'
 const FIRST_VERSION = '0.0.0'
+// The template's own "emoji", which a new repository doesn't keep.
+const TEMPLATE_EMOJI = '🐧'
 /**
  * Names the application folder's Tauri configuration file that holds the updater's settings.
  *
@@ -373,9 +376,10 @@ function plan(root) {
   files['CHANGELOG.md'] = '# Changelog\n'
   files[MANIFEST_FILE] = toJson({ '.': FIRST_VERSION })
   Object.assign(files, releaseSettings(root))
-  if (written.appFolder !== undefined && written.appFolder !== to) {
-    files[IDENTITY_FILE] = toJson({ ...written, appFolder: to })
-  }
+  const own = { ...written }
+  if (own.appFolder !== undefined) own.appFolder = to
+  if (own.emoji === TEMPLATE_EMOJI) delete own.emoji
+  if (toJson(own) !== toJson(written)) files[IDENTITY_FILE] = toJson(own)
   return { identity, from, to, files }
 }
 

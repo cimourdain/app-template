@@ -1,5 +1,6 @@
 {
   "name": "Gorfou",
+  "emoji": "🐧",
   "packageName": "gorfou",
   "appFolder": "app",
   "identifier": "com.example.gorfou",

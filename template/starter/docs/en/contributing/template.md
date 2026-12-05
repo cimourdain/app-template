@@ -25,7 +25,8 @@ See [Ownership]({{TEMPLATE_DOCS}}contributing/template.html#ownership).
 - Permissions: `{{APP_FOLDER}}/backend/capabilities/`. Tauri settings:
   `{{APP_FOLDER}}/backend/tauri.app.conf.json`.
 - Names, identifier and repository: `app.identity.json`, then
-  `node template/scripts/sync-identity.mjs`.
+  `node template/scripts/sync-identity.mjs`. Its optional `emoji` goes before the name in the
+  window title.
 - Icons: `{{APP_FOLDER}}/resources/app-icons.toml`, then `make icons`.
 - Make targets, workflow jobs and release settings: the root `Makefile`, the workflows that are not
   `template-*.yml` and `.release/release-please.app.json`.
