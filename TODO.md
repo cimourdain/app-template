@@ -237,27 +237,11 @@ conflicts, and keeps its own code and data apart from the template's. The proces
 [the template page](./docs/en/contributing/template.md)); what is left of its tasks is what could
 not be verified yet. Each task says what remains; the rest of its text is done.
 
-##### TUP-03 - Action - Generate the release-please configuration
-
-- **Remaining:** at the next release, check that release-please updates the version in
-  `template/template.json`.
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — follows how the identity sync generates its files.
-- **Pre-requisites:** None.
-- **Context:** release-please can't extend a base configuration.
-- **Functional description:** the template's release settings reach a repository by an update, and
-  the repository keeps its own additions.
-- **Functional requirements:**
-  - `.release/release-please-config.json` is generated from a base in `template/`, the optional
-    `.release/release-please.app.json`, which wins, and `app.identity.json`.
-  - The generated file is committed, and the lint fails when it is out of date.
-  - The manifest, `CHANGELOG.md` and the app's version are never written by an update.
-
 ##### TUP-05 - Action - Split the workflows into template and repository files
 
-- **Remaining:** the verification on GitHub (a pull request's checks, a push to `main`, a
-  release pull request's checks), then the release jobs at the next release, with the paths TUP-11
-  moved.
+- **Remaining:** check that a release pull request's checks skip every job (#3 waits for approval),
+  then the release jobs once that release is published. A pull request's checks (#4) and the push
+  to `main` are verified.
 - **Type:** Feature.
 - **Agent:** capable model / high effort — permissions, outputs and conditions cross the call.
 - **Pre-requisites:** None.
@@ -274,38 +258,12 @@ not be verified yet. Each task says what remains; the rest of its text is done.
 - **Technical details:** check names change (`release / build-linux`); say so in the upgrade notes.
   The release job itself runs only at the next release: record what remains to verify then.
 
-##### TUP-11 - Action - Move `src/` and `src-tauri/` into the template and `resources/` into the application folder
-
-- **Remaining:** start the application and check that it greets.
-- **Type:** Precision.
-- **Agent:** most-capable model / medium effort — a template-owned folder must hold nothing an
-  application changes.
-- **Pre-requisites:** None.
-- **Context:** `src/` and `src-tauri/` belong to the repository, so they miss the template's
-  updates, and the application's `resources/` are at the root.
-- **Functional description:** the application's starting code, frontend and backend, is updated with
-  the template, and everything specific to the application is in its folder.
-- **Functional requirements:**
-  - `src/` and `src-tauri/` are in `template/`, with their history, under names that say what they
-    hold: `src/` and `index.html` join `template/frontend/`; `src-tauri/` becomes
-    `template/backend/host/`, the Tauri project that builds the application; the template's plugin
-    moves from `template/backend/` to `template/backend/plugin/`. `resources/` is in the application
-    folder.
-  - Nothing an application changes is left in `template/`: identity values, updater public key,
-    capabilities, icons, dependencies and lock file are in the application folder or in
-    repository files, so the checksum check passes after `sync-identity`, `make icons`, adding a
-    backend dependency and setting up a new repository.
-  - The setup of a new repository, the update command, the Makefile, the workflows, the
-    configuration files and the documentation follow the new layout.
-  - Upgrade notes say how a repository moves its former `src/` and `src-tauri/` changes.
-  - `make tests`, `make lint-check`, `make typecheck`, `make icons` (nothing changes),
-    `make build-docs` and `make build-system-unpacked` pass, and the app starts and greets.
-
 ##### TUP-12 - Action - Document usage examples of the components the template already exposes
 
-- **Remaining:** run the workflow examples on GitHub; run the backend command example in the
-  application's window and the dev overlay example as written. Hiding and replacing a settings
-  section is part of SET-01.
+- **Remaining:** the workflow examples that add jobs of the application's own, or use the release
+  outputs, were not run on GitHub; the backend command example was not run in the application's
+  window, nor the dev overlay example as written. Hiding and replacing a settings section is part of
+  SET-01.
 - **Type:** Precision.
 - **Agent:** capable model / high effort — every extension point, each example tried.
 - **Pre-requisites:** None.
