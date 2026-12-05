@@ -9,7 +9,7 @@ One section per template version, newest first, titled `## vX.Y.Z`. Changes that
 are under `## Unreleased`, which is renamed after the version before its release.
 `make template-update` prints the sections between the repository's version and the one it brings.
 
-## Unreleased
+## v1.1.0
 
 ### The application's start is the template's, its resources the application folder's
 
