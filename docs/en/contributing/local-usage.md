@@ -154,7 +154,7 @@ setting in the app.
 - **Titles** come from `appDisplayName()` in `template/frontend/src/appFlavor.ts`, which adds the flavor's
   suffix to the name in `app.identity.json`. The Rust side sets the window title from the product
   name of the running config.
-- **Icons** draw the same 🔨 on a background of the flavor's color. `make icons` generates them
+- **Icons** draw the same 🐧 on a background of the flavor's color. `make icons` generates them
   in the application folder's `resources/`, from its `app-icons.toml`: each flavor's SVG, then its
   files in `icons-release/`, `icons-local/` and `icons-dev/`. Change the values file rather than
   these generated files, which are committed (see [Application icons](#application-icons)). The
