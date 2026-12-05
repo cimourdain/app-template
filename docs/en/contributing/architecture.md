@@ -29,16 +29,35 @@ inter-process communication (IPC).
   the update manifest's address are under `plugins.updater` in `src-tauri/tauri.conf.json`; see
   [Desktop auto-update signing](./dev-workflow.md#desktop-auto-update-signing).
 - **Identity.** The app's names, identifier, description, author, license and repository are defined
-  in `app.identity.json`. `scripts/sync-identity.mjs` copies the values that the package and Tauri
-  files must repeat, and points the README's documentation links at the repository's GitHub Pages site.
-  `src/shared/appFlavor.ts` adds the build flavor's suffix to the display name
+  in `app.identity.json`. `template/scripts/sync-identity.mjs` copies the values that the package
+  and Tauri files must repeat, and points the README's documentation links at the repository's
+  GitHub Pages site. `src/shared/appFlavor.ts` adds the build flavor's suffix to the display name
   (see [Build flavors](./local-usage.md#build-flavors)).
-- **Icons.** `tools/icon-generator/` is a command-line crate of its own, with its own `Cargo.lock`,
-  outside the app's Cargo workspace and not part of the app's build. It draws the three flavors'
-  SVGs from `resources/app-icons.toml`, and `make icons` then writes the `src-tauri/icons-<flavor>/`
-  files with `tauri icon`. Its modules: `config` (the values file), `style` (the CSS parser), `text`
-  (the layout and fitting), `fonts` (the downloaded fonts), `draw` (the drawing and encoding), `logger`,
-  and `main.rs` (the arguments). See [Application icons](./local-usage.md#application-icons).
+- **Icons.** `template/tools/icon-generator/` is a command-line crate of its own, with its own
+  `Cargo.lock`, outside the app's Cargo workspace and not part of the app's build. It draws the
+  three flavors' SVGs from `resources/app-icons.toml`, and `make icons` then writes the
+  `src-tauri/icons-<flavor>/` files with `tauri icon`. Its modules: `config` (the values file),
+  `style` (the CSS parser), `text` (the layout and fitting), `fonts` (the downloaded fonts), `draw`
+  (the drawing and encoding), `logger`, and `main.rs` (the arguments). See
+  [Application icons](./local-usage.md#application-icons).
+
+## Template folder
+
+`template/` holds the tooling that belongs to the template rather than to the application. A
+repository created from the template doesn't edit it: the template update, **planned** (Story TUP),
+replaces it.
+
+| Path                             | Holds                                                               |
+| -------------------------------- | ------------------------------------------------------------------- |
+| `template/template.json`         | The template's GitHub repository (`repository`) and tag (`version`) |
+| `template/template.mk`           | The [make targets](./local-usage.md#make-targets)                   |
+| `template/scripts/`              | The Node scripts of the build, lint and release, with their tests   |
+| `template/tools/icon-generator/` | The [icon generator](./local-usage.md#application-icons)            |
+| `template/actions/`              | The composite actions of the [workflows](./dev-workflow.md)         |
+
+The scripts and make targets work on the project that holds `template/`: its `app.identity.json`,
+`resources/`, `src-tauri/` and other files stay at the root, and belong to the repository. The root
+`Makefile` only includes `template/template.mk`, followed by the repository's own targets.
 
 ## Tauri commands
 
@@ -123,8 +142,8 @@ don't follow this style yet.
 
 - The toolchain is pinned to Rust 1.100.1, with `rustfmt` and `clippy`.
 - These rules apply to the app's crate (`src-tauri/`) and to the icon generator's
-  (`tools/icon-generator/`), a command-line tool of its own, with its own `Cargo.lock`, that is not
-  part of the app.
+  (`template/tools/icon-generator/`), a command-line tool of its own, with its own `Cargo.lock`,
+  that is not part of the app.
 - `rustfmt` formats for edition 2021, with lines of 100 characters at most and Unix line endings.
   `make lint` fails on unformatted code.
 - Clippy runs on every target, tests included, with its default lints. Every warning is an error.
@@ -156,7 +175,8 @@ coding agents alike. Parts of the initial scaffold don't meet them yet.
 - **Colors.** Components read colors from theme variables only. The variables are **planned** (see
   [Theme tokens](#theme-tokens)).
 - **Tests.** Every change is tested: Vitest for the frontend (`src/**/*.test.ts`), `cargo test` for
-  the backend, and Node's test runner for the scripts (`scripts/*.test.mjs`).
+  the backend, and Node's test runner for the scripts and make targets
+  (`template/scripts/*.test.mjs`).
 
 ## Theme tokens
 

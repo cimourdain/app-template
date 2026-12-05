@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 /// The values file of the application's icons.
-const COMMITTED: &str = include_str!("../../../resources/app-icons.toml");
+const COMMITTED: &str = include_str!("../../../../resources/app-icons.toml");
 
 /// Creates a folder holding only a `values/icons.toml`, under Cargo's temporary folder.
 ///

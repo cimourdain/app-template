@@ -1,7 +1,8 @@
 /**
  * Writes latest.json, the static update manifest tauri-plugin-updater reads, for a GitHub release.
  *
- *   node scripts/updater-manifest.mjs --release release.json --signatures <dir> --output latest.json
+ *   node template/scripts/updater-manifest.mjs --release release.json --signatures <dir> \
+ *     --output latest.json
  *   --root <dir>   project whose package.json gives the version (default: this repository)
  *
  * --release is the output of `gh release view <tag> --json assets,body,publishedAt`, so that the
@@ -54,7 +55,8 @@ const BUNDLES = [
  * parseArgs(['--release', 'r.json', '--signatures', 'sigs', '--output', 'latest.json'])
  */
 function parseArgs(args) {
-  const options = { root: resolve(dirname(fileURLToPath(import.meta.url)), '..') }
+  // The project holds this script in template/scripts/.
+  const options = { root: resolve(dirname(fileURLToPath(import.meta.url)), '../..') }
   const names = ['root', 'release', 'signatures', 'output']
   for (let i = 0; i < args.length; i += 2) {
     const name = names.find((known) => `--${known}` === args[i])

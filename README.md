@@ -20,12 +20,12 @@ one file, `app.identity.json`. The other files that repeat them are generated fr
    - `repository`: the GitHub repository as `org/repo`. The sync script writes it into the address
      the desktop app looks for updates at, and the documentation site reads it for its release links
      and install scripts, so set it to your own repository.
-2. **Run the sync script:** `node scripts/sync-identity.mjs`. It needs only Node, no install step.
+2. **Run the sync script:** `node template/scripts/sync-identity.mjs`. It needs only Node, no install step.
    It writes the README's links to the documentation site, and the values into `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`,
    the flavor overlays `src-tauri/tauri.dev.conf.json` and `src-tauri/tauri.local.conf.json`, and the
    release-please package name in `.release/release-please-config.json`. The update address goes
    into `src-tauri/tauri.conf.json` too.
-   To check without writing anything, run `node scripts/sync-identity.mjs --check`. It exits with an
+   To check without writing anything, run `node template/scripts/sync-identity.mjs --check`. It exits with an
    error if any generated field is out of sync. The documentation needs no sync: its pages write
    `%APP_NAME%`, `%PACKAGE_NAME%` and `%REPOSITORY%`, which are replaced when the site is built.
 3. **Replace the icons.** Edit `resources/app-icons.toml` (the text and each flavor's colors, see

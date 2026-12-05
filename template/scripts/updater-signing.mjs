@@ -1,7 +1,7 @@
 /**
  * Decides whether a release build signs desktop update bundles.
  *
- *   HAS_SIGNING_KEY=true node scripts/updater-signing.mjs
+ *   HAS_SIGNING_KEY=true node template/scripts/updater-signing.mjs
  *   --root <dir>   work on another project directory
  *
  * It signs only when both halves of the setup are there: HAS_SIGNING_KEY is "true" (the release
@@ -79,7 +79,8 @@ function decide(pubkey, hasKey) {
  * main(['--root', '/path/to/project'])
  */
 function main(args) {
-  let root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  // The project holds this script in template/scripts/.
+  let root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
   if (args.length === 2 && args[0] === '--root') root = resolve(args[1])
   else if (args.length > 0) throw new Error(`unknown or incomplete argument: ${args[0]}`)
 

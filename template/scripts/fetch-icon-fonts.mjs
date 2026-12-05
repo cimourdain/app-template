@@ -1,9 +1,10 @@
 /**
- * Downloads the fonts of the icon generator (tools/icon-generator), which the repository doesn't
- * carry, and checks their SHA-256 so that every machine draws the same icons.
+ * Downloads the fonts of the icon generator (template/tools/icon-generator), which the repository
+ * doesn't carry, and checks their SHA-256 so that every machine draws the same icons.
  *
  * Content: the pinned files and the function fetching the missing or altered ones. Run directly
- * (`make icon-fonts`), it fills tools/icon-generator/.fonts, or the folder `ICON_FONTS_DIR` names.
+ * (`make icon-fonts`), it fills template/tools/icon-generator/.fonts, or the folder
+ * `ICON_FONTS_DIR` names.
  * The fonts are under the SIL Open Font License 1.1.
  *
  * Exports: FONTS, defaultDirectory and fetchFonts. Dependency-free.
@@ -39,7 +40,7 @@ export const FONTS = [
  * Gives the folder the utility reads its fonts from.
  *
  * @param {Record<string, string | undefined>} env - the environment variables.
- * @returns {string} `ICON_FONTS_DIR` when set, else tools/icon-generator/.fonts.
+ * @returns {string} `ICON_FONTS_DIR` when set, else template/tools/icon-generator/.fonts.
  * @example
  * defaultDirectory({ ICON_FONTS_DIR: '/tmp/fonts' }) // '/tmp/fonts'
  */
@@ -73,7 +74,7 @@ function sha256(bytes) {
  * @returns {Promise<string[]>} the names of the files downloaded.
  * @throws {Error} when a download fails or its checksum differs; nothing wrong is left in place.
  * @example
- * await fetchFonts('tools/icon-generator/.fonts') // [] once they are all there
+ * await fetchFonts('template/tools/icon-generator/.fonts') // [] once they are all there
  */
 export async function fetchFonts(
   directory,

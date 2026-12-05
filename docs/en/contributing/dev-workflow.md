@@ -10,7 +10,7 @@ can update to:
 3. Merge the release pull request. The workflow creates the release, then builds and attaches
    the packages.
 
-The workflows are in `.github/workflows/`, and the local actions they share in `.github/actions/`.
+The workflows are in `.github/workflows/`, and the local actions they share in `template/actions/`.
 
 Two repository settings must be changed by hand, since no file of the
 repository can set them:
@@ -77,7 +77,7 @@ The `CI` workflow (`ci.yml`) publishes nothing.
 - A newer commit on the same pull request, or on `main`, cancels the run still in progress.
 - Both this workflow and the commit check skip all their jobs on a pull request whose branch name
   starts with `release-please` (a fork's branch of that name is checked). Don't give your own branches such a name.
-- The `.github/actions/setup-build` action installs the toolchains, from the versions the project
+- The `template/actions/setup-build` action installs the toolchains, from the versions the project
   files pin.
 
 ## Releases
@@ -114,15 +114,15 @@ Merging the release pull request is what releases. release-please tags the versi
 the version number) and creates the GitHub release. The release is public at once, before any
 package is attached. The other jobs then run, only when a release was created:
 
-| Job                       | What it does                                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `release-please`          | After creating the release, appends the documentation site's address to its notes                            |
-| `updater-signing`         | Runs `scripts/updater-signing.mjs` to decide whether the builds sign [updates](#desktop-auto-update-signing) |
-| `build-linux`             | Attaches the AppImage, deb and rpm packages (x86_64), built on Ubuntu 24.04                                  |
-| `build-windows`           | Attaches the NSIS and MSI installers (x86_64)                                                                |
-| `build-macos`             | Attaches a universal disk image (Apple Silicon and Intel)                                                    |
-| `publish-update-manifest` | Signed releases only, after the three desktop builds: attaches `latest.json`                                 |
-| `build-android`           | A stub: it attaches nothing, and succeeds with a notice saying so                                            |
+| Job                       | What it does                                                                                                          |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `release-please`          | After creating the release, appends the documentation site's address to its notes                                     |
+| `updater-signing`         | Runs `template/scripts/updater-signing.mjs` to decide whether the builds sign [updates](#desktop-auto-update-signing) |
+| `build-linux`             | Attaches the AppImage, deb and rpm packages (x86_64), built on Ubuntu 24.04                                           |
+| `build-windows`           | Attaches the NSIS and MSI installers (x86_64)                                                                         |
+| `build-macos`             | Attaches a universal disk image (Apple Silicon and Intel)                                                             |
+| `publish-update-manifest` | Signed releases only, after the three desktop builds: attaches `latest.json`                                          |
+| `build-android`           | A stub: it attaches nothing, and succeeds with a notice saying so                                                     |
 
 The builds check out the release's tag, use the `release` [flavor](./local-usage.md#build-flavors)
 and no cache.
@@ -161,10 +161,10 @@ the app checks for updates yet (Story ABT in the backlog).
 `REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY`. Until the setup below is done, releases go on, but they
 carry no update signature and no `latest.json`.
 
-`scripts/updater-signing.mjs` enables signing only when the public key is not the placeholder (nor
-empty) and the `TAURI_SIGNING_PRIVATE_KEY` secret exists. Otherwise it says what is missing, in a
-notice while there is no public key, and in a warning when there is one but no secret. It never
-receives the private key.
+`template/scripts/updater-signing.mjs` enables signing only when the public key is not the
+placeholder (nor empty) and the `TAURI_SIGNING_PRIVATE_KEY` secret exists. Otherwise it says what is
+missing, in a notice while there is no public key, and in a warning when there is one but no secret.
+It never receives the private key.
 
 ### Setting it up, once
 
@@ -214,16 +214,16 @@ pull request builds never use that file, so they need no key.
 | macOS   | The universal app, as `.app.tar.gz` | Its `.sig`       |
 
 Once the three desktop builds have succeeded, the workflow downloads the release's `.sig` files and
-runs `scripts/updater-manifest.mjs`, then attaches the `latest.json` it writes. The manifest holds
-the version (from `package.json`), the release's notes and date and, for each system, processor and
-package type, the address of the bundle and its signature. The AppImage (Linux) and the NSIS
-installer (Windows) are also the choice when the package type has no entry of its own. The macOS
-bundle is listed for both Apple Silicon and Intel. The script fails, and writes nothing, when a
-bundle or a signature is missing.
+runs `template/scripts/updater-manifest.mjs`, then attaches the `latest.json` it writes. The
+manifest holds the version (from `package.json`), the release's notes and date and, for each system,
+processor and package type, the address of the bundle and its signature. The AppImage (Linux) and
+the NSIS installer (Windows) are also the choice when the package type has no entry of its own. The
+macOS bundle is listed for both Apple Silicon and Intel. The script fails, and writes nothing, when
+a bundle or a signature is missing.
 
 The app reads
 `https://github.com/%REPOSITORY%/releases/latest/download/latest.json`, an address
-`scripts/sync-identity.mjs` writes from `app.identity.json`. Therefore:
+`template/scripts/sync-identity.mjs` writes from `app.identity.json`. Therefore:
 
 - The repository's releases must be public: the app sends no credentials.
 - From the moment a release is created until `latest.json` is attached, and for a release made

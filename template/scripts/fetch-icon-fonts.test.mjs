@@ -67,5 +67,5 @@ test('keeps nothing from a wrong or failed download', async () => {
 
 test('takes the folder from ICON_FONTS_DIR', () => {
   assert.equal(defaultDirectory({ ICON_FONTS_DIR: '/x' }), '/x')
-  assert.match(defaultDirectory({}), /icon-generator[\\/]\.fonts$/)
+  assert.match(defaultDirectory({}), /template[\\/]tools[\\/]icon-generator[\\/]\.fonts$/)
 })

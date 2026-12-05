@@ -8,7 +8,7 @@
 # bump only edits those files.
 #
 # Exports: the action itself, with the inputs below and no output. Use it after actions/checkout:
-#   - uses: ./.github/actions/setup-build
+#   - uses: ./template/actions/setup-build
 name: Set up build
 description: Install Node, pnpm, Rust, Tauri's system dependencies and the project dependencies
 
@@ -85,7 +85,7 @@ runs:
       with:
         workspaces: |
           src-tauri
-          tools/icon-generator
+          template/tools/icon-generator
 
     - name: Install the dependencies
       shell: bash

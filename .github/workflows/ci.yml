@@ -10,7 +10,7 @@
 # Every job is skipped on the pull request of a release-please branch of this repository (never a
 # fork's), which only bumps the version and the changelog.
 #
-# Toolchains come from ./.github/actions/setup-build; the checks are the Makefile's targets.
+# Toolchains come from ./template/actions/setup-build; the checks are the Makefile's targets.
 name: CI
 
 on:
@@ -36,7 +36,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-build
+      - uses: ./template/actions/setup-build
 
       # Not `make lint`: that one rewrites files (eslint --fix) instead of failing on them.
       - name: Lint
@@ -53,7 +53,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-build
+      - uses: ./template/actions/setup-build
 
       - name: Type check
         run: make typecheck
@@ -66,7 +66,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-build
+      - uses: ./template/actions/setup-build
 
       - name: Test
         run: make tests
@@ -82,7 +82,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-build
+      - uses: ./template/actions/setup-build
 
       - name: Build
         run: pnpm tauri:build:local --no-bundle
@@ -110,7 +110,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-build
+      - uses: ./template/actions/setup-build
 
       - name: Build
         run: pnpm tauri:build:local --no-bundle
@@ -138,7 +138,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-build
+      - uses: ./template/actions/setup-build
 
       - name: Build
         run: pnpm tauri:build:local --no-bundle
@@ -159,7 +159,7 @@ jobs:
           retention-days: 7
 
   # A stub, so that pull requests don't fail while there is no Android project. AND-03 replaces it
-  # with a real build: setup-build, then ./.github/actions/setup-android, then an APK artifact.
+  # with a real build: setup-build, then ./template/actions/setup-android, then an APK artifact.
   build-android:
     if: ${{ github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please') && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest

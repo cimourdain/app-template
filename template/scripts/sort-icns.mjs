@@ -1,7 +1,7 @@
 /**
  * Sorts the entries of a macOS .icns file by type, rewriting it in place.
  *
- *   node scripts/sort-icns.mjs <file.icns>
+ *   node template/scripts/sort-icns.mjs <file.icns>
  *
  * `tauri icon` writes the same entries in a random order on every run, so `make icons` sorts them
  * for an unchanged icon to give an unchanged file. The order has no meaning in the format.
