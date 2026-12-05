@@ -1,0 +1,31 @@
+/**
+ * The application's pages and settings sections: what it adds to the template's lists, and which of
+ * the template's it hides or replaces, each named by its identifier (see the "Frontend extension
+ * point" of docs/en/contributing/architecture.md). An unknown identifier stops the application with
+ * an error naming the template's.
+ *
+ * Here the template's empty `home` page shows the starter screen. For instance, a customization can
+ * also add pages and settings sections:
+ *
+ * ```ts
+ * export const customization: AppCustomization = {
+ *   pages: {
+ *     add: [{ id: 'reports', title: 'Reports', component: ReportsPage }],
+ *     replace: { home: { component: MyHomePage } }
+ *   },
+ *   settingsSections: { add: [{ id: 'account', title: 'Account', component: AccountSection }] }
+ * }
+ * ```
+ *
+ * Exports `customization`.
+ */
+import type { AppCustomization } from '@template/frontend'
+import StarterPage from './pages/StarterPage.vue'
+
+/** The application's changes to the template's lists: its content of the home page. */
+export const customization: AppCustomization = {
+  pages: {
+    replace: { home: { component: StarterPage } }
+  },
+  settingsSections: {}
+}

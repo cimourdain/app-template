@@ -1,0 +1,29 @@
+# The application's icons, one per build flavor, drawn by template/tools/icon-generator/.
+# After a change, regenerate the SVGs and the icons-<flavor>/ files next to this one with:
+#
+#     make icons
+#
+# and commit them with this file. Don't edit the generated files by hand.
+#
+# The keys at the top are shared by the flavors; a [flavors.<name>] table gives its `output`
+# (relative to this file) and the keys it overrides. Each key is named like the generator's
+# argument: `text`, `image-style`, `background` (false draws no text background),
+# `background-style` and `text-style`. Styles are CSS declarations, e.g.
+# "color: white; border-radius: 25%". A flavor's style replaces the shared one as a whole.
+
+text = "🔨"
+
+# Light purple (Catppuccin Frappé mauve).
+[flavors.release]
+output = "app-icon.svg"
+background-style = "color: #ca9ee6"
+
+# Green (Catppuccin Frappé green).
+[flavors.local]
+output = "app-icon-local.svg"
+background-style = "color: #a6d189"
+
+# Peach (Catppuccin Frappé peach).
+[flavors.dev]
+output = "app-icon-dev.svg"
+background-style = "color: #ef9f76"

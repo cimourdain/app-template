@@ -23,10 +23,15 @@ ifeq ($(RUST_VERSION),)
 $(error Cannot read the Rust version from rust-toolchain.toml's "channel")
 endif
 
-# What the local build is called: its binary (Windows) and its app bundle (macOS, with spaces).
+# The application folder: app.identity.json's "appFolder", the package name by default. It holds
+# the application's Tauri configuration, capabilities and icons.
 BINARY_NAME := $(shell sed -nE 's/.*"packageName":[[:space:]]*"([^"]+)".*/\1/p' app.identity.json)
-LOCAL_PRODUCT_NAME := $(shell sed -nE 's/.*"productName":[[:space:]]*"([^"]+)".*/\1/p' src-tauri/tauri.local.conf.json)
-TARGET_DIR := $(or $(CARGO_TARGET_DIR),src-tauri/target)
+APP_FOLDER := $(or $(shell sed -nE 's/.*"appFolder":[[:space:]]*"([^"]+)".*/\1/p' app.identity.json),$(BINARY_NAME))
+
+# What the local build is called: its binary (Windows, renamed after the package by the Tauri CLI)
+# and its app bundle (macOS, with spaces). The Cargo workspace's target folder is at the root.
+LOCAL_PRODUCT_NAME := $(shell sed -nE 's/.*"productName":[[:space:]]*"([^"]+)".*/\1/p' $(APP_FOLDER)/backend/tauri.local.conf.json 2>/dev/null)
+TARGET_DIR := $(or $(CARGO_TARGET_DIR),target)
 WINDOWS_EXE := $(TARGET_DIR)/release/$(BINARY_NAME).exe
 MAC_APP := $(TARGET_DIR)/release/bundle/macos/$(LOCAL_PRODUCT_NAME).app
 
@@ -46,22 +51,32 @@ WITH_NODE = if [ -s "$(NVM_DIR)/nvm.sh" ]; then \
 	fi; \
 	if ! command -v pnpm >/dev/null; then echo "pnpm is required and was not found in PATH." >&2; exit 1; fi
 
-CARGO_MANIFEST := --manifest-path src-tauri/Cargo.toml
+# The crates the Rust checks and tests cover: every member of the repository's Cargo workspace (the
+# root Cargo.toml), built with its Cargo.lock and target folder. They are the template's Tauri
+# project (template/backend/host/) and plugin (template/backend/plugin/), the application folder's
+# crate, and the crates a repository adds to the workspace's members. rustfmt covers them too
+# (`--all`).
+CARGO_SELECT := --workspace
+# Runs the Tauri CLI with the application folder's configuration (see the script).
+TAURI := node template/scripts/tauri.mjs
 # The icon generator is a crate of its own, outside any Cargo workspace.
 ICON_MANIFEST := --manifest-path template/tools/icon-generator/Cargo.toml
-# The values file of the flavors' icons, the SVG it writes for each flavor (<flavor>:<file in
-# resources/>), the files of `tauri icon` that the Tauri configs use, and the gitignored scratch
-# folder `tauri icon` writes in, as it makes many more files than those. It writes the entries of
-# icon.icns in a random order: they are sorted, so that an unchanged icon gives an unchanged file.
-ICON_VALUES := resources/app-icons.toml
+# The application folder's resources: the values file of the flavors' icons, the SVG it writes for
+# each flavor (<flavor>:<file in resources/>) and each flavor's icons folder, which the Tauri configs
+# use. Then the files of `tauri icon` they use, and the gitignored scratch folder `tauri icon`
+# writes in, as it makes many more files than those. It writes the entries of icon.icns in a random
+# order: they are sorted, so that an unchanged icon gives an unchanged file.
+ICON_RESOURCES := $(APP_FOLDER)/resources
+ICON_VALUES := $(ICON_RESOURCES)/app-icons.toml
 ICON_SOURCES := release:app-icon.svg local:app-icon-local.svg dev:app-icon-dev.svg
 ICON_FILES := 32x32.png 128x128.png 128x128@2x.png icon.icns icon.ico
 ICON_SCRATCH := template/tools/icon-generator/target/tauri-icon
 
-# What `lint` and `lint-check` both run after ESLint: none of these rewrites a file.
-LINT_CHECKS = pnpm lint:identity && pnpm lint:md \
-	&& cargo fmt $(CARGO_MANIFEST) --check \
-	&& cargo clippy $(CARGO_MANIFEST) --all-targets -- -D warnings \
+# What `lint` and `lint-check` both run after ESLint: none of these rewrites a file. The template's
+# scripts are called directly, not through package.json, which an update doesn't write.
+LINT_CHECKS = pnpm lint:identity && node template/scripts/template-checksums.mjs && pnpm lint:md \
+	&& cargo fmt --all --check \
+	&& cargo clippy $(CARGO_SELECT) --all-targets -- -D warnings \
 	&& cargo fmt $(ICON_MANIFEST) --check \
 	&& cargo clippy $(ICON_MANIFEST) --all-targets -- -D warnings
 
@@ -72,8 +87,8 @@ REQUIRE_MAC = if [ "$$(uname -s)" != "Darwin" ]; then echo "$@ only works on mac
 
 .DEFAULT_GOAL := help
 
-.PHONY: help check-rust install icon-fonts icons tests lint lint-check typecheck run-dev docs-dev build-system-unpacked \
-	build-linux build-win run-build-win build-mac run-build-mac build-android build-docs \
+.PHONY: help check-rust install template-setup template-update icon-fonts icons tests lint lint-check typecheck run-dev docs-dev \
+	build-system-unpacked build-linux build-win run-build-win build-mac run-build-mac build-android build-docs \
 	run-build-docs
 
 # Reads every Makefile make loaded, so that the repository's own targets are listed too.
@@ -94,22 +109,33 @@ check-rust:
 install: check-rust ## Install the dependencies
 	@$(WITH_NODE); pnpm install
 
+# Once, in a copy of the template, after editing app.identity.json. Needs no `make install`.
+template-setup: ## Turn a copy of the template into your project, once app.identity.json is edited
+	@$(WITH_NODE); node template/scripts/template-setup.mjs
+
+# VERSION and TEMPLATE_SOURCE reach the script as environment variables, which make sets from its
+# command line. The script replaces this file: make has already read it.
+template-update: ## Bring a template version: make template-update VERSION=vX.Y.Z
+	@$(WITH_NODE); node template/scripts/template-update.mjs --version "$$VERSION"
+
 icon-fonts: ## Download the icon generator's fonts, which the repository doesn't carry
 	@$(WITH_NODE); node template/scripts/fetch-icon-fonts.mjs
 
-icons: check-rust icon-fonts ## Regenerate the flavors' icons from resources/app-icons.toml
+icons: check-rust icon-fonts ## Regenerate the flavors' icons from the application folder's resources/app-icons.toml
 	@$(WITH_NODE); \
 	set -e; \
 	cargo run --release $(ICON_MANIFEST) -- --config $(ICON_VALUES); \
 	for source in $(ICON_SOURCES); do \
 		flavor="$${source%%:*}"; \
-		pnpm tauri icon "resources/$${source#*:}" -o "$(ICON_SCRATCH)/$$flavor"; \
+		pnpm tauri icon "$(ICON_RESOURCES)/$${source#*:}" -o "$(ICON_SCRATCH)/$$flavor"; \
 		node template/scripts/sort-icns.mjs "$(ICON_SCRATCH)/$$flavor/icon.icns"; \
-		for file in $(ICON_FILES); do cp "$(ICON_SCRATCH)/$$flavor/$$file" "src-tauri/icons-$$flavor/$$file"; done; \
+		mkdir -p "$(ICON_RESOURCES)/icons-$$flavor"; \
+		for file in $(ICON_FILES); do cp "$(ICON_SCRATCH)/$$flavor/$$file" "$(ICON_RESOURCES)/icons-$$flavor/$$file"; done; \
 	done
 
 tests: check-rust icon-fonts ## Run the frontend, script and Rust tests
-	@$(WITH_NODE); pnpm test && pnpm test:scripts && cargo test $(CARGO_MANIFEST) && cargo test $(ICON_MANIFEST)
+	@$(WITH_NODE); pnpm test && pnpm test:scripts && cargo test $(CARGO_SELECT) \
+		&& cargo test $(ICON_MANIFEST)
 
 lint: check-rust ## ESLint (fixes files), rustfmt, clippy, identity sync and Markdown checks
 	@$(WITH_NODE); pnpm lint && $(LINT_CHECKS)
@@ -118,27 +144,27 @@ lint-check: check-rust ## Same checks as lint, without fixing any file (what the
 	@$(WITH_NODE); pnpm lint:check && $(LINT_CHECKS)
 
 typecheck: check-rust ## Type check the frontend (vue-tsc) and the Rust crates (cargo check)
-	@$(WITH_NODE); pnpm typecheck && cargo check $(CARGO_MANIFEST) --all-targets \
+	@$(WITH_NODE); pnpm typecheck && cargo check $(CARGO_SELECT) --all-targets \
 		&& cargo check $(ICON_MANIFEST) --all-targets
 
 run-dev: check-rust ## Run the app in development (dev flavor)
-	@$(WITH_NODE); pnpm tauri:dev
+	@$(WITH_NODE); $(TAURI) dev --flavor dev
 
 docs-dev: ## Serve the documentation with live reload
 	@$(WITH_NODE); pnpm docs:dev
 
 build-system-unpacked: check-rust ## Build the app for this system, without packages (local flavor)
-	@$(WITH_NODE); pnpm tauri:build:local --no-bundle
+	@$(WITH_NODE); $(TAURI) build --flavor local --no-bundle
 
 build-linux: ## Build the Linux packages (local flavor, on Linux only)
 	@$(REQUIRE_LINUX)
 	@$(MAKE) --no-print-directory check-rust
-	@$(WITH_NODE); pnpm tauri:build:local
+	@$(WITH_NODE); $(TAURI) build --flavor local
 
 build-win: ## Build the Windows installers (local flavor, on Windows only)
 	@$(REQUIRE_WINDOWS)
 	@$(MAKE) --no-print-directory check-rust
-	@$(WITH_NODE); pnpm tauri:build:local
+	@$(WITH_NODE); $(TAURI) build --flavor local
 
 # From a shell such as Git Bash: `start` opens the app detached from the terminal.
 run-build-win: ## Build the Windows installers, then run the app (on Windows only)
@@ -149,7 +175,7 @@ run-build-win: ## Build the Windows installers, then run the app (on Windows onl
 build-mac: ## Build the macOS app and disk image (local flavor, on macOS only)
 	@$(REQUIRE_MAC)
 	@$(MAKE) --no-print-directory check-rust
-	@$(WITH_NODE); pnpm tauri:build:local
+	@$(WITH_NODE); $(TAURI) build --flavor local
 
 run-build-mac: ## Build the macOS app, then run it (on macOS only)
 	@$(REQUIRE_MAC)

@@ -1,0 +1,28 @@
+/**
+ * Tests of the application's customization: the template can apply it, and the application it
+ * starts shows the starter screen as its home page. Exports nothing.
+ */
+import { describe, it, expect } from 'vitest'
+import { createTemplateApp } from '@template/frontend'
+import { customization } from './customization'
+import StarterPage from './pages/StarterPage.vue'
+
+describe('customization', () => {
+  it('names only identifiers the template knows', () => {
+    expect(() => createTemplateApp(customization)).not.toThrow()
+  })
+
+  it('shows the starter screen as the home page, the first one', () => {
+    const [first] = createTemplateApp(customization).pages
+    expect(first?.id).toBe('home')
+    expect(first?.component).toBe(StarterPage)
+  })
+
+  it('is shown when the application is mounted', () => {
+    const root = document.createElement('div')
+    const { app } = createTemplateApp(customization)
+    app.mount(root)
+    expect(root.querySelector('h1')?.textContent).toBe('Welcome to Tauri + Vue')
+    app.unmount()
+  })
+})

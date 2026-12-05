@@ -18,9 +18,9 @@
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
     "tauri": "tauri",
-    "tauri:dev": "tauri dev --config src-tauri/tauri.dev.conf.json",
-    "tauri:build:local": "tauri build --config src-tauri/tauri.local.conf.json",
-    "tauri:build": "tauri build",
+    "tauri:dev": "node template/scripts/tauri.mjs dev --flavor dev",
+    "tauri:build:local": "node template/scripts/tauri.mjs build --flavor local",
+    "tauri:build": "node template/scripts/tauri.mjs build --flavor release",
     "sync:identity": "node template/scripts/sync-identity.mjs",
     "lint:identity": "node template/scripts/sync-identity.mjs --check",
     "test": "vitest run",
@@ -31,9 +31,11 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.node.json && vue-tsc --noEmit -p docs/tsconfig.json"
   },
   "dependencies": {
+    "@application/frontend": "workspace:*",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2",
     "@tauri-apps/plugin-updater": "^2",
+    "@template/frontend": "workspace:*",
     "vue": "^3.5.13"
   },
   "devDependencies": {

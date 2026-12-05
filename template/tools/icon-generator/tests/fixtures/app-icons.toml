@@ -1,0 +1,18 @@
+# A values file of three flavors, as an application folder's resources/app-icons.toml holds.
+# The tests' own copy: the application's file is in its folder, which the template doesn't know.
+text = "🔨"
+
+# Light purple (Catppuccin Frappé mauve).
+[flavors.release]
+output = "app-icon.svg"
+background-style = "color: #ca9ee6"
+
+# Green (Catppuccin Frappé green).
+[flavors.local]
+output = "app-icon-local.svg"
+background-style = "color: #a6d189"
+
+# Peach (Catppuccin Frappé peach).
+[flavors.dev]
+output = "app-icon-dev.svg"
+background-style = "color: #ef9f76"

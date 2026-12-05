@@ -1,0 +1,60 @@
+//! The template's Tauri plugin, named `template`: the backend code the template shares with the
+//! application.
+//!
+//! The application registers it with [`init`], and grants its commands with the `template:default`
+//! permission in a capability. It has no command yet: the template's pages bring them. The
+//! application's own commands are not here, but in its application folder.
+//!
+//! A command added here goes in a `commands` module, in `build.rs`, in `permissions/default.toml`
+//! and in the `invoke_handler` of [`init`]; the frontend calls it as `plugin:template|<command>`.
+//!
+//! Exports [`init`] and [`PLUGIN_NAME`].
+
+use tauri::plugin::{Builder, TauriPlugin};
+use tauri::Runtime;
+
+/// The plugin's name: the prefix of its permissions (`template:default`) and of its commands'
+/// names on the frontend (`plugin:template|<command>`).
+pub const PLUGIN_NAME: &str = "template";
+
+/// Builds the plugin.
+///
+/// # Returns
+///
+/// The plugin, to give to `tauri::Builder::plugin`. It cannot fail.
+///
+/// # Examples
+///
+/// ```
+/// fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+///     builder.plugin(tauri_plugin_template::init())
+/// }
+/// ```
+pub fn init<R: Runtime>() -> TauriPlugin<R> {
+    log::debug!("Building the {PLUGIN_NAME} plugin");
+    Builder::new(PLUGIN_NAME)
+        .setup(|_app, _api| {
+            log::info!("The {PLUGIN_NAME} plugin is ready");
+            Ok(())
+        })
+        .build()
+}
+
+#[cfg(test)]
+mod tests {
+    //! Tests of the plugin's declaration.
+
+    use super::PLUGIN_NAME;
+
+    /// Tauri derives the permissions' prefix from the crate's name: it must be the plugin's.
+    ///
+    /// Takes no argument, returns nothing and panics when the assertion fails. Example:
+    /// `cargo test plugin_name_matches_the_crate`.
+    #[test]
+    fn plugin_name_matches_the_crate() {
+        assert_eq!(
+            env!("CARGO_PKG_NAME"),
+            format!("tauri-plugin-{PLUGIN_NAME}")
+        );
+    }
+}

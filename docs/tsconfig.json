@@ -1,17 +1,5 @@
+// The documentation site's TypeScript settings: the template's, then the repository's own (see
+// ../tsconfig.json).
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "lib": ["ES2022", "DOM"],
-    "types": [],
-    "resolveJsonModule": true,
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "skipLibCheck": true,
-    "noEmit": true,
-    "allowImportingTsExtensions": true
-  },
-  "include": [".vitepress/config.mts", ".vitepress/**/*.ts"]
+  "extends": "../template/config/tsconfig.docs.json"
 }

@@ -1,12 +1,13 @@
-//! End-to-end tests of `icon-generator --config`: the icons a values file writes, the committed
-//! values file, and the files it rejects without writing anything. It exports nothing.
+//! End-to-end tests of `icon-generator --config`: the icons a values file writes, a values file of
+//! three flavors like an application's, and the files it rejects without writing anything. It
+//! exports nothing.
 
 use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-/// The values file of the application's icons.
-const COMMITTED: &str = include_str!("../../../../resources/app-icons.toml");
+/// A values file of three flavors, as an application folder's `resources/app-icons.toml` holds.
+const THREE_FLAVORS: &str = include_str!("fixtures/app-icons.toml");
 
 /// Creates a folder holding only a `values/icons.toml`, under Cargo's temporary folder.
 ///
@@ -96,14 +97,14 @@ fn flavors_override_the_shared_values() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// The committed values file writes the three flavors' icons, each different, the same each time,
+/// A values file of three flavors writes their icons, each different, the same each time,
 /// and as the same arguments would.
 ///
 /// Takes no argument, returns nothing, errors when the binary or the reading fails and panics when
-/// an assertion fails. Example: `cargo test the_committed_values_file_writes_three_icons`.
+/// an assertion fails. Example: `cargo test a_values_file_of_three_flavors_writes_three_icons`.
 #[test]
-fn the_committed_values_file_writes_three_icons() -> Result<(), Box<dyn Error>> {
-    let directory = folder("committed", COMMITTED)?;
+fn a_values_file_of_three_flavors_writes_three_icons() -> Result<(), Box<dyn Error>> {
+    let directory = folder("three-flavors", THREE_FLAVORS)?;
     let names = ["app-icon.svg", "app-icon-local.svg", "app-icon-dev.svg"];
     let read = || {
         names

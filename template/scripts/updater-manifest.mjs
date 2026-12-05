@@ -23,7 +23,7 @@ import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
-// The release's update bundles (release.yml's builds) and the manifest keys each one serves.
+// The release's update bundles (template-release.yml's builds) and the manifest keys each one serves.
 const BUNDLES = [
   {
     label: 'Linux AppImage',

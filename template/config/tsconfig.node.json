@@ -1,0 +1,16 @@
+// The template's TypeScript settings of the build configuration, which a repository's
+// tsconfig.node.json extends. ${configDir} is the folder of that file; vite.ts is the template's,
+// next to this one. A template update replaces this file.
+{
+  "compilerOptions": {
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    // vite.config.ts names the template's file with its extension, as Vite's native loader needs.
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": ["${configDir}/vite.config.ts", "${configDir}/app.identity.json", "vite.ts"]
+}

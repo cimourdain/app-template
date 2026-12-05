@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "App Template",
+  "mainBinaryName": "app-template",
+  "identifier": "com.example.app-template",
+  "plugins": {
+    "updater": {
+      "pubkey": "REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY",
+      "endpoints": [
+        "https://github.com/cimourdain/app-template/releases/latest/download/latest.json"
+      ]
+    }
+  },
+  "bundle": {
+    "icon": [
+      "../../../app/resources/icons-release/32x32.png",
+      "../../../app/resources/icons-release/128x128.png",
+      "../../../app/resources/icons-release/128x128@2x.png",
+      "../../../app/resources/icons-release/icon.icns",
+      "../../../app/resources/icons-release/icon.ico"
+    ]
+  }
+}

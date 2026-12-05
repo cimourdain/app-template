@@ -134,7 +134,7 @@ impl Arguments {
 ///
 /// ```text
 /// icon-generator --output icon.png --size 512
-/// icon-generator --config resources/app-icons.toml
+/// icon-generator --config app/resources/app-icons.toml
 /// ```
 fn main() -> ExitCode {
     let arguments = Arguments::parse();

@@ -11,7 +11,7 @@
 #     with:
 #       tag: v1.0.0
 #       files: |
-#         src-tauri/target/release/bundle/deb/*.deb
+#         target/release/bundle/deb/*.deb
 name: Upload release assets
 description: Attach files to a GitHub release
 

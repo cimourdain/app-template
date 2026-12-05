@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@application/frontend':
+        specifier: workspace:*
+        version: link:app/frontend
       '@tauri-apps/api':
         specifier: ^2
         version: 2.13.0
@@ -194,6 +197,9 @@ importers:
       '@tauri-apps/plugin-updater':
         specifier: ^2
         version: 2.14.1
+      '@template/frontend':
+        specifier: workspace:*
+        version: link:template/frontend
       vue:
         specifier: ^3.5.13
         version: 3.5.47(typescript@6.0.3)
@@ -252,6 +258,27 @@ importers:
       vue-tsc:
         specifier: ^3.3.5
         version: 3.3.14(typescript@6.0.3)
+
+  app/frontend:
+    dependencies:
+      '@tauri-apps/api':
+        specifier: ^2
+        version: 2.13.0
+      '@template/frontend':
+        specifier: workspace:*
+        version: link:../../template/frontend
+      vue:
+        specifier: ^3.5.13
+        version: 3.5.47(typescript@6.0.3)
+
+  template/frontend:
+    dependencies:
+      '@tauri-apps/api':
+        specifier: ^2
+        version: 2.13.0
+      vue:
+        specifier: ^3.5.13
+        version: 3.5.47(typescript@6.0.3)
 
 packages:
 

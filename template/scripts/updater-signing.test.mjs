@@ -1,7 +1,7 @@
 /**
- * Tests of updater-signing.mjs, run on temporary configurations, and of the repository's updater
- * setup: only the release overlay creates update bundles, and only desktop is granted the
- * updater. No signing key is involved. Run with `pnpm test:scripts`. Exports nothing.
+ * Tests of updater-signing.mjs, run on temporary configurations, and of the updater setup of the
+ * template's Tauri project and the repository's application folder: only the release overlay
+ * creates update bundles, and only desktop is granted the updater. No signing key is involved. Run with `pnpm test:scripts`. Exports nothing.
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -23,7 +23,7 @@ afterEach(() => {
 /**
  * Runs the script on a temporary configuration.
  *
- * @param {string} config - the content of tauri.conf.json.
+ * @param {string} config - the content of the application folder's tauri.app.conf.json.
  * @param {string} hasKey - the value of HAS_SIGNING_KEY.
  * @returns {{status: number, stdout: string, stderr: string, output: string}} the run's result,
  * with what it appended to GITHUB_OUTPUT.
@@ -34,8 +34,7 @@ afterEach(() => {
 function run(config, hasKey) {
   const root = mkdtempSync(join(tmpdir(), 'updater-signing-'))
   directories.push(root)
-  mkdirSync(join(root, 'src-tauri'))
-  writeFileSync(join(root, 'src-tauri/tauri.conf.json'), config)
+  writeProject(root, config)
   const outputFile = join(root, 'output')
   writeFileSync(outputFile, '')
   const result = spawnSync(process.execPath, [SCRIPT, '--root', root], {
@@ -43,6 +42,23 @@ function run(config, hasKey) {
     env: { ...process.env, HAS_SIGNING_KEY: hasKey, GITHUB_OUTPUT: outputFile }
   })
   return { ...result, output: readFileSync(outputFile, 'utf8') }
+}
+
+/**
+ * Writes the files the script reads in a project: the identity, naming the application folder
+ * "my-folder", and that folder's Tauri configuration.
+ *
+ * @param {string} root - the project directory.
+ * @param {string} config - the content of the folder's tauri.app.conf.json.
+ * @returns {void}
+ * @throws {Error} when a file cannot be written.
+ * @example
+ * writeProject(root, withKey('k'))
+ */
+function writeProject(root, config) {
+  writeFileSync(join(root, 'app.identity.json'), '{ "packageName": "x", "appFolder": "my-folder" }')
+  mkdirSync(join(root, 'my-folder/backend'), { recursive: true })
+  writeFileSync(join(root, 'my-folder/backend/tauri.app.conf.json'), config)
 }
 
 /**
@@ -87,15 +103,14 @@ for (const [label, pubkey, hasKey, enabled, level] of [
 test('fails without an updater public key in the configuration', () => {
   const result = run('{}', 'true')
   assert.equal(result.status, 2)
-  assert.match(result.stderr, /has no plugins\.updater\.pubkey/)
+  assert.match(result.stderr, /my-folder\/backend\/tauri\.app\.conf\.json has no plugins\.updater\.pubkey/)
   assert.equal(result.output, '')
 })
 
 test('reads the project holding template/scripts/ without --root', () => {
   const root = mkdtempSync(join(tmpdir(), 'updater-signing-'))
   directories.push(root)
-  mkdirSync(join(root, 'src-tauri'))
-  writeFileSync(join(root, 'src-tauri/tauri.conf.json'), withKey('not-the-placeholder'))
+  writeProject(root, withKey('not-the-placeholder'))
   mkdirSync(join(root, 'template/scripts'), { recursive: true })
   const copy = join(root, 'template/scripts/updater-signing.mjs')
   copyFileSync(SCRIPT, copy)
@@ -109,21 +124,29 @@ test('reads the project holding template/scripts/ without --root', () => {
   assert.match(result.stdout, /signed updates/)
 })
 
+// The application folder's Tauri configuration files, from the repository's root.
+const identity = repositoryJson('app.identity.json')
+const APP_BACKEND = `${identity.appFolder ?? identity.packageName}/backend`
+
 test('only the release overlay creates update bundles', () => {
   assert.equal(
-    repositoryJson('src-tauri/tauri.updater.conf.json').bundle.createUpdaterArtifacts,
+    repositoryJson('template/backend/host/tauri.updater.conf.json').bundle.createUpdaterArtifacts,
     true
   )
-  for (const name of ['tauri.conf', 'tauri.dev.conf', 'tauri.local.conf']) {
-    const config = repositoryJson(`src-tauri/${name}.json`)
-    assert.equal(config.bundle.createUpdaterArtifacts, undefined, name)
+  for (const file of [
+    'template/backend/host/tauri.conf.json',
+    `${APP_BACKEND}/tauri.app.conf.json`,
+    `${APP_BACKEND}/tauri.dev.conf.json`,
+    `${APP_BACKEND}/tauri.local.conf.json`
+  ]) {
+    assert.equal(repositoryJson(file).bundle.createUpdaterArtifacts, undefined, file)
   }
 })
 
 test('grants the updater to desktop platforms only', () => {
-  const desktop = repositoryJson('src-tauri/capabilities/desktop.json')
+  const desktop = repositoryJson('template/backend/host/capabilities/template-desktop.json')
   assert.deepEqual(desktop.platforms, ['linux', 'macOS', 'windows'])
   assert.ok(desktop.permissions.includes('updater:default'))
-  const everywhere = repositoryJson('src-tauri/capabilities/default.json')
+  const everywhere = repositoryJson('template/backend/host/capabilities/template.json')
   assert.ok(!everywhere.permissions.some((permission) => `${permission}`.startsWith('updater:')))
 })

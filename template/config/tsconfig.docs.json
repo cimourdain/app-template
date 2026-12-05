@@ -1,0 +1,24 @@
+// The template's TypeScript settings of the documentation site, which a repository's
+// docs/tsconfig.json extends. ${configDir} is the folder of that file; ../vitepress is the
+// template's, relative to this one. A template update replaces this file.
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"],
+    "types": [],
+    "resolveJsonModule": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "${configDir}/.vitepress/config.mts",
+    "${configDir}/.vitepress/**/*.ts",
+    "../vitepress/**/*.ts"
+  ]
+}

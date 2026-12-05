@@ -1,0 +1,129 @@
+# Upgrade notes
+
+What a repository created from the template must check or change by hand when it takes a newer
+version of the template. A template update replaces `template/` and
+`.github/workflows/template-*.yml` only: what is listed here concerns the repository's own files and
+its GitHub settings.
+
+One section per template version, newest first, titled `## vX.Y.Z`. Changes that no release holds yet
+are under `## Unreleased`, which is renamed after the version before its release.
+`make template-update` prints the sections between the repository's version and the one it brings.
+
+## Unreleased
+
+### The application's start is the template's, its resources the application folder's
+
+`src/` and `index.html` are now in `template/frontend/`, and `src-tauri/` is
+`template/backend/host/`, the template's Tauri project; the template's plugin moved from
+`template/backend/` to `template/backend/plugin/`. An update brings these, and replaces them from
+then on: what was yours in `src-tauri/` moves to the application folder (`<folder>` below, the
+`appFolder` of `app.identity.json`, the package name by default) or to the root.
+
+The sections below describe earlier changes of the same version, in the former layout: follow them
+first, then this one. Before updating, note what you changed in `src/`, `index.html` and `src-tauri/` (`git diff` against
+the template version you started from). Then, after the update:
+
+1. **Remove** `src/`, `index.html` and `src-tauri/`, its `gen/` and `target/` included. Move your
+   own code from `src/` into `<folder>/frontend/` (through its customization) and from
+   `src-tauri/src/` into `<folder>/backend/`: the template's files start the application and can't
+   be edited.
+2. **Create the root `Cargo.toml`**, the repository's Cargo workspace, from the template
+   repository's, and move `src-tauri/Cargo.lock` to `Cargo.lock`. Move `[profile.release]` from
+   `src-tauri/Cargo.toml` to it. Its `[workspace.dependencies]` gives the path of your
+   application's crate, `tauri-plugin-application = { path = "<folder>/backend" }`, and
+   `[workspace.package]` the description, authors and license (sync-identity writes them). Move the
+   Rust dependencies you had added to `src-tauri/Cargo.toml` to `<folder>/backend/Cargo.toml`, and
+   any crate of your own to `members`.
+3. **Move the Tauri configuration** to `<folder>/backend/`: `tauri.dev.conf.json` and
+   `tauri.local.conf.json` as they are, and a new `tauri.app.conf.json` holding what was yours in
+   `src-tauri/tauri.conf.json`: `productName`, `identifier`, `plugins.updater` (your public key
+   included) and `bundle.icon`, plus any other setting you had changed, such as the window. Copy the
+   template repository's `app/backend/tauri.app.conf.json` to start from it.
+4. **Move the capabilities** to `<folder>/backend/capabilities/`, without what the template's now
+   grant (`core:default`, `opener:default`, `template:default` and the desktop `updater:default`, in
+   `template/backend/host/capabilities/`). Keep `application:default`, and give each capability an
+   identifier other than `template` and `template-desktop`.
+5. **Move `resources/`** to `<folder>/resources/`, and `src-tauri/icons-<flavor>/` to
+   `<folder>/resources/icons-<flavor>/`.
+6. **Regenerate:** `node template/scripts/sync-identity.mjs` (it writes the new files' names,
+   binary name, identifier, icon paths and the workspace's fields), then `make install`,
+   `make typecheck` (it updates `Cargo.lock`: the Tauri project's crate is now `app-host`),
+   `make icons`, which changes no icon, and `make tests` and `make lint-check`.
+7. **Your own files that named the old paths:** a `tsconfig.json` with its own `include` lists
+   `template/frontend/src/` instead of `src/`; the `package.json` scripts `tauri:dev`,
+   `tauri:build:local` and `tauri:build` call `node template/scripts/tauri.mjs` (see the template
+   repository's); a `.gitignore` entry for `src-tauri/gen/` is no longer needed; a workflow job of
+   yours reads the build output in the root's `target/` instead of `src-tauri/target/`.
+8. A **`CARGO_PACKAGES += my-crate`** line of your `Makefile` no longer does anything: the Rust
+   checks cover the whole workspace, so list the crate in `members` of the root `Cargo.toml`.
+
+A third-party Tauri plugin you had added to `src-tauri/` and that the frontend calls can't move:
+Tauri's build reads the permissions of the Tauri project's direct dependencies only. Ask for it in
+the template. One used only from Rust can be a dependency of `<folder>/backend/`, which registers
+it in its `init()`.
+
+### The application's own code is in the application folder
+
+What makes the application its own is in one folder, which a template update never writes. The
+folder is named by the new optional `appFolder` field of `app.identity.json`, the `packageName` by
+default. The template no longer ships the starter screen, its logos or the `greet` command: its
+`home` page is empty, and `greet` is gone from `@template/frontend` and from the template's plugin
+(`plugin:template|greet` is refused).
+
+To follow, in your repository:
+
+1. **Create the folder** with `frontend/` (the package `@application/frontend`) and `backend/` (the
+   plugin crate `tauri-plugin-application`). Copy the template repository's `app/` folder to start
+   from its content, the starter screen included, under your folder's name.
+2. **Move your customization** from `src/customization.ts` (and its test) into
+   `<folder>/frontend/src/`, exported by `index.ts`. In `src/main.ts`, import it from
+   `@application/frontend`.
+3. **Declare the package:** add `"@application/frontend": "workspace:*"` to the dependencies of
+   `package.json`, and replace `template/frontend` by `'*/frontend'` in `pnpm-workspace.yaml`. Then
+   run `make install`.
+4. **Wire the plugin:** add `tauri-plugin-application = { path = "../<folder>/backend" }` to
+   `src-tauri/Cargo.toml`, register `.plugin(tauri_plugin_application::init())` in
+   `src-tauri/src/lib.rs`, and grant `application:default` in
+   `src-tauri/capabilities/default.json`. Keep `template:default`.
+5. **Move your own commands** into the folder's plugin if you wish; a command left in `src-tauri/`
+   keeps working. Remove the tests of `src-tauri/src/lib.rs` that call `plugin:template|greet`.
+6. **A `tsconfig.json` with its own `include`** replaces the template's list: add
+   `<folder>/frontend/src/**/*.ts` and `**/*.vue` to it.
+
+The package name must not be a reserved folder name, such as `docs` or `build`: set `appFolder`
+then, before updating.
+
+### The template is updated by a command
+
+`make template-update VERSION=vX.Y.Z` replaces `template/` and `.github/workflows/template-*.yml`.
+
+- **Don't edit those files.** Once `template/checksums.json` exists (the first update records it),
+  `make lint` and `make lint-check` fail on an edited, removed or added template file. Commit that
+  file.
+- **A workflow of your own** must not be named `template-*.yml`: an update would delete it.
+
+### The workflows are split between the template and the repository
+
+The jobs moved to `template-ci.yml`, `template-conventional-commits.yml`, `template-docs.yml` and
+`template-release.yml`. `ci.yml`, `conventional-commits.yml`, `docs.yml` and `release.yml` are now
+the repository's, and only call them.
+
+- **Replace the four callers** with the template's, then add your own jobs to them again. A job you
+  had added or changed in one of these files is not carried over by itself.
+- **Check names changed:** each is now prefixed by the calling job's name. Update the required status
+  checks of your branch protection rules or rulesets, or pull requests will wait for checks that no
+  longer run.
+
+  | Before                        | After                                             |
+  | ----------------------------- | ------------------------------------------------- |
+  | `lint`, `typecheck`, `test`   | `ci / lint`, `ci / typecheck`, `ci / test`        |
+  | `build-linux` and the others  | `ci / build-linux` and the others                 |
+  | `commitlint`                  | `conventional-commits / commitlint`               |
+  | `release-please`, `build-...` | `release / release-please`, `release / build-...` |
+  | `build-docs`, `deploy-docs`   | `docs / build-docs`, `docs / deploy-docs`         |
+
+- **Permissions** are granted by the calling job: `release.yml` grants `contents`, `issues` and
+  `pull-requests` write; `docs.yml` grants `contents: read`, `pages: write` and `id-token: write`;
+  the two others `contents: read`.
+- **Secrets:** `release.yml` passes `TAURI_SIGNING_PRIVATE_KEY` and
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` by name. The secrets themselves don't change.

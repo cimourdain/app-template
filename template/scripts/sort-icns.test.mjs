@@ -46,9 +46,13 @@ test('rejects what it cannot reorder', () => {
   assert.throws(() => sortIcns(block('icns', block('TOC '))), /table of contents/)
 })
 
-test('finds the committed icons sorted', () => {
+test("finds the application folder's committed icons sorted", () => {
+  const identity = JSON.parse(readFileSync(new URL('../../app.identity.json', import.meta.url)))
+  const folder = identity.appFolder ?? identity.packageName
   for (const flavor of ['release', 'local', 'dev']) {
-    const icon = readFileSync(new URL(`../../src-tauri/icons-${flavor}/icon.icns`, import.meta.url))
+    const icon = readFileSync(
+      new URL(`../../${folder}/resources/icons-${flavor}/icon.icns`, import.meta.url)
+    )
     assert.deepEqual(sortIcns(icon), icon, flavor)
   }
 })

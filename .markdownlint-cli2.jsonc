@@ -10,12 +10,13 @@
   },
   "ignores": [
     "node_modules/",
-    "**/node_modules/",
+    // The trailing "**" also covers the packages' own, such as template/frontend/node_modules/.
+    "**/node_modules/**",
     "dist/",
     "**/dist/",
     "target/",
     "**/target/",
-    "src-tauri/gen/",
+    "template/backend/host/gen/",
     "docs/.vitepress/cache/",
     "**/.vitepress/cache/",
     "CHANGELOG.md"

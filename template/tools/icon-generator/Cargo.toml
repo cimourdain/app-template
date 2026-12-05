@@ -1,5 +1,5 @@
-# The icon generator: a standalone crate, outside the application's binary and outside any Cargo
-# workspace. Its name doesn't depend on the app's, and it has no license or authors field, so a
+# The icon generator: a standalone crate, outside the application's binary and outside the
+# repository's Cargo workspace (a workspace of its own, see the end). Its name doesn't depend on the app's, and it has no license or authors field, so a
 # rename of the app leaves it alone.
 [package]
 name = "icon-generator"
@@ -29,3 +29,6 @@ miniz_oxide.opt-level = 2
 png.opt-level = 2
 tiny-skia.opt-level = 2
 tiny-skia-path.opt-level = 2
+
+# A workspace of its own, apart from the repository's (the root Cargo.toml).
+[workspace]

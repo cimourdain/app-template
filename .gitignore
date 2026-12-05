@@ -1,10 +1,8 @@
 # Dependencies
 node_modules/
 
-# Fonts of the icon generator, downloaded by `make icon-fonts`
-template/tools/icon-generator/.fonts/
-
-# Rust build output (src-tauri/target/ included)
+# Rust build output: the Cargo workspace's, at the root, and the icon generator's. What the
+# template's tools write inside template/ is ignored by template/.gitignore.
 target/
 
 # Documentation site cache (its build output is covered by dist/)
@@ -15,9 +13,6 @@ dist/
 build/
 coverage/
 *.tsbuildinfo
-
-# Tauri generated files
-src-tauri/gen/schemas/
 
 # Packaged artifacts
 *.app

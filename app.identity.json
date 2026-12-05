@@ -1,6 +1,7 @@
 {
   "name": "App Template",
   "packageName": "app-template",
+  "appFolder": "app",
   "identifier": "com.example.app-template",
   "description": "A starting point for desktop and mobile applications built with Tauri and Vue.",
   "author": "Gabriel Oger",

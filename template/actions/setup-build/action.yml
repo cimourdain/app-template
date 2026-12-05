@@ -83,8 +83,10 @@ runs:
       if: inputs.cache == 'true' && inputs.rust == 'true'
       uses: Swatinem/rust-cache@v2
       with:
+        # The repository's Cargo workspace (the root Cargo.toml: the template's crates and the
+        # application folder's, one Cargo.lock and target folder) and the icon generator's own.
         workspaces: |
-          src-tauri
+          .
           template/tools/icon-generator
 
     - name: Install the dependencies
