@@ -234,7 +234,7 @@ opened on GitHub, but no release has been published yet.
 - **Remaining:** the code and workflow are written. The repository's owner generates the keypair
   (see "Desktop auto-update signing" in `docs/en/contributing/dev-workflow.md`); then verify that a
   release attaches the signatures and `latest.json`, and that an installed app accepts the update.
-  No signed build has run yet.
+  No signed build has run yet. The first release ships unsigned, so this is done on a later one.
 - **Functional description:** a release publishes everything an installed desktop app needs to
   discover and install the next release itself.
 - **Functional requirements:**
