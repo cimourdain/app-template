@@ -170,7 +170,7 @@ setting in the app.
   [Documentation site](./dev-workflow.md#documentation-site)).
 
 All three flavors share the same data directory. They use the same identifier
-(`com.example.app-template` in `app.identity.json`), so a dev or local build reads and writes the
+(`com.example.gorfou` in `app.identity.json`), so a dev or local build reads and writes the
 same app data as a release installed on the same machine.
 
 On Linux, the local and release packages likely share the same binary name (`packageName` in

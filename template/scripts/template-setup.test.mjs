@@ -30,8 +30,8 @@ const STARTER = fileURLToPath(new URL('../starter', import.meta.url))
 const SCRIPTS = ['template-setup.mjs', 'template-checksums.mjs', 'sync-identity.mjs']
 const TEMPLATE_IDENTITY = {
   ...IDENTITY,
-  name: 'App Template',
-  packageName: 'app-template',
+  name: 'Gorfou',
+  packageName: 'gorfou',
   appFolder: 'app',
   repository: 'acme/template'
 }
@@ -79,7 +79,7 @@ function copy({ identity = OWN_IDENTITY, files = {} } = {}) {
         '.': { 'extra-files': [{ type: 'json', path: 'template/template.json' }] }
       }
     }),
-    'README.md': '# App Template\n',
+    'README.md': '# Gorfou\n',
     'AGENTS.md': '# Template agents\n',
     'TODO.md': '# Template backlog\n',
     'DECISIONS.md': '# Template decisions\n',

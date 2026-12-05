@@ -65,10 +65,10 @@ Once:
 
 ### Example: setting up a project
 
-Setting up a project named Reading List, from a local clone of the template in `../app-template`:
+Setting up a project named Reading List, from a local clone of the template in `../gorfou`:
 
 ```sh
-git clone ../app-template reading-list
+git clone ../gorfou reading-list
 cd reading-list
 ```
 
@@ -207,8 +207,8 @@ released, commit it in a local clone of the template, tag it there with a versio
 and give the clone's path:
 
 ```sh
-git -C ../app-template tag v9.9.9
-make template-update VERSION=v9.9.9 TEMPLATE_SOURCE=../app-template
+git -C ../gorfou tag v9.9.9
+make template-update VERSION=v9.9.9 TEMPLATE_SOURCE=../gorfou
 ```
 
 The update warns that the tag records another version, then records `v9.9.9` in

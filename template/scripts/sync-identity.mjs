@@ -164,18 +164,18 @@ const FORMATS = {
   },
   packageName: {
     pattern: /^(?=.{1,64}$)[a-z][a-z0-9]*(-[a-z0-9]+)*$/,
-    expected: 'kebab-case starting with a letter, 64 characters at most (e.g. "app-template")'
+    expected: 'kebab-case starting with a letter, 64 characters at most (e.g. "my-app")'
   },
   identifier: {
     pattern: /^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$/,
-    expected: 'reverse-DNS (e.g. "com.example.app-template")'
+    expected: 'reverse-DNS (e.g. "com.example.my-app")'
   },
   description: {},
   author: {},
   license: {},
   repository: {
     pattern: /^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+$/,
-    expected: 'org/repo (e.g. "your-org/app-template")'
+    expected: 'org/repo (e.g. "your-org/my-app")'
   }
 }
 

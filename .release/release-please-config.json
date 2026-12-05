@@ -61,7 +61,7 @@
           "hidden": true
         }
       ],
-      "package-name": "app-template",
+      "package-name": "gorfou",
       "extra-files": [
         {
           "type": "json",

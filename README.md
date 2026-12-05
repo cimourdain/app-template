@@ -1,4 +1,4 @@
-# App Template
+# Gorfou
 
 A starting point for desktop and mobile applications built with Tauri and Vue.
 
@@ -7,7 +7,7 @@ renames it to its own identity. To do that, follow [Using this template](#using-
 
 The template owns `template/` and the `.github/workflows/template-*.yml` workflows, which updates
 replace; everything else is yours. See
-[Using the template](https://cimourdain.github.io/app-template/contributing/template.html) for what
+[Using the template](https://cimourdain.github.io/gorfou/contributing/template.html) for what
 you may edit and where your code goes.
 
 ## Using this template
@@ -36,7 +36,7 @@ from its root:
    install step. It renames the application folder, replaces the template's README, backlog,
    decisions, agent rules and contributing pages with starting versions, resets the changelog and
    the version, and records the checksums of the template's files. See
-   [Creating a repository](https://cimourdain.github.io/app-template/contributing/template.html#creating-a-repository)
+   [Creating a repository](https://cimourdain.github.io/gorfou/contributing/template.html#creating-a-repository)
    for what it changes and when it refuses.
 3. **Do the next steps it prints:** install, icons, license holder, update signing key, GitHub
    settings, checks, then commit.
@@ -46,13 +46,13 @@ from its root:
 To receive a later version of the template, commit your work, then run
 `make template-update VERSION=vX.Y.Z`. It replaces the template's files, prints what you must change
 by hand and leaves the result for you to review and commit. See
-[Updating from the template](https://cimourdain.github.io/app-template/contributing/template.html#updating-from-the-template).
+[Updating from the template](https://cimourdain.github.io/gorfou/contributing/template.html#updating-from-the-template).
 
 ## Quickstart
 
-Install the [latest release](https://cimourdain.github.io/app-template/guide/usage/installation.html), or run the app from its source code:
+Install the [latest release](https://cimourdain.github.io/gorfou/guide/usage/installation.html), or run the app from its source code:
 install the
-[prerequisites](https://cimourdain.github.io/app-template/contributing/local-usage.html#prerequisites), then, from the repository
+[prerequisites](https://cimourdain.github.io/gorfou/contributing/local-usage.html#prerequisites), then, from the repository
 root:
 
 ```sh
@@ -61,20 +61,20 @@ make run-dev
 ```
 
 The app currently shows only a starter screen: its pages are not built yet. See the
-[Quickstart guide](https://cimourdain.github.io/app-template/guide/usage/quickstart.html) for what to expect.
+[Quickstart guide](https://cimourdain.github.io/gorfou/guide/usage/quickstart.html) for what to expect.
 
 ## Documentation
 
-The documentation is published at <https://cimourdain.github.io/app-template/>, from the `main` branch:
+The documentation is published at <https://cimourdain.github.io/gorfou/>, from the `main` branch:
 
-- [Installation](https://cimourdain.github.io/app-template/guide/usage/installation.html)
-- [Quickstart](https://cimourdain.github.io/app-template/guide/usage/quickstart.html)
-- [Features](https://cimourdain.github.io/app-template/guide/features.html)
-- [Using the template](https://cimourdain.github.io/app-template/contributing/template.html)
-- [Local usage](https://cimourdain.github.io/app-template/contributing/local-usage.html)
-- [Architecture](https://cimourdain.github.io/app-template/contributing/architecture.html)
-- [Development workflow](https://cimourdain.github.io/app-template/contributing/dev-workflow.html)
-- [Roadmap](https://cimourdain.github.io/app-template/contributing/roadmap.html)
+- [Installation](https://cimourdain.github.io/gorfou/guide/usage/installation.html)
+- [Quickstart](https://cimourdain.github.io/gorfou/guide/usage/quickstart.html)
+- [Features](https://cimourdain.github.io/gorfou/guide/features.html)
+- [Using the template](https://cimourdain.github.io/gorfou/contributing/template.html)
+- [Local usage](https://cimourdain.github.io/gorfou/contributing/local-usage.html)
+- [Architecture](https://cimourdain.github.io/gorfou/contributing/architecture.html)
+- [Development workflow](https://cimourdain.github.io/gorfou/contributing/dev-workflow.html)
+- [Roadmap](https://cimourdain.github.io/gorfou/contributing/roadmap.html)
 
 Its sources are in [docs/en/](./docs/en/); `make docs-dev` browses them locally.
 

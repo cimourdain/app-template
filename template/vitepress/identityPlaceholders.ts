@@ -34,7 +34,7 @@ const PLACEHOLDER_PATTERN = new RegExp(Object.keys(PLACEHOLDERS).join('|'), 'g')
  * @param identity - the values to put in place of the placeholders.
  * @returns the text with the values, inserted literally.
  * @example
- * replaceIdentityPlaceholders('./%PACKAGE_NAME%', identity) // './app-template'
+ * replaceIdentityPlaceholders('./%PACKAGE_NAME%', identity) // './gorfou'
  */
 export function replaceIdentityPlaceholders(text: string, identity: DocsIdentity): string {
   // A callback, so that a `$` in a value is not read as a replacement pattern.

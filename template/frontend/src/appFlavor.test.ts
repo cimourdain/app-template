@@ -36,7 +36,7 @@ const iconFiles = Object.keys(
  * @param name - its name, such as `tauri.app.conf.json`.
  * @returns its content.
  * @example
- * appConfig('tauri.dev.conf.json').productName // 'App Template - DEV'
+ * appConfig('tauri.dev.conf.json').productName // 'Gorfou - DEV'
  */
 function appConfig(name: string): TauriConfig {
   const config = configs[`../../../${appFolder}/backend/${name}`]
