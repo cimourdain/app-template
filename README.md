@@ -1,6 +1,6 @@
-# Gorfou
+# 🐧 Gorfou
 
-A starting point for desktop and mobile applications built with Tauri and Vue.
+Gorfou is a starting point for desktop and mobile applications built with Tauri and Vue.
 
 This repository is a **template**: a project generated from it starts from this code and then
 renames it to its own identity. To do that, follow [Using this template](#using-this-template).

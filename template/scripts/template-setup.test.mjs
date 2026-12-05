@@ -79,7 +79,7 @@ function copy({ identity = OWN_IDENTITY, files = {} } = {}) {
         '.': { 'extra-files': [{ type: 'json', path: 'template/template.json' }] }
       }
     }),
-    'README.md': '# Gorfou\n',
+    'README.md': '# 🐧 Gorfou\n',
     'AGENTS.md': '# Template agents\n',
     'TODO.md': '# Template backlog\n',
     'DECISIONS.md': '# Template decisions\n',
@@ -161,6 +161,8 @@ test("writes the starting versions, with no placeholder of the setup's left", ()
     assert.doesNotMatch(readFileSync(join(STARTER, file), 'utf8'), /^\|.*\{\{/m, file)
   }
   assert.match(read(root, 'README.md'), /^# My App\n/)
+  // The penguin of the template's title is not carried over to a new repository.
+  assert.doesNotMatch(read(root, 'README.md'), /🐧/)
   assert.match(read(root, 'README.md'), /https:\/\/acme\.github\.io\/my-app\/guide\//)
   assert.match(read(root, 'AGENTS.md'), /`my-app\/`/)
   assert.match(
