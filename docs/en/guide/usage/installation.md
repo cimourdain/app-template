@@ -1,13 +1,6 @@
 # Installation
 
-::: warning No release has been published yet
-There is nothing to download for now. The steps and scripts below are written for the packages the
-release process is set up to publish. Until the first release, each script stops with a message and
-installs nothing. Android's file name, in particular, may still change. To try %APP_NAME% today,
-[build it from its source code](../../contributing/local-usage.md).
-:::
-
-Once published, the packages are attached to the
+The packages are attached to the
 [latest release](https://github.com/%REPOSITORY%/releases/latest) (earlier versions are in the
 [releases](https://github.com/%REPOSITORY%/releases)). Nothing is built on your computer. No code
 signing is set up for them, so Windows and macOS may warn you before the first start.
@@ -17,7 +10,7 @@ signing is set up for them, so Windows and macOS may warn you before the first s
 Tauri names the packages after the app's display name. In the patterns below, `<version>` stands
 for the release's version number:
 
-| System                          | Expected file name                    |
+| System                          | File name                             |
 | ------------------------------- | ------------------------------------- |
 | Linux (AppImage)                | `%APP_NAME%_<version>_amd64.AppImage` |
 | Linux (Debian, Ubuntu)          | `%APP_NAME%_<version>_amd64.deb`      |

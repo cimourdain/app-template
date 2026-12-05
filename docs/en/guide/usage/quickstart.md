@@ -9,15 +9,14 @@ only the starter screen of its framework.
 
 ## First start
 
-No release has been published yet, so run the app from its source code. After installing the
-[prerequisites](../../contributing/local-usage.md#prerequisites), from the repository root:
+[Install the latest release](./installation.md) and start %APP_NAME% like any other app. To run it
+from its source code instead, install the
+[prerequisites](../../contributing/local-usage.md#prerequisites), then, from the repository root:
 
 ```sh
 make install
 make run-dev
 ```
-
-Once there is a release, [install it](./installation.md) and start %APP_NAME% like any other app.
 
 A single window opens. Its title is the app's name, followed by `- DEV` when run with
 `make run-dev`. It shows a "Welcome to Tauri + Vue" screen: type a name and press **Greet** to get

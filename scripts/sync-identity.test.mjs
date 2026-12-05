@@ -74,7 +74,14 @@ const RELEASE_CONFIG = `{
 }
 `
 
+const README = `# App
+[Guide](https://old.github.io/old-name/guide/usage/installation.html#linux),
+[workflow](https://old.github.io/contributing/dev-workflow.html), <https://old.github.io/old-name/>
+[other project](https://tool.github.io/docs/intro.html)
+`
+
 const FILES = [
+  'README.md',
   'package.json',
   'src-tauri/tauri.conf.json',
   'src-tauri/Cargo.toml',
@@ -126,6 +133,7 @@ afterEach(() => {
 function project(files = {}) {
   const {
     identity = IDENTITY,
+    readme = README,
     pkg = PACKAGE_JSON,
     tauri = TAURI_CONF,
     cargo = CARGO_TOML,
@@ -138,6 +146,7 @@ function project(files = {}) {
   mkdirSync(join(root, 'src-tauri'))
   const write = (file, content) => writeFileSync(join(root, file), content)
   write('app.identity.json', typeof identity === 'string' ? identity : JSON.stringify(identity))
+  write('README.md', readme)
   write('package.json', pkg)
   write('src-tauri/tauri.conf.json', tauri)
   write('src-tauri/Cargo.toml', cargo)
@@ -203,6 +212,25 @@ test('writes the managed fields and preserves everything else', () => {
     p.read('src-tauri/tauri.local.conf.json'),
     LOCAL_CONF.replace('"Old"', '"New Name - Local Build"')
   )
+})
+
+test("points the README's documentation links at the repository's site", () => {
+  const p = project()
+  assertOk(p.run())
+  assert.equal(
+    p.read('README.md'),
+    README.replace('old.github.io/old-name/guide', 'acme.github.io/new-name/guide')
+      .replace('old.github.io/contributing', 'acme.github.io/new-name/contributing')
+      .replace('<https://old.github.io/old-name/>', '<https://acme.github.io/new-name/>')
+  )
+  assertOk(p.run('--check'))
+})
+
+test("links to the root of the domain for an owner's own site", () => {
+  const p = project({ identity: { ...IDENTITY, repository: 'Acme/acme.github.io' } })
+  assertOk(p.run())
+  assert.match(p.read('README.md'), /\(https:\/\/Acme\.github\.io\/guide\//)
+  assertOk(p.run('--check'))
 })
 
 test('patches only packages["."]["package-name"] in the release-please config', () => {
@@ -339,6 +367,7 @@ test('appends a missing field after a last member that is itself replaced', () =
 test('keeps CRLF line endings', () => {
   const crlf = (text) => text.replaceAll('\n', '\r\n')
   const p = project({
+    readme: crlf(README),
     pkg: crlf(PACKAGE_JSON),
     tauri: crlf(TAURI_CONF),
     cargo: crlf(CARGO_TOML),

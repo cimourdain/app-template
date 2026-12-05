@@ -1,0 +1,63 @@
+# Publishes the documentation site to GitHub Pages, on every push to main.
+#
+# Content:
+#   - build-docs: builds docs/ in the release flavor, under the repository's GitHub Pages path
+#     (DOCS_PAGES). It installs Node only, and no cache: nothing another run wrote is published.
+#   - deploy-docs: publishes what build-docs uploaded. Apart from the build, so that nothing
+#     installed to build the site can use its permissions.
+#
+# It can also be started by hand (Actions → Documentation → Run workflow, on main), for instance
+# once Pages has just been enabled. The repository needs Settings → Pages → Source set to
+# "GitHub Actions", else deploy-docs fails.
+name: Documentation
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Nothing by default: each job asks for what it needs.
+permissions: {}
+
+# One publication at a time, never interrupted; a newer push replaces the one still waiting.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-docs:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+        with:
+          cache: 'false'
+          rust: 'false'
+
+      - name: Build the documentation
+        env:
+          DOCS_PAGES: 'true'
+        run: pnpm docs:build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/.vitepress/dist
+
+  deploy-docs:
+    needs: build-docs
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # create the Pages deployment
+      id-token: write # prove to Pages which workflow deploys
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

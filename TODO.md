@@ -221,8 +221,8 @@ presets) is in place.
 #### Story REL - Release Process
 
 The release configuration and workflow are written
-([development workflow](./docs/en/contributing/dev-workflow.md)). The release pull request is
-opened on GitHub, but no release has been published yet.
+([development workflow](./docs/en/contributing/dev-workflow.md)), and 1.0.0 is published, unsigned,
+with its packages and documentation.
 
 ##### REL-03 - Action - Set up signed desktop auto-updates
 
@@ -254,19 +254,12 @@ opened on GitHub, but no release has been published yet.
 
 - **Type:** Precision.
 - **Agent:** capable model / medium effort — reading real run logs and fixing what they show.
-- **Pre-requisites:** the repository is pushed, Actions may create pull requests, and Pages uses
-  "GitHub Actions" as its source.
-- **Context:** the release pull request is open (1.0.0), and Actions may already create pull
-  requests; the packages, the release notes link and the Pages deployment have never run.
-- **Functional description:** merging the release pull request publishes a release with its
-  packages and its documentation.
+- **Pre-requisites:** a release pull request is open.
+- **Context:** the 1.0.0 release, its packages, notes link and documentation site are verified. The
+  checks of its pull request were never approved, so they ran no job.
+- **Functional description:** the checks of a release pull request don't build or test anything.
 - **Functional requirements:**
-  - The release pull request proposes the expected version and changelog.
-  - Its checks, once approved on GitHub, skip every job.
-  - The Linux, Windows and macOS packages are attached, with the names the Installation page gives.
-  - The release notes link to the documentation site, and the site works at that address.
-  - A failure of the `release-please` job after the release is created doesn't leave a release that
-    no re-run can build.
+  - A release pull request's checks, once approved on GitHub, skip every job.
 
 ### 2.2 - Priority 2 — Application shell
 

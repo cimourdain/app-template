@@ -1,24 +1,18 @@
 # Development workflow
 
-This page follows a change from a pull request to a published, documented release that installed
-desktop apps can update to:
+This page follows a change from a pull request to a published release that installed desktop apps
+can update to:
 
 1. Open a pull request with [conventional commit messages](#commit-messages). The
    [pull request checks](#pull-request-checks) run on it.
-2. Merge it into `main`. The [release workflow](#releases) opens or updates the release pull
-   request.
-3. Merge the release pull request. The workflow creates the release, builds and attaches the
-   packages, and publishes the [documentation site](#documentation-site).
+2. Merge it into `main`. The [documentation site](#documentation-site) is published, and the
+   [release workflow](#releases) opens or updates the release pull request.
+3. Merge the release pull request. The workflow creates the release, then builds and attaches
+   the packages.
 
 The workflows are in `.github/workflows/`, and the local actions they share in `.github/actions/`.
 
-::: warning No release published yet
-The checks and the opening of the release pull request have run on GitHub. No release has been
-published: its packages, signatures, release notes link and documentation site are not verified, and
-what follows describes what the files are written to do there.
-:::
-
-Before the first release, two repository settings must be changed by hand, since no file of the
+Two repository settings must be changed by hand, since no file of the
 repository can set them:
 [let GitHub Actions create pull requests](#allowing-the-release-pull-request-once) and
 [enable GitHub Pages](#enabling-github-pages-once). For desktop updates,
@@ -129,27 +123,25 @@ package is attached. The other jobs then run, only when a release was created:
 | `build-macos`             | Attaches a universal disk image (Apple Silicon and Intel)                                                    |
 | `publish-update-manifest` | Signed releases only, after the three desktop builds: attaches `latest.json`                                 |
 | `build-android`           | A stub: it attaches nothing, and succeeds with a notice saying so                                            |
-| `build-docs`              | Builds the [documentation site](#documentation-site) from the release's tag                                  |
-| `deploy-docs`             | Publishes it to GitHub Pages                                                                                 |
 
 The builds check out the release's tag, use the `release` [flavor](./local-usage.md#build-flavors)
-and no cache. The documentation jobs don't wait for the packages.
+and no cache.
 
 The documentation link is `https://<owner>.github.io/<repo>/`, or `https://<owner>.github.io/` for a
-repository named `<owner>.github.io`. It leads to the new pages once `deploy-docs` has succeeded.
+repository named `<owner>.github.io`. The site is not tied to the release: see
+[Documentation site](#documentation-site).
 
 ### When a release job fails
 
 - **Use "Re-run failed jobs".** It keeps what the `release-please` job reported, so the failed jobs,
   and those waiting for them, run for the same release. A file already attached is replaced.
-- **Don't use "Re-run all jobs".** release-please would find the release already created, so the
-  builds and the documentation jobs would be skipped.
+- **"Re-run all jobs"** also finds the release by its tag, but builds every package again.
 - **A re-run changes no code.** It uses the same workflow file and builds the same tag. It helps
   after a passing failure or a corrected repository setting. A fix to the code or to the workflow
   needs a new release.
 - **If the `release-please` job itself fails after creating the release** (for instance while adding
-  the documentation link), no re-run builds that release, for the same reason: it gets no packages
-  and no documentation deployment. The next release does.
+  the documentation link), re-run it with "Re-run failed jobs". On a re-run, it first looks for a
+  `v*` tag on the pushed commit: when there is one, it skips release-please and builds that release.
 
 ### Limitations
 
@@ -243,23 +235,24 @@ The app reads
 
 ## Documentation site
 
-When a release is created, the release workflow builds the documentation of the release's tag, in
-the release [flavor](./local-usage.md#build-flavors), and deploys it to GitHub Pages. Nothing else
-publishes it, so a change to the documentation goes online with the next release.
+On every push to `main`, the `Documentation` workflow (`docs.yml`) builds the documentation in the
+release [flavor](./local-usage.md#build-flavors) and deploys it to GitHub Pages, at
+the repository's Pages address. The site therefore describes `main`,
+which can be ahead of the latest release. To publish again without a push, run the workflow by hand
+(Actions → Documentation → Run workflow, on `main`).
 
 ### Enabling GitHub Pages, once
 
-This is a repository setting, which no file of the repository can set. Before the first release, open
-Settings → Pages and, under "Build and deployment", set **Source** to **GitHub Actions**. Without it,
-the `deploy-docs` job fails. Enable it, then use "Re-run failed jobs". A private repository needs a
-GitHub plan that includes Pages.
+This is a repository setting, which no file of the repository can set. Open Settings → Pages and,
+under "Build and deployment", set **Source** to **GitHub Actions**. Without it, the `deploy-docs`
+job fails. A private repository needs a GitHub plan that includes Pages.
 
 ### Base path
 
 GitHub Pages serves the site at `https://<owner>.github.io/<repo>/`, or at the root of the domain
 for a repository named `<owner>.github.io`. The base path comes from `repository` in
-`app.identity.json`, and applies only to a build made with `DOCS_PAGES=true`, as the release workflow
-does. `make docs-dev`, `make build-docs` and `make run-build-docs` serve the site at `/`. A custom
+`app.identity.json`, and applies only to a build made with `DOCS_PAGES=true`, as the documentation
+workflow does. `make docs-dev`, `make build-docs` and `make run-build-docs` serve the site at `/`. A custom
 domain is not handled: it would serve the site at its root, while the build expects `/<repo>/`.
 
 To check the published form locally, give the variable to both commands, then open the address the

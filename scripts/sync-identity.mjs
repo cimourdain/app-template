@@ -39,7 +39,46 @@ const OVERLAY_TARGETS = Object.entries(FLAVOR_SUFFIXES).map(([flavor, suffix]) =
 const updaterEndpoint = (repository) =>
   `https://github.com/${repository}/releases/latest/download/latest.json`
 
+/**
+ * The address of the documentation site on GitHub Pages, as docs/.vitepress/siteBase.ts serves it.
+ *
+ * @param {string} repository - the GitHub repository, as org/repo.
+ * @returns {string} the site's address, ending with a slash.
+ * @example
+ * docsSite('acme/app') // 'https://acme.github.io/app/'
+ */
+const docsSite = (repository) => {
+  const [owner, repo] = repository.split('/')
+  const isOwnerSite = repo.toLowerCase() === `${owner}.github.io`.toLowerCase()
+  return `https://${owner}.github.io/${isOwnerSite ? '' : `${repo}/`}`
+}
+
+// The site's own part of a link to the documentation: what precedes a page of one of its two
+// sections, or the end of a link to its home. Other github.io links are left alone.
+const DOCS_LINK =
+  /https:\/\/[A-Za-z0-9-]+\.github\.io\/(?:[A-Za-z0-9._-]+\/)??(?=(?:guide|contributing)\/|[)>])/g
+
+/**
+ * Points the Markdown links to the documentation site at its current address.
+ *
+ * @param {string} text - the Markdown document.
+ * @param {{docsSite: string}} fields - the site's address.
+ * @returns {{text: string, changed: string[]}} the new document and whether a link differed.
+ * @example
+ * patchDocsLinks('<https://old.github.io/x/>', { docsSite: 'https://a.github.io/b/' }).changed
+ * // ['documentation links']
+ */
+function patchDocsLinks(text, fields) {
+  const patched = text.replace(DOCS_LINK, () => fields.docsSite)
+  return { text: patched, changed: patched === text ? [] : ['documentation links'] }
+}
+
 const TARGETS = [
+  {
+    file: 'README.md',
+    patch: patchDocsLinks,
+    fields: (id) => ({ docsSite: docsSite(id.repository) })
+  },
   {
     file: 'package.json',
     patch: patchJson,

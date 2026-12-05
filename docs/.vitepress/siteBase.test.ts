@@ -2,8 +2,8 @@
 /**
  * Tests of the published documentation site's base path: how it is built from
  * the repository, that only the build for GitHub Pages uses it, that the
- * release workflow asks for that build, and that the link it adds to the release
- * notes is the same address (run with a stub `gh`; skipped on Windows).
+ * documentation workflow asks for that build, and that the link the release workflow adds to the
+ * release notes is the same address (run with a stub `gh`; skipped on Windows).
  * Exports nothing.
  */
 import { spawnSync } from 'node:child_process'
@@ -47,9 +47,9 @@ describe("the documentation site's base", () => {
     expect(config.head?.[0]?.[1].href).toMatch(/^data:image\/svg\+xml,/)
   })
 
-  it('is asked for by the release workflow, in the release flavor', () => {
+  it('is asked for by the documentation workflow, in the release flavor', () => {
     const workflow = readFileSync(
-      new URL('../../.github/workflows/release.yml', import.meta.url),
+      new URL('../../.github/workflows/docs.yml', import.meta.url),
       'utf8'
     )
     expect(workflow).toContain("DOCS_PAGES: 'true'")

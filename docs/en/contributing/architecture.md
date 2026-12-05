@@ -30,7 +30,8 @@ inter-process communication (IPC).
   [Desktop auto-update signing](./dev-workflow.md#desktop-auto-update-signing).
 - **Identity.** The app's names, identifier, description, author, license and repository are defined
   in `app.identity.json`. `scripts/sync-identity.mjs` copies the values that the package and Tauri
-  files must repeat. `src/shared/appFlavor.ts` adds the build flavor's suffix to the display name
+  files must repeat, and points the README's documentation links at the repository's GitHub Pages site.
+  `src/shared/appFlavor.ts` adds the build flavor's suffix to the display name
   (see [Build flavors](./local-usage.md#build-flavors)).
 - **Icons.** `tools/icon-generator/` is a command-line crate of its own, with its own `Cargo.lock`,
   outside the app's Cargo workspace and not part of the app's build. It draws the three flavors'

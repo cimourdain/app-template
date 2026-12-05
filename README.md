@@ -21,7 +21,7 @@ one file, `app.identity.json`. The other files that repeat them are generated fr
      the desktop app looks for updates at, and the documentation site reads it for its release links
      and install scripts, so set it to your own repository.
 2. **Run the sync script:** `node scripts/sync-identity.mjs`. It needs only Node, no install step.
-   It writes the values into `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`,
+   It writes the README's links to the documentation site, and the values into `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`,
    the flavor overlays `src-tauri/tauri.dev.conf.json` and `src-tauri/tauri.local.conf.json`, and the
    release-please package name in `.release/release-please-config.json`. The update address goes
    into `src-tauri/tauri.conf.json` too.
@@ -29,20 +29,23 @@ one file, `app.identity.json`. The other files that repeat them are generated fr
    error if any generated field is out of sync. The documentation needs no sync: its pages write
    `%APP_NAME%`, `%PACKAGE_NAME%` and `%REPOSITORY%`, which are replaced when the site is built.
 3. **Replace the icons.** Edit `resources/app-icons.toml` (the text and each flavor's colors, see
-   [Application icons](./docs/en/contributing/local-usage.md#application-icons)), run `make icons`,
+   [Application icons](https://cimourdain.github.io/app-template/contributing/local-usage.html#application-icons)), run `make icons`,
    and commit the regenerated files.
 4. **Update the Rust lock file:** run `cargo check` in `src-tauri/`, so `Cargo.lock` takes the new
    package name.
 5. **Use your own update signing key.** Set `plugins.updater.pubkey` in
    `src-tauri/tauri.conf.json` to your public key, or back to
    `REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY` if you don't publish updates yet. See
-   [Desktop auto-update signing](./docs/en/contributing/dev-workflow.md#desktop-auto-update-signing).
-6. **Commit** your changes.
+   [Desktop auto-update signing](https://cimourdain.github.io/app-template/contributing/dev-workflow.html#desktop-auto-update-signing).
+6. **Enable GitHub Pages** to publish the documentation: Settings → Pages → Source →
+   **GitHub Actions**. Until then, the `Documentation` workflow fails on each push to `main`.
+7. **Commit** your changes.
 
 ## Quickstart
 
-No release has been published yet, so run the app from its source code. Install the
-[prerequisites](./docs/en/contributing/local-usage.md#prerequisites), then, from the repository
+Install the [latest release](https://cimourdain.github.io/app-template/guide/usage/installation.html), or run the app from its source code:
+install the
+[prerequisites](https://cimourdain.github.io/app-template/contributing/local-usage.html#prerequisites), then, from the repository
 root:
 
 ```sh
@@ -51,22 +54,21 @@ make run-dev
 ```
 
 The app currently shows only a starter screen: its pages are not built yet. See the
-[Quickstart guide](./docs/en/guide/usage/quickstart.md) for what to expect, and the
-[Installation guide](./docs/en/guide/usage/installation.md) for how releases are meant to be
-installed.
+[Quickstart guide](https://cimourdain.github.io/app-template/guide/usage/quickstart.html) for what to expect.
 
 ## Documentation
 
-The documentation site is not published yet. Read its pages here, or run `make docs-dev` to browse
-it locally (on GitHub, placeholders such as `%APP_NAME%` show unreplaced):
+The documentation is published at <https://cimourdain.github.io/app-template/>, from the `main` branch:
 
-- [Installation](./docs/en/guide/usage/installation.md)
-- [Quickstart](./docs/en/guide/usage/quickstart.md)
-- [Features](./docs/en/guide/features.md)
-- [Local usage](./docs/en/contributing/local-usage.md)
-- [Architecture](./docs/en/contributing/architecture.md)
-- [Development workflow](./docs/en/contributing/dev-workflow.md)
-- [Roadmap](./docs/en/contributing/roadmap.md)
+- [Installation](https://cimourdain.github.io/app-template/guide/usage/installation.html)
+- [Quickstart](https://cimourdain.github.io/app-template/guide/usage/quickstart.html)
+- [Features](https://cimourdain.github.io/app-template/guide/features.html)
+- [Local usage](https://cimourdain.github.io/app-template/contributing/local-usage.html)
+- [Architecture](https://cimourdain.github.io/app-template/contributing/architecture.html)
+- [Development workflow](https://cimourdain.github.io/app-template/contributing/dev-workflow.html)
+- [Roadmap](https://cimourdain.github.io/app-template/contributing/roadmap.html)
+
+Its sources are in [docs/en/](./docs/en/); `make docs-dev` browses them locally.
 
 ## License
 

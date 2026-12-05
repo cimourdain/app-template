@@ -13,7 +13,7 @@
  * flavor of that build, whatever `APP_BUILD` is at preview time.
  *
  * The site is served at `/`, except when built with `DOCS_PAGES=true`, as the
- * release workflow does to publish it: its base path is then the one GitHub
+ * documentation workflow does to publish it: its base path is then the one GitHub
  * Pages serves the repository under (see `siteBase.ts`).
  *
  * Used by the `docs:dev`, `docs:build` and `docs:preview` scripts.

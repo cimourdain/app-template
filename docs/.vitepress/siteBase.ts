@@ -2,7 +2,7 @@
  * Base path of the published documentation site. GitHub Pages serves a
  * repository's site under `/<repo>/`, except for the `<owner>.github.io`
  * repository, served at the root of its domain. Only the build published by the
- * release workflow (`.github/workflows/release.yml`) uses it: every other run
+ * documentation workflow (`.github/workflows/docs.yml`) uses it: every other run
  * of the site is served at `/`.
  *
  * Exports `siteBase`, used by `config.mts`.
