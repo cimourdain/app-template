@@ -1,20 +1,16 @@
-//! The fonts bundled in the crate and embedded in the binary, the only ones ever read.
+//! The only fonts ever read: three pinned files, loaded when the utility runs.
 //!
-//! Each file of `fonts/` is an unmodified upstream file; `fonts/OFL.txt` is the SIL Open Font
-//! License 1.1 they are all under, as published with Noto Sans.
+//! The repository doesn't carry them: `scripts/fetch-icon-fonts.mjs` (`make icon-fonts`) downloads
+//! them and checks their SHA-256 into the crate's `.fonts/` folder, or the one the
+//! `ICON_FONTS_DIR` environment variable names. That script holds their addresses and versions:
+//! Noto Sans v2.015 (Regular, Bold) and Noto Color Emoji (Unicode 18, COLRv1), under the SIL Open
+//! Font License 1.1. No system font is read.
 //!
-//! - `NotoSans-Regular.ttf` and `NotoSans-Bold.ttf`: Noto Sans v2.015, Copyright 2022 The Noto
-//!   Project Authors. From `unhinted/ttf/` of
-//!   <https://github.com/notofonts/latin-greek-cyrillic/releases/download/NotoSans-v2.015/NotoSans-v2.015.zip>.
-//!   SHA-256 `f3961a9cde016d41a4879aecda1474d3a36d6bf54fa0e4643de029cc2248b0e8` (Regular) and
-//!   `87cb2d84472a7d66da659ee47b6cdb9552326e8c128245231f191b6ac72529d9` (Bold).
-//! - `Noto-COLRv1.ttf`: Noto Color Emoji (Unicode 18), Copyright 2022 Google Inc. From
-//!   <https://raw.githubusercontent.com/googlefonts/noto-emoji/v2026-09-24-unicode18_0/2D/fonts/Noto-COLRv1.ttf>.
-//!   SHA-256 `b8e25ea68db82f9e4d0aee921f4420be2be39887bd5c893a2ad98710531f9d0c`.
-//!
-//! Exports [`Face`] (which of the two families draws something, with its name, bytes, coverage and
-//! advances) and [`database`] (the fonts as `usvg` takes them).
+//! Exports [`load`] with its [`FontError`], [`Face`] (which of the two families draws something,
+//! with its name, coverage and advances) and [`database`] (the fonts as `usvg` takes them).
 
+use std::fmt;
+use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
 use log::debug;
@@ -24,16 +20,96 @@ use skrifa::{FontRef, MetadataProvider};
 
 use crate::style::FontWeight;
 
-/// Noto Sans Regular.
-const REGULAR: &[u8] = include_bytes!("../fonts/NotoSans-Regular.ttf");
+/// The files read, in the order of [`Fonts::files`]: regular, bold, emoji.
+const FILES: [&str; 3] = [
+    "NotoSans-Regular.ttf",
+    "NotoSans-Bold.ttf",
+    "Noto-COLRv1.ttf",
+];
 
-/// Noto Sans Bold.
-const BOLD: &[u8] = include_bytes!("../fonts/NotoSans-Bold.ttf");
+/// The fonts once read.
+#[derive(Debug)]
+pub struct Fonts {
+    /// The content of each of the [`FILES`].
+    files: [Vec<u8>; 3],
+    /// The same, as `usvg` takes them.
+    database: Arc<fontdb::Database>,
+}
 
-/// Noto Color Emoji, in its COLRv1 vector form.
-const EMOJI: &[u8] = include_bytes!("../fonts/Noto-COLRv1.ttf");
+/// A font file that could not be read.
+#[derive(Debug)]
+pub struct FontError {
+    /// The file wanted.
+    path: PathBuf,
+    /// The system's error.
+    source: std::io::Error,
+}
 
-/// A bundled font family.
+impl fmt::Display for FontError {
+    /// Writes the message shown to the user, saying how to get the fonts.
+    ///
+    /// Takes the formatter to write to and returns its result, an error only when the formatter
+    /// fails.
+    ///
+    /// # Examples
+    ///
+    /// ```text
+    /// cannot read the font `.fonts/NotoSans-Bold.ttf` (...); run `make icon-fonts`
+    /// ```
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "cannot read the font `{}` ({}); run `make icon-fonts`",
+            self.path.display(),
+            self.source
+        )
+    }
+}
+
+impl std::error::Error for FontError {}
+
+/// Reads the fonts, once: later calls return what the first successful one read.
+///
+/// Takes no argument; the folder is `ICON_FONTS_DIR`, else the crate's `.fonts/`. Returns the
+/// fonts.
+///
+/// # Errors
+///
+/// [`FontError`] naming the first file that can't be read.
+///
+/// # Examples
+///
+/// ```
+/// icon_generator::fonts::load()?;
+/// # Ok::<(), icon_generator::fonts::FontError>(())
+/// ```
+pub fn load() -> Result<&'static Fonts, FontError> {
+    static FONTS: OnceLock<Fonts> = OnceLock::new();
+    if let Some(fonts) = FONTS.get() {
+        return Ok(fonts);
+    }
+    let directory = std::env::var_os("ICON_FONTS_DIR").map_or_else(
+        || PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/.fonts")),
+        PathBuf::from,
+    );
+    debug!("reading the fonts in {}", directory.display());
+    let read = |name: &str| {
+        let path = directory.join(name);
+        std::fs::read(&path).map_err(|source| FontError { path, source })
+    };
+    let files = [read(FILES[0])?, read(FILES[1])?, read(FILES[2])?];
+    let mut database = fontdb::Database::new();
+    for data in &files {
+        database.load_font_data(data.clone());
+    }
+    debug!("{} font faces loaded", database.len());
+    Ok(FONTS.get_or_init(|| Fonts {
+        files,
+        database: Arc::new(database),
+    }))
+}
+
+/// A font family the utility draws with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Face {
     /// Noto Sans, drawing the characters in the text's color.
@@ -61,22 +137,23 @@ impl Face {
         }
     }
 
-    /// The embedded file drawing this family in a weight.
+    /// The content of the file drawing this family in a weight.
     ///
-    /// `weight` picks the Noto Sans file; the emoji family has only one. Returns the file's bytes;
-    /// it cannot fail.
+    /// `weight` picks the Noto Sans file; the emoji family has only one. Returns the file's bytes,
+    /// or `None` when the fonts can't be read ([`load`] says why).
     ///
     /// # Examples
     ///
     /// ```text
     /// Face::Text.data(FontWeight::Bold) // the bytes of NotoSans-Bold.ttf
     /// ```
-    fn data(self, weight: FontWeight) -> &'static [u8] {
-        match (self, weight) {
-            (Self::Text, FontWeight::Normal) => REGULAR,
-            (Self::Text, FontWeight::Bold) => BOLD,
-            (Self::Emoji, _) => EMOJI,
-        }
+    fn data(self, weight: FontWeight) -> Option<&'static [u8]> {
+        let index = match (self, weight) {
+            (Self::Text, FontWeight::Normal) => 0,
+            (Self::Text, FontWeight::Bold) => 1,
+            (Self::Emoji, _) => 2,
+        };
+        load().ok().map(|fonts| fonts.files[index].as_slice())
     }
 
     /// Tells whether the family has a glyph for every code point, variation selectors ignored.
@@ -95,7 +172,7 @@ impl Face {
     /// ```
     pub fn covers(self, text: &str) -> bool {
         // Both weights of Noto Sans map the same characters.
-        let Ok(font) = FontRef::new(self.data(FontWeight::Normal)) else {
+        let Some(Ok(font)) = self.data(FontWeight::Normal).map(FontRef::new) else {
             return false;
         };
         let charmap = font.charmap();
@@ -118,7 +195,7 @@ impl Face {
     /// assert!(Face::Text.advance("  ", FontWeight::Bold, 100.0) > 0.0);
     /// ```
     pub fn advance(self, text: &str, weight: FontWeight, size: f32) -> f32 {
-        let Ok(font) = FontRef::new(self.data(weight)) else {
+        let Some(Ok(font)) = self.data(weight).map(FontRef::new) else {
             return 0.0;
         };
         let charmap = font.charmap();
@@ -130,9 +207,9 @@ impl Face {
     }
 }
 
-/// The database holding the bundled fonts and nothing else: no system font is read.
+/// The database holding the three fonts and nothing else: no system font is read.
 ///
-/// Takes no argument. Returns the database, built on the first call; it cannot fail.
+/// Takes no argument. Returns the database, empty when the fonts can't be read ([`load`] says why).
 ///
 /// # Examples
 ///
@@ -140,13 +217,5 @@ impl Face {
 /// assert_eq!(icon_generator::fonts::database().len(), 3);
 /// ```
 pub fn database() -> Arc<fontdb::Database> {
-    static DATABASE: OnceLock<Arc<fontdb::Database>> = OnceLock::new();
-    Arc::clone(DATABASE.get_or_init(|| {
-        let mut database = fontdb::Database::new();
-        for data in [REGULAR, BOLD, EMOJI] {
-            database.load_font_data(data.to_vec());
-        }
-        debug!("{} bundled font faces loaded", database.len());
-        Arc::new(database)
-    }))
+    load().map_or_else(|_| Arc::default(), |fonts| Arc::clone(&fonts.database))
 }

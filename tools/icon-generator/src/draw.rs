@@ -1,7 +1,7 @@
 //! Draws the icon's layers and encodes them.
 //!
 //! The layers are written as an SVG document on the [`CANVAS`] (`<rect>`s, then the text's
-//! elements), parsed by `usvg` with the bundled fonts. Exports [`layers_svg`] (the document),
+//! elements), parsed by `usvg` with the utility's fonts. Exports [`layers_svg`] (the document),
 //! [`text_box`] (where the text goes), [`fill`] (a color as attributes), [`parse`] (into a tree),
 //! [`to_svg`] (the flattened SVG) and [`to_png`] (the image rendered by `resvg`), with their
 //! [`DrawError`].
@@ -150,7 +150,7 @@ fn rect(offset: f32, side: f32, radius: Length, color: Color) -> String {
     )
 }
 
-/// Parses an SVG document into a `usvg` tree, with the bundled fonts only.
+/// Parses an SVG document into a `usvg` tree, with the utility's fonts only.
 ///
 /// `svg` is the document. Returns the tree.
 ///

@@ -3,7 +3,7 @@
 //! The icon has layers on a square canvas: the image, the text background (a tile), then the text
 //! and its emojis. Exports [`generate`], which checks a [`Request`] and writes its file, in two
 //! steps, [`render`] and [`write`], with their [`Error`], and the modules [`config`] (the values file
-//! of several icons), [`style`] (the parser), [`fonts`] (the bundled ones), [`text`] (the text's
+//! of several icons), [`style`] (the parser), [`fonts`] (the files read), [`text`] (the text's
 //! layout), [`draw`] (the drawing and encoding) and [`logger`].
 
 pub mod config;

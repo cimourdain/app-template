@@ -84,14 +84,12 @@ user request, it is added to the section of its topic (and removed from the ques
   fonts), `skrifa` 0.49, `unicode-segmentation`, `clap` 4.6, `toml` 1.x — all build on Rust
   1.100.1. The utility picks the font per grapheme cluster and draws each font run as its own text
   element, because `usvg`'s own fallback breaks on multi-codepoint emojis.
-- **Icon fonts are bundled** (2026-12-05): Noto Sans Regular/Bold and Noto Color Emoji COLRv1
-  (SIL OFL 1.1), committed in the crate (about 5.9 MB, 5.0 MB of it the emoji font) and embedded in
-  the binary, so every machine generates the same icon offline. Rejected: Twemoji Mozilla (1.5 MB,
-  renders flags cleanly, but last released in 2022 and its art is CC-BY 4.0, needing attribution
-  wherever the icon is shown); Noto's CBDT bitmap font (10.7 MB, 136 px bitmaps, blurry at
-  1024 px); a pinned download at generation time (saves the 5 MB but needs the network and a
-  checksum step on every OS). Known limitation: `usvg` ignores COLRv1 Porter-Duff composite modes,
-  so Noto's flags show a grey shading box.
+- **Icon fonts are not carried by the repository** (2026-12-05): Noto Sans Regular/Bold and Noto
+  Color Emoji COLRv1 (SIL OFL 1.1, about 5.9 MB) are downloaded by `scripts/fetch-icon-fonts.mjs`
+  from pinned addresses, checked by SHA-256 and cached in a gitignored folder. Same icons on every
+  machine; the first `make icons` or `make tests` needs the network. System fonts were rejected, as
+  the icons would differ between machines. Known limitation: `usvg` ignores COLRv1 Porter-Duff
+  composite modes, so Noto's flags show a grey shading box.
 - **Icon output format** (2026-12-05): the committed sources stay `resources/app-icon*.svg`, now
   generated as flattened SVG (text and emojis turned into paths and gradients, no font needed):
   `tauri icon` takes them directly and the documentation favicon keeps inlining them. PNG output

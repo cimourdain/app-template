@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# Fonts of the icon generator, downloaded by `make icon-fonts`
+tools/icon-generator/.fonts/
+
 # Rust build output (src-tauri/target/ included)
 target/
 

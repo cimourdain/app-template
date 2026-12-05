@@ -37,6 +37,7 @@ Run `make help` (also the default when you type `make` alone) to list the target
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `help`                  | (lists the targets)                                                                                                                                           | Prints each target with its description.                                                                                                                                                                            |
 | `install`               | `pnpm install`                                                                                                                                                | Installs the JavaScript dependencies.                                                                                                                                                                               |
+| `icon-fonts`            | `node scripts/fetch-icon-fonts.mjs`                                                                                                                           | Downloads the icon generator's fonts that are missing or altered. `icons` and `tests` run it first. See [Fonts](#fonts).                                                                                            |
 | `icons`                 | `cargo run --release` for `tools/icon-generator` with `--config resources/app-icons.toml`, then `pnpm tauri icon` and `scripts/sort-icns.mjs` for each flavor | Regenerates the three flavors' icons: the SVGs in `resources/` and the files in `src-tauri/icons-<flavor>/`. Commit what it changes. See [Application icons](#application-icons).                                   |
 | `tests`                 | `pnpm test` && `pnpm test:scripts` && `cargo test --manifest-path src-tauri/Cargo.toml`, then `cargo test` for `tools/icon-generator`                         | Runs the frontend tests (Vitest), the script tests, and the Rust tests (the app's and the icon generator's).                                                                                                        |
 | `lint`                  | `pnpm lint` && `pnpm lint:identity` && `pnpm lint:md` && `cargo fmt --check` && `cargo clippy -- -D warnings`, the last two also for `tools/icon-generator`   | Runs ESLint, the identity sync check, the Markdown lint, the Rust format check and Clippy (warnings are errors). **`pnpm lint` runs `eslint . --fix`, so it rewrites files in place**: review the changes it makes. |
@@ -208,17 +209,16 @@ The utility's `--help` lists these arguments and their defaults.
   its padding, by the larger of the ink's width and height, and is centered on the tile.
 - Without a text background, the tile is the whole icon.
 
-### Bundled fonts
+### Fonts
 
-The utility embeds three font files from `tools/icon-generator/fonts/` and never reads a system
-font, so every machine generates the same icon:
+The utility draws with three files and never reads a system font: Noto Sans v2.015 (Regular and
+Bold) and Noto Color Emoji (COLRv1, Unicode 18), all under the SIL Open Font License 1.1.
 
-- Noto Sans Regular and Bold, version 2.015, Copyright 2022 The Noto Project Authors.
-- Noto Color Emoji in its COLRv1 vector form (`Noto-COLRv1.ttf`, Unicode 18), Copyright 2022 Google
-  Inc.
-
-All three are under the SIL Open Font License 1.1, whose text is in `tools/icon-generator/fonts/OFL.txt`.
-The files are unmodified upstream files.
+The repository doesn't carry them. `make icon-fonts` downloads them into
+`tools/icon-generator/.fonts/` (gitignored) and checks their SHA-256, so every machine draws the same
+icons; `make icons` and `make tests` run it first. It needs the network only when a file is missing
+or altered. `ICON_FONTS_DIR` points both the download and the utility to another folder. Their
+addresses are in `scripts/fetch-icon-fonts.mjs`.
 
 ### Logs
 

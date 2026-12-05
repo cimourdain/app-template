@@ -36,7 +36,7 @@ inter-process communication (IPC).
   outside the app's Cargo workspace and not part of the app's build. It draws the three flavors'
   SVGs from `resources/app-icons.toml`, and `make icons` then writes the `src-tauri/icons-<flavor>/`
   files with `tauri icon`. Its modules: `config` (the values file), `style` (the CSS parser), `text`
-  (the layout and fitting), `fonts` (the bundled fonts), `draw` (the drawing and encoding), `logger`,
+  (the layout and fitting), `fonts` (the downloaded fonts), `draw` (the drawing and encoding), `logger`,
   and `main.rs` (the arguments). See [Application icons](./local-usage.md#application-icons).
 
 ## Tauri commands

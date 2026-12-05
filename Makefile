@@ -68,7 +68,7 @@ REQUIRE_MAC = if [ "$$(uname -s)" != "Darwin" ]; then echo "$@ only works on mac
 
 .DEFAULT_GOAL := help
 
-.PHONY: help check-rust install icons tests lint lint-check typecheck run-dev docs-dev build-system-unpacked \
+.PHONY: help check-rust install icon-fonts icons tests lint lint-check typecheck run-dev docs-dev build-system-unpacked \
 	build-linux build-win run-build-win build-mac run-build-mac build-android build-docs \
 	run-build-docs
 
@@ -89,7 +89,10 @@ check-rust:
 install: check-rust ## Install the dependencies
 	@$(WITH_NODE); pnpm install
 
-icons: check-rust ## Regenerate the flavors' icons from resources/app-icons.toml
+icon-fonts: ## Download the icon generator's fonts, which the repository doesn't carry
+	@$(WITH_NODE); node scripts/fetch-icon-fonts.mjs
+
+icons: check-rust icon-fonts ## Regenerate the flavors' icons from resources/app-icons.toml
 	@$(WITH_NODE); \
 	set -e; \
 	cargo run --release $(ICON_MANIFEST) -- --config $(ICON_VALUES); \
@@ -100,7 +103,7 @@ icons: check-rust ## Regenerate the flavors' icons from resources/app-icons.toml
 		for file in $(ICON_FILES); do cp "$(ICON_SCRATCH)/$$flavor/$$file" "src-tauri/icons-$$flavor/$$file"; done; \
 	done
 
-tests: check-rust ## Run the frontend, script and Rust tests
+tests: check-rust icon-fonts ## Run the frontend, script and Rust tests
 	@$(WITH_NODE); pnpm test && pnpm test:scripts && cargo test $(CARGO_MANIFEST) && cargo test $(ICON_MANIFEST)
 
 lint: check-rust ## ESLint (fixes files), rustfmt, clippy, identity sync and Markdown checks

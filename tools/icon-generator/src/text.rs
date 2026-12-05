@@ -14,7 +14,7 @@ use resvg::{tiny_skia, usvg};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::draw::{self, DrawError};
-use crate::fonts::Face;
+use crate::fonts::{self, Face, FontError};
 use crate::style::{FontWeight, TextStyle};
 
 /// Font size of the layout, before the fitting scale.
@@ -27,7 +27,9 @@ pub enum TextError {
     Empty,
     /// The text holds a line break.
     LineBreak,
-    /// A character no bundled font can draw.
+    /// The fonts can't be read.
+    Fonts(FontError),
+    /// A character none of the fonts can draw.
     Unsupported(char),
     /// The characters are all invisible.
     Invisible,
@@ -51,11 +53,12 @@ impl fmt::Display for TextError {
     /// ```
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Fonts(error) => error.fmt(f),
             Self::Empty => write!(f, "the text is empty or only whitespace"),
             Self::LineBreak => write!(f, "the text must be one line, without a line break"),
             Self::Unsupported(c) => write!(
                 f,
-                "no bundled font can draw `{}` (U+{:04X})",
+                "none of the icon fonts can draw `{}` (U+{:04X})",
                 c.escape_debug(),
                 u32::from(*c)
             ),
@@ -125,8 +128,8 @@ fn face_of(cluster: &str) -> Result<Face, TextError> {
 ///
 /// # Errors
 ///
-/// [`TextError::LineBreak`], [`TextError::Empty`] for a text that is empty or only whitespace, and
-/// [`TextError::Unsupported`] for a character no bundled font has.
+/// [`TextError::Fonts`] when the fonts can't be read, [`TextError::LineBreak`], [`TextError::Empty`] for a text that is empty or only whitespace, and
+/// [`TextError::Unsupported`] for a character none of the fonts has.
 ///
 /// # Examples
 ///
@@ -139,6 +142,7 @@ fn face_of(cluster: &str) -> Result<Face, TextError> {
 /// # Ok::<(), icon_generator::text::TextError>(())
 /// ```
 pub fn runs(text: &str) -> Result<Vec<Run>, TextError> {
+    fonts::load().map_err(TextError::Fonts)?;
     if text.contains([
         '\n', '\r', '\u{0B}', '\u{0C}', '\u{85}', '\u{2028}', '\u{2029}',
     ]) {
