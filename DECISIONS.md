@@ -177,6 +177,9 @@ user request, it is added to the section of its topic (and removed from the ques
   settings; they never set `identifier` or `mainBinaryName`.
 - **Documentation sections** (2026-12-05): "Gorfou" (using the template, not shown by
   applications built from it), "Usage" (the example application) and "Contributing" (Story DR).
+- **Usage of a new repository** (2026-12-05): the Usage pages that describe the example application
+  have generic starting versions in `gorfou/starter/`. The Installation page has none: it names the
+  application through placeholders only, so it holds for both.
 - **Local data format** (2026-12-05): the template's own data (settings, presets, custom themes)
   is stored as **plain JSON files** in the app's data directory. The application chooses the
   database of its own data (JSON files, SQLite, PostgreSQL or another): the template provides the

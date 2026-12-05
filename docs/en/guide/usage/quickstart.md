@@ -1,36 +1,35 @@
 # Quickstart
 
-A short tour of %APP_NAME%.
+A short tour of %APP_NAME%, the example application.
 
 ::: warning Most of the app is not built yet
-The Home, List, Settings and About pages are planned but not available. The app currently shows
-only the starter screen of its framework.
+The List, Settings and About pages are planned but not available. The app currently shows a single
+screen.
 :::
 
 ## First start
 
-[Install the latest release](./installation.md) and start %APP_NAME% like any other app. To run it
-from its source code instead, install the
-[prerequisites](../../contributing/local-usage.md#prerequisites), then, from the repository root:
+[Install the latest release](./installation.md) and start %APP_NAME% like any other app. (To run it
+from its source code instead, see [Local usage](../../contributing/local-usage.md).)
 
-```sh
-make install
-make run-dev
-```
+A single window opens, titled with the app's name. There is nothing to set up.
 
-A single window opens. Its title is the app's name, followed by `- DEV` when run with
-`make run-dev`. It shows a "Welcome to Tauri + Vue" screen: type a name and press **Greet** to get
-a greeting back. There is nothing to set up.
+## Your first greeting
+
+Type a name in the **Enter a name...** field and press **Greet**. The greeting appears under the
+field.
+
+![The home screen after greeting Ada](../images/starter-screen.png)
 
 ## What is planned
 
-None of these pages can be opened yet, and the app has no navigation between pages.
+The app has no navigation between pages yet.
 
-| Page                              | What it is meant for                     | Status            |
-| --------------------------------- | ---------------------------------------- | ----------------- |
-| [Home](./features/home.md)        | The start page, intentionally minimal    | Not yet available |
-| [List](./features/list.md)        | Browsing, searching and filtering a list | Not yet available |
-| [Settings](./features/general.md) | Preferences, themes and import/export    | Not yet available |
-| [About](./features/about.md)      | The app's version and links              | Not yet available |
+| Page                              | What it is meant for                     | Status                    |
+| --------------------------------- | ---------------------------------------- | ------------------------- |
+| [Home](./features/home.md)        | The start page, intentionally minimal    | Shows the greeting screen |
+| [List](./features/list.md)        | Browsing, searching and filtering a list | Not yet available         |
+| [Settings](./features/general.md) | Preferences, themes and import/export    | Not yet available         |
+| [About](./features/about.md)      | The app's version and links              | Not yet available         |
 
 The About page is planned as an entry of the sidebar, next to Home, List and Settings.
