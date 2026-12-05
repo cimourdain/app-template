@@ -598,6 +598,70 @@ request specifies: **Usage** (Installation, Quickstart, one page per feature) an
 
 ### 2.2 - Priority 2 — Application shell
 
+#### Story LLM - Log Level Management
+
+One logger for the Rust backend and the frontend, whose level depends on the build flavor and can
+be overridden when the application starts. It comes early because every later task logs its steps
+(see [AGENTS.md](./AGENTS.md), "Code Best Practices"). Reading, searching and cleaning the logs
+from the application belongs to Story LOG.
+
+- Levels, from the least to the most detailed: `error`, `warn`, `info`, `debug`, `verbose`
+  (`trace` in Rust's logging crates).
+- Default level per flavor: dev `verbose`, local build `debug`, release `info`.
+- Override: the `LOG_LEVEL` environment variable, read at startup. Its name doesn't depend on
+  the app's name, so a rename leaves it alone.
+
+##### LLM-01 - Action - Add the logger and its default level per flavor
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — one logging setup shared by backend and frontend.
+- **Pre-requisites:** none.
+- **Context:** the application has no logger, and nothing tells the running app its flavor's
+  log level.
+- **Functional description:** a dev run logs everything, a local build logs from `debug` up and a
+  release from `info` up.
+- **Functional requirements:**
+  - Backend and frontend entries go through the same logger, with a timestamp, a level, a source
+    and a message.
+  - The default level is `verbose` in dev, `debug` in a local build and `info` in a release.
+  - An entry below the active level is not written.
+  - The active level and where it comes from (default or override) are logged at startup.
+- **Technical details:** evaluate `tauri-plugin-log` first. Take the flavor from the same source as
+  the flavor config overlays, not from the display name typed a second time.
+
+##### LLM-02 - Action - Allow overriding the log level at startup
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — a small parser with its edge cases and tests.
+- **Pre-requisites:** LLM-01.
+- **Context:** only the flavor's default level can be used.
+- **Functional description:** setting `LOG_LEVEL` before starting the application changes its
+  level, whatever the flavor.
+- **Functional requirements:**
+  - The five level names are accepted, case-insensitively.
+  - An unknown or empty value keeps the flavor's default and logs a warning naming the accepted
+    values.
+  - The override applies to backend and frontend entries.
+- **Out of scope:** changing the level from the interface, and an override on Android or iOS, where
+  an environment variable can't be set by the user.
+
+##### LLM-03 - Action - Document the log levels
+
+- **Type:** Feature.
+- **Agent:** small/fast model / low effort — documentation following LLM-01 and LLM-02.
+- **Pre-requisites:** LLM-02, MDW-03.
+- **Context:** nobody knows the default levels or how to change them.
+- **Functional description:** contributors and users find the defaults and how to set another
+  level.
+- **Functional requirements:**
+  - `docs/en/contributing/local-usage.md` gives the default level of each flavor and shows how to
+    run in dev at `info`: `LOG_LEVEL=info make run-dev`.
+  - The Installation guide page shows how to start a release build at `debug`, with the command for
+    Linux (`LOG_LEVEL=debug ./<app>.AppImage`), macOS and Windows (PowerShell:
+    `$env:LOG_LEVEL="debug"` then start the application), each checked against the real package.
+  - It says where the entries can be read (a release started without a terminal, on Windows in
+    particular, shows no console output).
+
 #### Story NAV - Application Shell and Navigation
 
 ##### NAV-01 - Action - Add the application's routes
@@ -1471,8 +1535,9 @@ concrete project replaces the two dummy tasks with its own, through the same reg
 - **Type:** Feature.
 - **Agent:** most-capable model / medium effort — the storage/query shape (and its encryption) is
   shared by every later task of this Story and by whatever the backend ends up logging.
-- **Pre-requisites:** CPP-03.
-- **Context:** the backend has no structured logging yet; nothing can be searched, filtered or
+- **Pre-requisites:** CPP-03, LLM-02.
+- **Context:** the backend has no stored, queryable logs yet (Story LLM provides the logger and its
+  levels); nothing can be searched, filtered or
   cleared.
 - **Functional description/requirements this Refinement settles, building LOG-01..04:**
   - A `LogEntry`: `{ timestamp, level, target, message }`; the Rust backend's own logging (its

@@ -61,6 +61,11 @@ user request, it is added to the section of its topic (and removed from the ques
   all three. The documentation site mirrors it: its own title and favicon depend on how it was
   built (`docs:dev`, local `docs:build`, CI `docs:build`).
 
+- **Log levels** (2026-12-05): the default level is `verbose` in dev, `debug` in a local build and
+  `info` in a release. The `LOG_LEVEL` environment variable overrides it at startup (Story LLM).
+- **Code documentation and logging** (2026-12-05): every code file and function has a docstring, and
+  code logs each step it performs; the rules are in [AGENTS.md](./AGENTS.md), "Code Best Practices".
+
 ## 3. Release and distribution
 
 - **release-please** manages the version and `CHANGELOG.md`, as in both inspiration projects.
