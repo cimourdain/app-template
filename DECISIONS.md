@@ -13,10 +13,11 @@ user request, it is added to the section of its topic (and removed from the ques
 
 - **Name** (2026-12-05): the template is named Gorfou: package `gorfou`, identifier
   `com.example.gorfou`, repository `cimourdain/gorfou` (Story GR). The owner renames the repository
-  on GitHub by hand. Repositories created before the rename need no step to update: the update
-  command downloads from the former address through GitHub's redirect, then receives the new one,
-  so no repository must be created under the former name. Their links to the documentation site,
-  which GitHub doesn't redirect, are changed by hand (upgrade notes).
+  on GitHub by hand. The template's folder is `gorfou/`, formerly `template/` (task GR-06); the
+  word "template" stays where it means the concept (workflows, make targets, plugin and file
+  names). The update command of 1.1.0 can't bring a version with `gorfou/`: it refuses and changes
+  nothing, so a repository on 1.1.0 moves by hand, once (upgrade notes). Links to the
+  documentation site, which GitHub doesn't redirect, are also changed by hand.
 - **Purpose** (2026-12-05): this repository is a **template**, not a product. It is meant to be
   used (via GitHub's "Use this template", or a plain clone) as the starting point of a new desktop
   (and mobile) application, already wired with a Tauri + Vue stack, a generic CRUD-like "List"
@@ -47,11 +48,11 @@ user request, it is added to the section of its topic (and removed from the ques
   are defined in exactly **one** place (a small identity module/config read by every other file
   that needs them — package.json, `tauri.conf.json`, the docs site, the README) so that turning
   this template into a real project is a one-file (plus icons) change. That file is
-  `app.identity.json`; `template/scripts/sync-identity.mjs` copies its values (the license
+  `app.identity.json`; `gorfou/scripts/sync-identity.mjs` copies its values (the license
   included) into `package.json`, the application folder's `backend/tauri.*.conf.json` and the root
   `Cargo.toml`, and its `--check` mode fails when they differ.
 - **Template updates** (2026-12-05): repositories created from the template get its updates through a
-  vendored `template/` folder, which a script replaces with a tagged version and they don't edit.
+  vendored `gorfou/` folder, which a script replaces with a tagged version and they don't edit.
   The folder holds the tooling: `scripts/`,
   `config/`, `vitepress/`, `tools/icon-generator/`, the composite actions in `actions/`, the make
   targets in `template.mk` (included by the root `Makefile`) and `template.json`, the template's
@@ -70,7 +71,7 @@ user request, it is added to the section of its topic (and removed from the ques
   concurrency groups are the callers'; `release-please`'s stays on its job in the template. The
   signing secrets are passed by name, not with `secrets: inherit`, so the template's jobs receive no
   other secret; a template version needing a new one says so in its upgrade notes,
-  `template/UPGRADE_NOTES.md` (one section per version, "Unreleased" until its release).
+  `gorfou/UPGRADE_NOTES.md` (one section per version, "Unreleased" until its release).
 - **Template update command** (2026-12-05): `make template-update VERSION=vX.Y.Z` reads the tag's
   files as git objects from a temporary bare repository, so nothing is checked out or run before the
   files are replaced; links, submodules and unsafe paths are refused. It needs a clean tracked tree
@@ -78,17 +79,17 @@ user request, it is added to the section of its topic (and removed from the ques
   version held replaces the files, then calls the received version's
   `template-post-update.mjs --root --from --to` (upgrade notes, generated files, checksums): this
   command line is the contract between versions. `TEMPLATE_SOURCE` overrides the GitHub repository.
-- **Template checksums** (2026-12-05): `template/checksums.json`, SHA-256 per owned file, with LF
+- **Template checksums** (2026-12-05): `gorfou/checksums.json`, SHA-256 per owned file, with LF
   line endings for text files, over the files git tracks or doesn't ignore; the permission files
-  Tauri's build regenerates in `template/backend/plugin/permissions/` are left out, and what the
-  builds and tools write elsewhere in `template/` (`template/backend/host/gen/`, the icon
-  generator's output) is ignored by `template/.gitignore`, the template's own. `make lint` and
+  Tauri's build regenerates in `gorfou/backend/plugin/permissions/` are left out, and what the
+  builds and tools write elsewhere in `gorfou/` (`gorfou/backend/host/gen/`, the icon
+  generator's output) is ignored by `gorfou/.gitignore`, the template's own. `make lint` and
   `lint-check` check it when it exists. A first update without it warns instead of refusing, since
   committed edits can't be told apart.
 - **Setup of a new repository** (2026-12-05): `make template-setup`, once `app.identity.json` is
-  edited. The starting versions are in `template/starter/`, at the paths they take from the root. It
+  edited. The starting versions are in `gorfou/starter/`, at the paths they take from the root. It
   needs a git working tree with only `app.identity.json` uncommitted, undoes its changes when a step
-  fails, and refuses a second run, told by `template/checksums.json`, which it records. The
+  fails, and refuses a second run, told by `gorfou/checksums.json`, which it records. The
   application folder takes the package name, whatever `appFolder` said. The guide pages, the site's
   configuration and `LICENSE.md` are kept; the updater's public key is reported, never changed,
   since whose it is can't be told. The starting README links to no page of the template's
@@ -101,7 +102,7 @@ user request, it is added to the section of its topic (and removed from the ques
   version in a pull request of its own before merging the release pull request, as release-please
   can't. An update still prints a non-empty "Unreleased" section, in case it was forgotten.
 - **Configuration bases** (2026-12-05): the bases of ESLint, TypeScript, Vite and commitlint are in
-  `template/config/`, that of VitePress in `template/vitepress/`; each root file extends or merges
+  `gorfou/config/`, that of VitePress in `gorfou/vitepress/`; each root file extends or merges
   them with its tool's own means. The documentation's menus and sidebars are in the repository's
   `docs/.vitepress/config.mts`, not in the base, since every entry names a page of `docs/en/`, which
   an update never writes. A repository's `markdown.config` runs after the template's rather than
@@ -109,13 +110,13 @@ user request, it is added to the section of its topic (and removed from the ques
   moved with them.
 - **Template pages** (2026-12-05): a repository created from the template can add its own pages and
   settings sections, and hide or replace any of the template's.
-- **Template code** (2026-12-05): the frontend's shared code is `template/frontend/`, the pnpm
+- **Template code** (2026-12-05): the frontend's shared code is `gorfou/frontend/`, the pnpm
   workspace package `@template/frontend`, used as TypeScript sources (no build step). `src/main.ts`
   calls its `startApp()` with the application folder's customization: per list (pages, settings sections), `add`
   (appended in order), `hide` and `replace` (the fields of a template entry, which keeps its
   identifier and place), by stable identifier. An unknown identifier, an identifier both hidden and
   replaced, a duplicate or an invalid one throws at start. The backend's shared code is
-  `template/backend/plugin/`, the Tauri plugin `tauri-plugin-template` (`template`), a path
+  `gorfou/backend/plugin/`, the Tauri plugin `tauri-plugin-template` (`template`), a path
   dependency of the Tauri project (no lock of its own); its `template:default` permission allows
   every template command, and the template's capability grants it. Third-party plugins (opener,
   updater) stay direct dependencies of the Tauri project, as Tauri's build reads only direct
@@ -143,22 +144,22 @@ user request, it is added to the section of its topic (and removed from the ques
   page requires the application's name, description, repository, releases and documentation
   addresses, among others.
 - **Template and application folders** (2026-12-05): `src/` and `index.html` are in
-  `template/frontend/` (Vite's root, building into the root's `dist/`), `src-tauri/` is
-  `template/backend/host/` (crate `app-host`, binary renamed by `mainBinaryName`), the template's
-  plugin is `template/backend/plugin/`, and `resources/` is in the application folder (task
-  TUP-11). Nothing an application changes or generates is in `template/`:
-  - the repository's root `Cargo.toml` is a Cargo workspace (members `template/backend/*`; the
+  `gorfou/frontend/` (Vite's root, building into the root's `dist/`), `src-tauri/` is
+  `gorfou/backend/host/` (crate `app-host`, binary renamed by `mainBinaryName`), the template's
+  plugin is `gorfou/backend/plugin/`, and `resources/` is in the application folder (task
+  TUP-11). Nothing an application changes or generates is in `gorfou/`:
+  - the repository's root `Cargo.toml` is a Cargo workspace (members `gorfou/backend/*`; the
     application's crate joins as a path dependency) holding `[workspace.dependencies]`
     `tauri-plugin-application`, the bundles' description, authors and license
     (`[workspace.package]`, inherited by the Tauri project) and the release profile, with
     `Cargo.lock` and `target/` at the root; the icon generator is a workspace of its own;
-  - the Tauri project's `tauri.conf.json` has no identity: `template/scripts/tauri.mjs` passes the
+  - the Tauri project's `tauri.conf.json` has no identity: `gorfou/scripts/tauri.mjs` passes the
     application folder's `backend/tauri.app.conf.json` and the flavor's overlay as `--config`, and
     `build.rs` merges `tauri.app.conf.json` itself when Cargo runs without the CLI, so a bare
     `tauri build` fails rather than build without identity;
   - `build.rs` copies the template's capabilities and the application folder's into `OUT_DIR`,
     which Tauri reads (`capabilities_path_pattern`);
-  - Tauri's `gen/schemas/` output is ignored by `template/.gitignore`.
+  - Tauri's `gen/schemas/` output is ignored by `gorfou/.gitignore`.
   Known limit: an application can't add a third-party Tauri plugin that the frontend calls, since
   Tauri's build reads only the Tauri project's direct dependencies' permissions; the template
   brings the plugins it needs.
@@ -192,7 +193,7 @@ user request, it is added to the section of its topic (and removed from the ques
   all three. The documentation site mirrors it: its own title and favicon depend on how it was
   built (`docs:dev`, local `docs:build`, CI `docs:build`).
 
-- **Flavor mechanics** (2026-12-05): `template/scripts/tauri.mjs --flavor <flavor>` (behind the
+- **Flavor mechanics** (2026-12-05): `gorfou/scripts/tauri.mjs --flavor <flavor>` (behind the
   make targets and the `pnpm tauri:*` scripts) adds the application folder's configuration, then the
   flavor's overlay for `dev` and `local`; a bare `pnpm tauri dev` fails, as the template's
   configuration has no identifier, so developers use `make run-dev`. The binary name is the same in every flavor. The documentation site takes the local
@@ -205,7 +206,7 @@ user request, it is added to the section of its topic (and removed from the ques
 - **Code documentation and logging** (2026-12-05): every code file and function has a docstring, and
   code logs each step it performs; the rules are in [AGENTS.md](./AGENTS.md), "Code Best Practices".
 
-- **Icon generation** (2026-12-05): the flavor icons are generated by `template/tools/icon-generator/`, a
+- **Icon generation** (2026-12-05): the flavor icons are generated by `gorfou/tools/icon-generator/`, a
   standalone Rust crate (own `Cargo.lock`, a Cargo workspace of its own, name independent of the app's), from
   the application folder's `resources/app-icons.toml`: one text shared by the flavors ("🐧"; the utility's own default stays "🚀") and each flavor's
   values; the background color tells them apart: release `#ca9ee6` (light purple, Frappé mauve),
@@ -216,7 +217,7 @@ user request, it is added to the section of its topic (and removed from the ques
   1.100.1. The utility picks the font per grapheme cluster and draws each font run as its own text
   element, because `usvg`'s own fallback breaks on multi-codepoint emojis.
 - **Icon fonts are not carried by the repository** (2026-12-05): Noto Sans Regular/Bold and Noto
-  Color Emoji COLRv1 (SIL OFL 1.1, about 5.9 MB) are downloaded by `template/scripts/fetch-icon-fonts.mjs`
+  Color Emoji COLRv1 (SIL OFL 1.1, about 5.9 MB) are downloaded by `gorfou/scripts/fetch-icon-fonts.mjs`
   from pinned addresses, checked by SHA-256 and cached in a gitignored folder. Same icons on every
   machine; the first `make icons` or `make tests` needs the network. System fonts were rejected, as
   the icons would differ between machines. Known limitation: `usvg` ignores COLRv1 Porter-Duff
@@ -233,7 +234,7 @@ user request, it is added to the section of its topic (and removed from the ques
 
 - **Icon generation details** (2026-12-05): the utility repairs two losses of `usvg`'s SVG writer
   (duplicate ids, the radial gradient's `fr`) and measures the text's outlines with their clip paths.
-  `template/scripts/sort-icns.mjs` sorts the `icon.icns` entries, which `tauri icon` writes in a random order,
+  `gorfou/scripts/sort-icns.mjs` sorts the `icon.icns` entries, which `tauri icon` writes in a random order,
   so that regenerating leaves no diff. `tauri icon`'s temporary output stays in the crate's
   gitignored `target/` folder.
 
@@ -255,7 +256,7 @@ user request, it is added to the section of its topic (and removed from the ques
   `sync-identity` and committed: the template's base, then the identity's package name, then the
   repository's `.release/release-please.app.json`, which wins. Objects merge at any depth; arrays and
   other values are replaced, so that a repository can also drop an entry of a list. The template
-  repository's own `release-please.app.json` updates `template/template.json`'s version.
+  repository's own `release-please.app.json` updates `gorfou/template.json`'s version.
 - **Release packages** (2026-12-05): Linux (AppImage, deb, rpm) and Windows (NSIS and MSI
   installers) for x86_64 only, and one universal macOS disk image for Apple Silicon and Intel.
   Nothing is code signed. Linux packages are built on Ubuntu 24.04, pinned, since they need a glibc
@@ -277,7 +278,7 @@ user request, it is added to the section of its topic (and removed from the ques
   About page hides the install-update action on Android and only offers "See the release".
 - **Update signing setup** (2026-12-05): the owner of the repository generates the keypair; the
   template commits the placeholder `REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY`. Only the release
-  workflow creates update bundles (`template/backend/host/tauri.updater.conf.json`), and only when the private
+  workflow creates update bundles (`gorfou/backend/host/tauri.updater.conf.json`), and only when the private
   key secret exists and the public key is not the placeholder; otherwise the release succeeds
   without them, so that local builds, pull requests and new projects need no key. The manifest lists
   each package type, so an installation updates with the kind of package it came from; the

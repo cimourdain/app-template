@@ -5,7 +5,7 @@ Gorfou is a starting point for desktop and mobile applications built with Tauri 
 This repository is a **template**: a project generated from it starts from this code and then
 renames it to its own identity. To do that, follow [Using this template](#using-this-template).
 
-The template owns `template/` and the `.github/workflows/template-*.yml` workflows, which updates
+The template owns `gorfou/` and the `.github/workflows/template-*.yml` workflows, which updates
 replace; everything else is yours. See
 [Using the template](https://cimourdain.github.io/gorfou/contributing/template.html) for what
 you may edit and where your code goes.

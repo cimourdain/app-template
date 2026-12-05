@@ -17,4 +17,4 @@ The decisions already taken are recorded in
 [DECISIONS.md](https://github.com/%REPOSITORY%/blob/main/DECISIONS.md).
 
 The linked documentation of the template follows its latest sources, so it can be ahead of the
-version this project holds, recorded in `template/template.json`.
+version this project holds, recorded in `gorfou/template.json`.

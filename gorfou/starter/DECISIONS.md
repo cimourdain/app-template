@@ -13,5 +13,5 @@ user request, it is added to the section of its topic (and removed from the ques
 
 - **Built from a template** ({{DATE}}): this project was set up from version {{TEMPLATE_VERSION}} of
   [{{TEMPLATE_REPOSITORY}}](https://github.com/{{TEMPLATE_REPOSITORY}}). The template's files
-  (`template/` and `.github/workflows/template-*.yml`) are not edited here: they are received by
+  (`gorfou/` and `.github/workflows/template-*.yml`) are not edited here: they are received by
   template updates.

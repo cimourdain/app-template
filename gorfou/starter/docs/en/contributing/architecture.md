@@ -8,10 +8,10 @@ describes what is this project's own.
   capabilities and icons included.
 - `Cargo.toml`, `Cargo.lock` (project): the Cargo workspace of the template's crates and the
   application's.
-- `template/frontend/`, `template/backend/host/` (template): they start the application. See the
-  [README of `template/backend/host/`](https://github.com/%REPOSITORY%/blob/main/template/backend/host/README.md).
+- `gorfou/frontend/`, `gorfou/backend/host/` (template): they start the application. See the
+  [README of `gorfou/backend/host/`](https://github.com/%REPOSITORY%/blob/main/gorfou/backend/host/README.md).
 - `docs/` (project): this documentation.
-- `template/` (template): its tooling and shared code. Don't edit it.
+- `gorfou/` (template): its tooling and shared code. Don't edit it.
 - `.github/workflows/template-*.yml` (template): its workflows. Don't edit them.
 
 [Using the template](./template.md) says how to customize and update the project.
