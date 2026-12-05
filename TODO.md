@@ -207,14 +207,188 @@ No open question.
 
 Prioritized Stories and tasks.
 
-Priority 1 (identity, scaffolding, tooling and pipeline) is delivered. Tasks are ordered to
-minimize upfront complexity: application shell → the List page's features, from its data model to
+Identity, scaffolding, tooling and pipeline are delivered. Tasks are ordered to minimize upfront
+complexity: template updates → application shell → the List page's features, from its data model to
 its presets → Settings → About → Android → signed updates. Each task is intentionally small.
 
 The generic entity the List page manages is named **Element** throughout (its attributes are an
 open bag, not a fixed domain model): a project built from this template renames/replaces it with
 its own domain entity once the List page's machinery (search, filter, sort, view, multi-selection,
 presets) is in place.
+
+### 2.1 - Priority 1 — Template updates
+
+#### Story TUP - Template Update Process
+
+A repository created from this template must receive the template's later versions without merge
+conflicts, and keep its own code and data apart from the template's. This comes before the
+application's pages, so that they are built in the right place from the start.
+
+Design (see [DECISIONS.md](./DECISIONS.md), "Template updates"):
+
+- **Ownership.** `template/` and `.github/workflows/template-*.yml` belong to the template: a
+  derived repository doesn't edit them, and an update replaces them. Everything else belongs to the
+  repository, `src/` and `src-tauri/` included, except the files generated from the template's.
+- **Fixed places.** A file a tool only reads at a fixed path stays there, as a short file of the
+  repository that extends or calls the template's.
+- **Version.** The template's version is its release tag, recorded in `template/template.json` with
+  the template's repository. It is independent of the app's own version.
+- **Documentation.** The template owns the TypeScript and VitePress configuration, not the pages. A
+  derived repository's contributing pages link to the template's published documentation for
+  tooling and releases, and describe only what is its own. That site follows the template's `main`,
+  so it can be ahead of the version a repository holds.
+- **No local patch.** A fix to template code is made in the template, then received by an update.
+- **Pages.** A repository adds its own pages and settings sections, and can hide or replace any of
+  the template's.
+
+##### TUP-01 - Action - Create the template folder and move the tooling into it
+
+- **Type:** Feature.
+- **Agent:** capable model / high effort — many files move, and every path that names them.
+- **Pre-requisites:** none.
+- **Context:** template and application files are mixed at the root.
+- **Functional description:** the template's tooling lives in `template/`, and every command works
+  as before.
+- **Functional requirements:**
+  - `template/template.json` holds the template's repository and version.
+  - The scripts, the icon generator and the composite actions are in `template/`.
+  - The Makefile targets live in `template/`; the root Makefile includes them and can add its own.
+  - `make tests`, `make lint-check`, `make typecheck`, `make icons` and `make build-docs` pass, and
+    regenerating the icons changes nothing.
+
+##### TUP-02 - Action - Split the configuration into a template base and a repository part
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — each tool has its own way to extend a configuration.
+- **Pre-requisites:** TUP-01.
+- **Context:** a change to a configuration file would overwrite a repository's own settings.
+- **Functional description:** a repository customizes the lint, type check, build and documentation
+  settings without editing a template file.
+- **Functional requirements:**
+  - ESLint, TypeScript, Vite and commitlint have their base in `template/`, which the root files
+    extend.
+  - The documentation's TypeScript and VitePress configuration are in `template/`. The argument of
+    `defineConfig` is extracted into an object the repository's `docs/.vitepress/config.mts`
+    customizes, its menus and sidebars included.
+  - `docs/en/` stays the repository's.
+  - Tests show that a repository's value replaces or completes the base one.
+
+##### TUP-03 - Action - Generate the release-please configuration
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — follows how the identity sync generates its files.
+- **Pre-requisites:** TUP-01.
+- **Context:** release-please can't extend a base configuration.
+- **Functional description:** the template's release settings reach a repository by an update, and
+  the repository keeps its own additions.
+- **Functional requirements:**
+  - `.release/release-please-config.json` is generated from a base in `template/`, the optional
+    `.release/release-please.app.json`, which wins, and `app.identity.json`.
+  - The generated file is committed, and the lint fails when it is out of date.
+  - The manifest, `CHANGELOG.md` and the app's version are never written by an update.
+
+##### TUP-04 - Action - Separate the application code from the template's
+
+- **Type:** Feature.
+- **Agent:** most-capable model / medium effort — defines the extension points every later page uses.
+- **Pre-requisites:** TUP-02.
+- **Context:** `src/` and `src-tauri/` are a starter with no boundary between template and app.
+- **Functional description:** a repository adds its own screens and backend commands without
+  editing a template file.
+- **Functional requirements:**
+  - The frontend's shared code is a package in `template/`, which `src/` starts and extends.
+  - The package starts the application from a list of pages and settings sections to which the
+    repository adds its own, and from which it hides or replaces any of the template's, each named
+    by a stable identifier. Tests cover the four cases, and an unknown identifier fails clearly.
+  - The backend's shared code is a Tauri plugin in `template/`, with its permissions; the
+    application's command handler stays free for the repository.
+  - `docs/en/contributing/architecture.md` describes both extension points.
+  - `make build-system-unpacked` succeeds and the app starts.
+
+##### TUP-05 - Action - Split the workflows into template and repository files
+
+- **Type:** Feature.
+- **Agent:** capable model / high effort — permissions, outputs and conditions cross the call.
+- **Pre-requisites:** TUP-01, TUP-03.
+- **Context:** a repository that adds a job would lose it, or miss the template's fixes.
+- **Functional description:** the template's CI, release and documentation jobs are updated with the
+  template, and a repository adds jobs around them.
+- **Functional requirements:**
+  - `template-ci.yml`, `template-release.yml` and `template-docs.yml` are reusable workflows holding
+    the jobs; `ci.yml`, `release.yml` and `docs.yml` hold the triggers, the permissions and the call.
+  - `template-release.yml` outputs whether a release was created and its tag.
+  - The tests that read the workflows read the new files.
+  - Verified on GitHub: a pull request's checks, a push to `main`, and the checks of a release pull
+    request skipping every job.
+- **Technical details:** check names change (`release / build-linux`); say so in the upgrade notes.
+  The release job itself runs only at the next release: record what remains to verify then.
+
+##### TUP-06 - Action - Add the template update command
+
+- **Type:** Feature.
+- **Agent:** capable model / high effort — replaces files in a user's repository, so it must be safe.
+- **Pre-requisites:** TUP-02, TUP-03, TUP-05.
+- **Context:** nothing brings a template version into a derived repository.
+- **Functional description:** `make template-update VERSION=vX.Y.Z` brings that version, shows what
+  changed, and leaves the result to review and commit.
+- **Functional requirements:**
+  - It replaces `template/` and `.github/workflows/template-*.yml`, files removed by the template
+    included, regenerates the generated files and records the version.
+  - It refuses to run over uncommitted changes, or over a template file edited locally, and changes
+    nothing when the download fails.
+  - It records the checksums of the template's files, and the lint fails when one differs. The
+    template's own repository, which has none, is not checked.
+  - It reports the version's upgrade notes, such as a new permission for a repository's workflow.
+- **Technical details:** it runs on the developer's computer: GitHub's default Actions token can't
+  push workflow changes.
+
+##### TUP-07 - Action - Add the setup of a new repository
+
+- **Type:** Feature.
+- **Agent:** capable model / medium effort — a fixed list of files to reset.
+- **Pre-requisites:** TUP-06.
+- **Context:** a repository created from the template starts with the template's history files,
+  backlog and documentation.
+- **Functional description:** one command, after editing `app.identity.json`, turns a copy of the
+  template into the repository's own project.
+- **Functional requirements:**
+  - It resets `CHANGELOG.md`, the release manifest and the app's version, and replaces `TODO.md`,
+    `DECISIONS.md`, `README.md` and `AGENTS.md` with starting versions.
+  - It replaces the contributing pages with short ones linking to the template's published
+    documentation for tooling and releases.
+  - It records the template files' checksums.
+  - It refuses to run in the template's own repository.
+
+##### TUP-08 - Action - Document template updates and adapt the backlog
+
+- **Type:** Precision.
+- **Agent:** capable model / high effort — several pages and every later Story.
+- **Pre-requisites:** TUP-04, TUP-07.
+- **Context:** the documentation and the backlog describe the former layout.
+- **Functional description:** a reader knows what they may edit, how to update, and where new code
+  goes.
+- **Functional requirements:**
+  - A documentation page covers creating a repository, ownership, customizing and updating, and
+    where upgrade notes are.
+  - `AGENTS.md`, `README.md` and the contributing pages match the new layout; Dependabot or
+    Renovate, if configured, ignores the template's files.
+  - Every remaining Story says whether its code goes to the template or the repository, with its
+    paths.
+
+##### TUP-09 - Action - Verify an update on a trial repository
+
+- **Type:** Precision.
+- **Agent:** capable model / medium effort — runs the real commands and fixes what they show.
+- **Pre-requisites:** TUP-08.
+- **Context:** the process has only been tested piece by piece.
+- **Functional description:** a customized repository receives a newer template version and keeps
+  its customizations.
+- **Functional requirements:**
+  - A local copy is set up as a new repository, then customized: a page, a command, a documentation
+    page, a workflow job and a release setting.
+  - Updating it to a later local template version that changes, adds and removes template files
+    leaves every customization, and its checks pass.
+- **Out of scope:** creating a repository on GitHub, unless the user asks for it.
 
 ### 2.2 - Priority 2 — Application shell
 
@@ -296,6 +470,9 @@ from the application belongs to Story LOG.
 - **Functional requirements:**
   - Vue Router is added with these routes; each renders a placeholder until its own Story fills
     it in.
+  - The routes come from the page list of TUP-04: a repository adds, hides or replaces one without
+    editing `template/`. A hidden page has no route, and the application still opens on a page when
+    Home is hidden.
 
 ##### NAV-02 - Action - Build the sidebar
 
@@ -309,6 +486,9 @@ from the application belongs to Story LOG.
   title bar shows the current flavor's name (Story MEI).
 - **Functional requirements:**
   - The active route is highlighted in the sidebar.
+  - The entries come from the page list of TUP-04, so an added, hidden or replaced page needs no
+    change to the sidebar. What depends on a hidden page, such as the List's presets group, is
+    hidden with it.
   - The sidebar exposes a typed slot/prop the List presets (Story LPR) and their sidebar ordering/
     visibility (Story SPM) plug into, without NAV needing to know about presets' internals.
 
@@ -676,6 +856,8 @@ from the application belongs to Story LOG.
     `/settings/background-tasks/:key`, Story BGT —, `/settings/logs`), filled in by Stories SET
     (General), SPM, THM, IEX, CPP (General's configuration path/password section), NOT, BGT, LOG
     respectively.
+  - The sections come from the list of TUP-04: a repository adds, hides or replaces one. Settings
+    opens on the first section shown when General is hidden.
 
 ##### SET-02 - Action - Add the empty General sub-page
 
