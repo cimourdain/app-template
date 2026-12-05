@@ -34,6 +34,30 @@ fn register<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         .plugin(tauri_plugin_application::init())
 }
 
+/// Titles the window, as `appWindowTitle` of `template/frontend/src/appFlavor.ts` does.
+///
+/// # Arguments
+///
+/// * `emoji` - the identity's emoji, empty when it has none.
+/// * `product_name` - the product name of the running configuration, the flavor's suffix included.
+///
+/// # Returns
+///
+/// The emoji and the product name, or the product name alone without an emoji. It cannot fail.
+///
+/// # Examples
+///
+/// ```text
+/// window_title("🐧", "Gorfou - DEV") // "🐧 Gorfou - DEV"
+/// ```
+fn window_title(emoji: &str, product_name: &str) -> String {
+    if emoji.is_empty() {
+        product_name.to_owned()
+    } else {
+        format!("{emoji} {product_name}")
+    }
+}
+
 /// Builds and runs the application, until it exits.
 ///
 /// On desktop, it also registers the updater plugin, configured by `plugins > updater` in
@@ -57,10 +81,12 @@ pub fn run() {
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
 
             // The window is created here (`"create": false` in tauri.conf.json) so that its title
-            // comes from `productName`, which is generated from app.identity.json.
+            // comes from `productName`, which is generated from app.identity.json, after the
+            // identity's emoji, which build.rs passes as `APP_EMOJI`.
+            let title = window_title(env!("APP_EMOJI"), &app.package_info().name);
             for config in &app.config().app.windows {
                 tauri::WebviewWindowBuilder::from_config(app.handle(), config)?
-                    .title(&app.package_info().name)
+                    .title(&title)
                     .build()?;
             }
             Ok(())
@@ -74,7 +100,7 @@ mod tests {
     //! Tests of the registered plugins, of their commands and permissions, called through Tauri's
     //! IPC as the frontend calls them, and of the configuration the plugins read at startup.
 
-    use super::register;
+    use super::{register, window_title};
     use std::error::Error;
     use tauri::ipc::{CallbackFn, InvokeBody};
     use tauri::test::{get_ipc_response, mock_builder, MockRuntime, INVOKE_KEY};
@@ -117,6 +143,18 @@ mod tests {
         get_ipc_response(window, request)?
             .deserialize::<serde_json::Value>()
             .map_err(|error| serde_json::json!(error.to_string()))
+    }
+
+    /// The window title is the emoji then the product name, or the name alone, in each flavor.
+    ///
+    /// Takes no argument and returns nothing; panics when a title differs. Example:
+    /// `cargo test window_title_puts_the_emoji_before_the_name`.
+    #[test]
+    fn window_title_puts_the_emoji_before_the_name() {
+        for name in ["My App", "My App - Local Build", "My App - DEV"] {
+            assert_eq!(window_title("🦊", name), format!("🦊 {name}"));
+            assert_eq!(window_title("", name), name);
+        }
     }
 
     /// The template's plugin is registered: it has no command to call yet.

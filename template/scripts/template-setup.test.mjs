@@ -145,6 +145,22 @@ test('renames the folder, resets the history files and records the checksums', (
   assert.equal(runScript(root, 'sync-identity.mjs', '--check').status, 0)
 })
 
+test("removes the template's penguin from the identity, and keeps another emoji", () => {
+  for (const [emoji, kept] of [
+    ['🐧', undefined],
+    ['🦊', '🦊'],
+    [undefined, undefined]
+  ]) {
+    const root = copy({ identity: { ...OWN_IDENTITY, emoji } })
+    const result = runScript(root, 'template-setup.mjs')
+    assert.equal(result.status, 0, result.output)
+    const identity = JSON.parse(read(root, 'app.identity.json'))
+    assert.equal(identity.emoji, kept)
+    assert.equal(Object.hasOwn(identity, 'emoji'), kept !== undefined)
+    assert.doesNotMatch(read(root, 'my-app/backend/tauri.app.conf.json'), /🐧|🦊/u)
+  }
+})
+
 test("writes the starting versions, with no placeholder of the setup's left", () => {
   const root = copy()
   assert.equal(runScript(root, 'template-setup.mjs').status, 0)

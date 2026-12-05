@@ -20,6 +20,9 @@ from its root:
 
 1. **Edit `app.identity.json`.** Set each field:
    - `name`: the display name shown to users, e.g. "My App".
+   - `emoji`: optional, shown before the name in the window title only, e.g. "🦊". The setup
+     removes the template's 🐧: set your own, or leave the field out to title the window with the
+     name alone.
    - `packageName`: the package name, in kebab-case, e.g. "my-app". The folder holding the
      application's own code is renamed after it.
    - `identifier`: the reverse-DNS identifier, e.g. `com.example.my-app`.

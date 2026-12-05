@@ -1,12 +1,12 @@
 /**
- * Tests of the build flavors: their display names and icon folders, and the application folder's
+ * Tests of the build flavors: their display names, window titles and icon folders, and the application folder's
  * Tauri configuration (`backend/tauri.app.conf.json` and the flavors' overlays), which must name
  * and draw each flavor as `appFlavor.ts` does. The application folder is the one app.identity.json
  * names, whatever its name. Exports nothing.
  */
 import { describe, it, expect } from 'vitest'
 import identity from '../../../app.identity.json' with { type: 'json' }
-import { appDisplayName, appIconFolder, type AppFlavor } from './appFlavor'
+import { appDisplayName, appIconFolder, appWindowTitle, type AppFlavor } from './appFlavor'
 
 /** What the tests read of a Tauri configuration file. */
 interface TauriConfig {
@@ -64,6 +64,23 @@ describe('appDisplayName', () => {
     ['dev', ' - DEV']
   ] as const)('suffixes the identity name for the %s flavor', (flavor, suffix) => {
     expect(appDisplayName(flavor)).toBe(`${identity.name}${suffix}`)
+  })
+})
+
+describe('appWindowTitle', () => {
+  it.each([
+    ['release', ''],
+    ['local', ' - Local Build'],
+    ['dev', ' - DEV']
+  ] as const)('puts the emoji, when there is one, before the %s name', (flavor, suffix) => {
+    expect(appWindowTitle(flavor, { name: 'My App', emoji: '🦊' })).toBe(`🦊 My App${suffix}`)
+    expect(appWindowTitle(flavor, { name: 'My App' })).toBe(`My App${suffix}`)
+  })
+
+  it.each(FLAVORS)("reads the identity's fields for the %s flavor", (flavor) => {
+    const fields: { emoji?: string } & { name: string } = identity
+    const prefix = fields.emoji ? `${fields.emoji} ` : ''
+    expect(appWindowTitle(flavor)).toBe(`${prefix}${appDisplayName(flavor)}`)
   })
 })
 

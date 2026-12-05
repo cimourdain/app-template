@@ -11,6 +11,9 @@
 //!   folder's `backend/capabilities/` (its own) are copied together into the build's `OUT_DIR`, where
 //!   Tauri reads them.
 //!
+//! - **Window title.** The optional `emoji` of the identity is given to the crate as the `APP_EMOJI`
+//!   environment variable of its compilation, empty without one.
+//!
 //! The application folder is `appFolder` of the repository's `app.identity.json`, the `packageName`
 //! by default. Tauri's build still writes the capabilities' JSON schemas into `gen/schemas/`, which
 //! git ignores (`template/.gitignore`). Exports nothing.
@@ -31,7 +34,7 @@ const APP_CAPABILITIES: &str = "backend/capabilities";
 /// The template's capabilities, in this crate's folder.
 const TEMPLATE_CAPABILITIES: &str = "capabilities";
 
-/// Reads the application folder's name from the identity file.
+/// Reads the identity file.
 ///
 /// # Arguments
 ///
@@ -39,21 +42,74 @@ const TEMPLATE_CAPABILITIES: &str = "capabilities";
 ///
 /// # Returns
 ///
-/// The folder's name: `appFolder`, or `packageName` when there is none.
+/// Its JSON content.
 ///
 /// # Errors
 ///
-/// When the identity file can't be read, is not JSON, or names no folder.
+/// When the file can't be read or is not JSON.
 ///
 /// # Examples
 ///
 /// ```text
-/// app_folder(Path::new("../../.."))? // "app"
+/// read_identity(Path::new("../../.."))?["name"] // "Gorfou"
 /// ```
-fn app_folder(root: &Path) -> Result<String, Box<dyn Error>> {
+fn read_identity(root: &Path) -> Result<serde_json::Value, Box<dyn Error>> {
     let path = root.join(IDENTITY_FILE);
     println!("cargo:rerun-if-changed={}", path.display());
-    let identity: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path)?)?;
+    Ok(serde_json::from_str(&fs::read_to_string(&path)?)?)
+}
+
+/// Gives the crate's compilation the identity's emoji, for the window title.
+///
+/// # Arguments
+///
+/// * `identity` - the identity file's content.
+///
+/// # Returns
+///
+/// Nothing: it sets `APP_EMOJI`, empty when the identity has no `emoji`.
+///
+/// # Errors
+///
+/// When `emoji` is not a string, or holds a control character, such as a line break.
+///
+/// # Examples
+///
+/// ```text
+/// use_emoji(&read_identity(Path::new("../../.."))?)?;
+/// ```
+fn use_emoji(identity: &serde_json::Value) -> Result<(), Box<dyn Error>> {
+    let emoji = match identity.get("emoji") {
+        None => "",
+        Some(value) => value
+            .as_str()
+            .filter(|emoji| !emoji.chars().any(char::is_control))
+            .ok_or_else(|| format!("{IDENTITY_FILE}: \"emoji\" must be a one-line string"))?,
+    };
+    println!("cargo:rustc-env=APP_EMOJI={emoji}");
+    Ok(())
+}
+
+/// Reads the application folder's name from the identity.
+///
+/// # Arguments
+///
+/// * `identity` - the identity file's content.
+///
+/// # Returns
+///
+/// The folder's name: `appFolder`, or `packageName` when there is none.
+///
+/// # Errors
+///
+/// When the identity names no folder.
+///
+/// # Examples
+///
+/// ```text
+/// app_folder(&read_identity(Path::new("../../.."))?)? // "app"
+/// ```
+fn app_folder(identity: &serde_json::Value) -> Result<String, Box<dyn Error>> {
     identity["appFolder"]
         .as_str()
         .or_else(|| identity["packageName"].as_str())
@@ -181,7 +237,9 @@ fn gather_capabilities(folder: &Path) -> Result<String, Box<dyn Error>> {
 fn main() {
     let result = (|| -> Result<(), Box<dyn Error>> {
         let root = Path::new(ROOT);
-        let folder = root.join(app_folder(root)?);
+        let identity = read_identity(root)?;
+        use_emoji(&identity)?;
+        let folder = root.join(app_folder(&identity)?);
         use_app_config(&folder)?;
         // Tauri's build keeps the pattern for the whole run.
         let pattern: &'static str = Box::leak(gather_capabilities(&folder)?.into_boxed_str());

@@ -30,6 +30,11 @@ user request, it is added to the section of its topic (and removed from the ques
 - **Toolchain and naming** (2026-12-05): Node 24 or later and Rust 1.100.1. The Rust library is
   named `app_lib`, and the window title is taken from `productName` at startup (`index.html`'s title
   from `app.identity.json` at build), so a rename needs no code change.
+- **Window emoji** (2026-12-05): `app.identity.json`'s optional `emoji` precedes the display name
+  in the window title only. `build.rs` passes it to the Rust code rather than `sync-identity`
+  writing a title into the Tauri files, whose window list an application replaces as a whole. The
+  rule is thus written twice, in `lib.rs` and `appFlavor.ts`. The setup removes the template's 🐧
+  only, keeping an emoji the user already set.
 - **Packaging** (2026-12-05): Linux, Windows, macOS and Android, all first priority. iOS (for Apple
   App Store distribution) is tracked as a documented roadmap idea (`docs/en/contributing/
   roadmap.md`, written by Story DCS) rather than a Story yet: it needs an Apple developer account

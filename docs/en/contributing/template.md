@@ -77,6 +77,7 @@ Edit `app.identity.json`, with your own values:
 ```json
 {
   "name": "Reading List",
+  "emoji": "📚",
   "packageName": "reading-list",
   "appFolder": "app",
   "identifier": "com.example.reading-list",
@@ -110,6 +111,8 @@ steps. Running `make template-setup` again is [refused](#when-the-setup-refuses)
   `DECISIONS.md`, the documentation's index, the quickstart and the contributing pages, which link to
   this documentation for the template, the tooling and the releases. The other pages stay, as does
   the site's configuration.
+- **Emoji.** It removes the `emoji` field of `app.identity.json` when it still is the template's
+  🐧. Another emoji, shown before the name in the window title, is kept.
 - **History.** `CHANGELOG.md` is emptied, and the release manifest and the app's version are set to
   `0.0.0`. The entry of `.release/release-please.app.json` that records the template's releases is
   removed, and the file when nothing else is in it.

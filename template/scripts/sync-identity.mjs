@@ -201,6 +201,11 @@ export function validateIdentity(identity) {
     else if (pattern && !pattern.test(value))
       problems.push(`"${key}" must be ${expected}, got ${JSON.stringify(value)}`)
   }
+  // Optional, and in no generated file: the window title alone shows it.
+  const { emoji } = identity
+  if (emoji !== undefined && (typeof emoji !== 'string' || !/^[^\p{Cc}\p{Cs}\s]+$/u.test(emoji))) {
+    problems.push(`"emoji" must be a non-empty string without spaces, or left out`)
+  }
   const folderProblem = problems.length === 0 && appFolderProblem(identity)
   if (folderProblem) problems.push(folderProblem)
   if (problems.length > 0) {

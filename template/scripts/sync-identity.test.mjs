@@ -572,6 +572,13 @@ test('escapes special characters in JSON and TOML', () => {
   assertOk(p.run('--check'))
 })
 
+test('accepts an emoji and writes it into no file', () => {
+  const p = project({ identity: { ...IDENTITY, emoji: '🦊' } })
+  assertOk(p.run())
+  for (const text of [p.read('package.json'), p.read('Cargo.toml')]) assert.doesNotMatch(text, /🦊/u)
+  assertOk(p.run('--check'))
+})
+
 for (const [label, identity, message] of [
   ['malformed JSON', '{', /not valid JSON/],
   ['a missing field', { ...IDENTITY, author: undefined }, /"author" is missing/],
@@ -580,7 +587,10 @@ for (const [label, identity, message] of [
   ['a bad name', { ...IDENTITY, name: 'a/b' }, /"name" must be/],
   ['a bad packageName', { ...IDENTITY, packageName: 'New Name' }, /"packageName" must be/],
   ['a bad identifier', { ...IDENTITY, identifier: 'nodots' }, /"identifier" must be/],
-  ['a bad repository', { ...IDENTITY, repository: 'acme' }, /"repository" must be/]
+  ['a bad repository', { ...IDENTITY, repository: 'acme' }, /"repository" must be/],
+  ['an empty emoji', { ...IDENTITY, emoji: '' }, /"emoji" must be/],
+  ['an emoji that is not a string', { ...IDENTITY, emoji: 1 }, /"emoji" must be/],
+  ['an emoji with a line break', { ...IDENTITY, emoji: '🐧\n' }, /"emoji" must be/]
 ]) {
   test(`rejects an identity with ${label}`, () => {
     const p = project({ identity })

@@ -153,7 +153,8 @@ setting in the app.
   `make build-system-unpacked`.
 - **Titles** come from `appDisplayName()` in `template/frontend/src/appFlavor.ts`, which adds the flavor's
   suffix to the name in `app.identity.json`. The Rust side sets the window title from the product
-  name of the running config.
+  name of the running config, after the identity's optional `emoji` (see
+  [Window title](./architecture.md#frontend-and-backend)).
 - **Icons** draw the same 🐧 on a background of the flavor's color. `make icons` generates them
   in the application folder's `resources/`, from its `app-icons.toml`: each flavor's SVG, then its
   files in `icons-release/`, `icons-local/` and `icons-dev/`. Change the values file rather than
@@ -161,7 +162,7 @@ setting in the app.
   `local` and `dev` configs (`app/backend/tauri.local.conf.json` and
   `app/backend/tauri.dev.conf.json`) override the product name and point the bundle icons to their
   folder. The release flavor has no overlay: `app/backend/tauri.app.conf.json` alone.
-- **Dev windows look different on purpose.** A window titled `%APP_NAME% - DEV` with a peach icon
+- **Dev windows look different on purpose.** A window whose title ends in `%APP_NAME% - DEV`, with a peach icon,
   is a development run, not a broken release.
 - **Documentation site.** The site mirrors the flavors: `make docs-dev` (`docs:dev`) shows the dev
   title and icon, `make build-docs` and `make run-build-docs` show the local ones, and the CI's

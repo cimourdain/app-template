@@ -53,6 +53,31 @@ inter-process communication (IPC).
   [release configuration](./dev-workflow.md#release-configuration). `template/frontend/src/appFlavor.ts`
   adds the build flavor's suffix to the display name (see
   [Build flavors](./local-usage.md#build-flavors)).
+- **Window title.** The optional `emoji` field of `app.identity.json` goes before the display name
+  in the window title only: the product, package, binary and file names never hold it, and
+  `sync-identity` writes it into no file. `template/backend/host/build.rs` passes it to the Rust
+  code, which titles the window when it creates it; `appWindowTitle()` of
+  `template/frontend/src/appFlavor.ts` gives the same title in TypeScript. Without the field, the
+  title is the display name alone. It is a string without spaces. For instance, with this in
+  `app.identity.json`:
+
+  ```json
+  {
+    "name": "Reading List",
+    "emoji": "📚"
+  }
+  ```
+
+  (the other fields unchanged), `make run-dev` titles the window `📚 Reading List - DEV`, and a
+  release build `📚 Reading List`. No other command is needed. In TypeScript, for instance in a
+  file of `app/frontend/src/`:
+
+  ```ts
+  import { appWindowTitle } from '@template/frontend/appFlavor'
+
+  appWindowTitle('dev') // '📚 Reading List - DEV'
+  ```
+
 - **Icons.** `template/tools/icon-generator/` is a command-line crate of its own, with its own
   `Cargo.lock`, outside the repository's Cargo workspace and not part of the app's build. It draws
   the three flavors' SVGs from `app/resources/app-icons.toml`, and `make icons` then writes the
@@ -96,7 +121,8 @@ root `Makefile` only includes `template/template.mk`, followed by the repository
 
 `make template-setup` (see [Creating a repository](./template.md#creating-a-repository))
 runs `template/scripts/template-setup.mjs`, dependency-free like the other scripts. It prepares every
-file before the first change, and undoes its changes if a step fails. The files of
+file before the first change, and undoes its changes if a step fails. It removes the template's 🐧
+from the identity's `emoji`. The files of
 `template/starter/` are copied to the same paths, their `{{NAME}}` placeholders filled from the
 identity and `template/template.json`; the documentation's `%APP_NAME%`-like placeholders are kept
 for the site's build. A starting version is changed there: README links to the template's
