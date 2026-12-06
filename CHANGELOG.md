@@ -1,5 +1,45 @@
 # Changelog
 
+## [2.0.0](https://github.com/cimourdain/gorfou/compare/v1.1.0...v2.0.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* the update command of 1.1.0 can't bring this version, which has no template/ folder.
+
+### :rocket: Features
+
+* **icons:** draw a penguin on the application icons ([d26885b](https://github.com/cimourdain/gorfou/commit/d26885b37d17d6ca2b01afd2694a23a609f84142))
+* rename the application to Gorfou ([119ef44](https://github.com/cimourdain/gorfou/commit/119ef443c1b61d22efbe692402d63999bd04e251))
+* **setup:** leave the Gorfou documentation out of new repositories ([1e079d5](https://github.com/cimourdain/gorfou/commit/1e079d51e183100c3f58825d08c99f2574b61262))
+* show an optional emoji in the window title ([69733dc](https://github.com/cimourdain/gorfou/commit/69733dcea3b56fa45f6785fffd12213e37230885))
+
+
+### :recycle: Refactoring
+
+* rename the template folder to gorfou ([e6c06eb](https://github.com/cimourdain/gorfou/commit/e6c06ebaed6b3f1ea18aaacd4bfa41b61093f626))
+
+
+### :memo: Documentation
+
+* add the Gorfou documentation section ([5eb911e](https://github.com/cimourdain/gorfou/commit/5eb911ea0b1461d3ba48445e42a80744507c1c6e))
+* close Story GR, the Gorfou renaming is done ([493d6dc](https://github.com/cimourdain/gorfou/commit/493d6dcd4ad9cd3cf305f531b06f37b7721b31c6))
+* document how to upgrade Gorfou ([b23d2a8](https://github.com/cimourdain/gorfou/commit/b23d2a82aa7152ec172a418c8872fe8910db7b13))
+* explain how to show the dev icon in the Linux dash ([60fcb4b](https://github.com/cimourdain/gorfou/commit/60fcb4b59b0c3ced6f15ddde382bc63f131e005d))
+* explain the name Gorfou ([9536920](https://github.com/cimourdain/gorfou/commit/9536920647c8d42bc5e9be686cc434cca42eda6e))
+* follow the rename of the template folder to gorfou ([3281428](https://github.com/cimourdain/gorfou/commit/3281428b3ddd36711fb2c0738a7eed1716137838))
+* keep what the Gorfou tasks still have to verify ([a602243](https://github.com/cimourdain/gorfou/commit/a6022431de1db1dc1b6964792ec01add7aabb0a2))
+* make Usage the guide of the example application ([245d1d5](https://github.com/cimourdain/gorfou/commit/245d1d59e3dcc0e98da2408c095ea04fe8a17d76))
+* move the component examples to the Gorfou section ([d7b8baa](https://github.com/cimourdain/gorfou/commit/d7b8baa753b1739ae6ec2f95511f388c6f477d82))
+* put the penguin in the README title ([4e4b40e](https://github.com/cimourdain/gorfou/commit/4e4b40ec3282fd7d5eb0182b369294f01daae7e2))
+* record the backend command and dev overlay examples as run ([98fec1c](https://github.com/cimourdain/gorfou/commit/98fec1c2c4a1eb46c22d7586e35edcf15e05c6b9))
+* remove the finished template update story ([b99a153](https://github.com/cimourdain/gorfou/commit/b99a153e4df77ac54c93b1940711c56eac216857))
+
+
+### :construction_worker: CI
+
+* say that release packages are the example application ([f58fdf8](https://github.com/cimourdain/gorfou/commit/f58fdf8756ad33f625e497df18704e0d4dbe8f18))
+
 ## [1.1.0](https://github.com/cimourdain/app-template/compare/v1.0.0...v1.1.0) (2026-12-05)
 
 
