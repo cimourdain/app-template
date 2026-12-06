@@ -1,4 +1,4 @@
-# Agent Guidelines — App Template
+# Agent Guidelines — Gorfou
 
 Rules every AI coding agent must follow when making changes in this repository. See
 [TODO.md](./TODO.md) for the backlog this template is built from, and

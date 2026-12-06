@@ -1,4 +1,4 @@
-# App Template – Backlog
+# Gorfou – Backlog
 
 This document maintains a prioritized backlog of tasks to perform, as Stories of small, ordered
 tasks. Its conventions are in section 0; the questions still to settle before some tasks are
@@ -225,66 +225,9 @@ Each Story's **Code** paragraph says where its code goes: to the **template** (`
 **repository** (the application folder, `app/` here, and the root files), which an update doesn't
 replace. A Story's documentation goes in this repository's `docs/en/` and `README.md`. When template
 code needs a change in a repository's file (a dependency, a plugin, a permission), it also gets a
-note in `template/UPGRADE_NOTES.md`. Paths are today's: GR-06 renames `template/`.
+note in `template/UPGRADE_NOTES.md`.
 
 ### 2.1 - Priority 1 — Renaming, documentation and portable build
-
-#### Story GR - Gorfou Renaming
-
-The template is renamed from "App Template" to **Gorfou**, the French name of the crested
-penguins, with a penguin as its mascot. The penguin belongs to this repository: a repository created from the template
-keeps its own name, README title and documentation index.
-
-**Code:** repository for the name and the penguin: `app.identity.json` and the files
-`sync-identity` writes, `app/resources/` (the icons included), `README.md`, `docs/en/` and
-`DECISIONS.md`. Template: `template/template.json` (GR-01); for GR-05, the identity field in
-`template/scripts/sync-identity.mjs`, the title's rule in `template/frontend/src/appFlavor.ts` and
-`template/scripts/template-setup.mjs`, while the window's title is set today in
-`template/backend/host/src/lib.rs` (template); GR-06 moves `template/` and changes every file naming it.
-
-##### GR-01 - Action - Rename the application to Gorfou
-
-- **Remaining:** the owner renames the repository on GitHub; then point `origin` at it and check
-  that the documentation site is published and loads at its new address. `AGENTS.md`'s title still
-  says "App Template".
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — one identity file, then the names it doesn't generate.
-- **Pre-requisites:** None.
-- **Persisted data impact:** a new identifier changes the app's data directory. No data is written
-  yet, so there is nothing to migrate.
-- **Context:** the application is named "App Template".
-- **Functional description:** the app, its packages, its documentation and its window titles are
-  named Gorfou.
-- **Functional requirements:**
-  - `app.identity.json` has the name `Gorfou`, the package name `gorfou`, the identifier
-    `com.example.gorfou` and the repository `cimourdain/gorfou`; `sync-identity` and the Cargo lock file are
-    up to date.
-  - `template/template.json` names the same repository.
-  - No "App Template" or `app-template` remains where it names the product; history such as the
-    changelog is left as is.
-  - The local `origin` remote points to the renamed repository, and the documentation site is
-    published and loads at its new address.
-- **Technical details:** the emoji is not part of the name: package and file names stay plain text.
-  The owner renames the repository on GitHub by hand: ask them to when the task starts, and wait for
-  their confirmation before pushing anything that names the new address.
-
-##### GR-05 - Action - Show the penguin in the window title
-
-- **Remaining:** see the window's title on screen.
-- **Type:** Feature.
-- **Agent:** capable model / medium effort — one new identity field, read where the title is set.
-- **Pre-requisites:** None.
-- **Context:** the window title is the application's name only.
-- **Functional description:** the application's window is titled "🐧 Gorfou", followed by the
-  flavor's suffix in dev and local builds ("🐧 Gorfou - DEV").
-- **Functional requirements:**
-  - The emoji is an optional field of `app.identity.json`, apart from the name, so a repository
-    created from the template sets its own or none; without it the title is the name alone.
-  - Package, binary and file names, and the product name, stay free of the emoji.
-  - The setup of a new repository removes the penguin.
-  - Tests cover the title with and without the field, in each flavor.
-- **Technical details:** the title is set from the product name at startup; update
-  `docs/en/contributing/architecture.md` and the README's description of the identity fields.
 
 #### Story DR - Documentation Refactor
 
@@ -296,7 +239,7 @@ The documentation site is split in three sections by reader:
 - **Usage**, for the users of the example application of this repository.
 - **Contributing**, for someone working on the code, kept as it is.
 
-It follows Story GR, which sets the names it uses.
+It follows the renaming to Gorfou, which set the names it uses.
 
 **Code:** repository: `docs/en/`, the menus and sidebars of `docs/.vitepress/config.mts`,
 `README.md`, `AGENTS.md`. Template: the setup of a new repository and its starting pages
@@ -353,7 +296,7 @@ It follows Story GR, which sets the names it uses.
 Releases offer a portable version for Windows next to the NSIS and MSI installers: an archive to
 unpack and run, with no installation. It is a template feature, so repositories created from the
 template get it. Tauri has no portable bundle of its own: the archive is made from the built
-executable. It follows Story GR, which moves and renames the files it changes.
+executable. It follows the renaming to Gorfou, which moved and renamed the files it changes.
 
 The portable version relies on the WebView2 runtime of Windows, and it doesn't update itself: where
 the installed version offers to install an update (Story ABT), it offers to see the release. It
@@ -368,7 +311,7 @@ form in `template/backend/plugin/` and `template/frontend/` (WPB-02). Repository
 
 - **Type:** Feature.
 - **Agent:** capable model / medium effort — one more asset in the Windows release job.
-- **Pre-requisites:** GR-06.
+- **Pre-requisites:** none.
 - **Context:** Windows users can only install the application.
 - **Functional description:** each release also holds a `.zip` that runs once unpacked.
 - **Functional requirements:**
