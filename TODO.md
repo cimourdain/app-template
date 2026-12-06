@@ -247,9 +247,8 @@ It follows the renaming to Gorfou, which set the names it uses.
 
 ##### DR-01 - Action - Add the Gorfou section
 
-- **Remaining:** run the examples never run as written: the workflow examples that add jobs of the
-  application's own or use the release outputs (on GitHub), the backend command example in the
-  application's window and the dev overlay example. Check the published links once the site is.
+- **Remaining:** run the workflow examples that add jobs of the application's own or use the
+  release outputs, on GitHub. Check the published links once the site is.
 - **Type:** Feature.
 - **Agent:** capable model / high effort — many pages, links and screenshots move.
 - **Pre-requisites:** None.
@@ -265,8 +264,7 @@ It follows the renaming to Gorfou, which set the names it uses.
   - The README points to the section.
   - No link is broken, the starting pages' links to the published documentation included.
   - The examples not yet run are run as written: the workflow examples that add jobs of the
-    application's own or use the release outputs (on GitHub), the backend command example in the
-    application's window, and the dev overlay example.
+    application's own or use the release outputs (on GitHub).
 
 ##### DR-04 - Action - Document how to upgrade Gorfou
 
