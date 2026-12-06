@@ -41,6 +41,34 @@ Use `make run-dev`. It runs `node gorfou/scripts/tauri.mjs dev --flavor dev`, wh
 application folder's configuration and the dev flavor's. Running `pnpm tauri dev` on its own passes
 neither, so it fails: the template's Tauri configuration has no identifier.
 
+### Showing the icon in the Linux dash
+
+`make run-dev` runs a bare binary, so on Linux the desktop (GNOME's Dash, for instance) shows a
+generic icon: it looks for an installed `.desktop` file named after the window's application id,
+which is the identifier of `app.identity.json`. To get the dev icon, create the entry once, from
+the repository's root (the values below are those of `com.example.gorfou`; use your identifier,
+and the display name of the dev flavor):
+
+```bash
+mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor/128x128/apps
+cp app/resources/icons-dev/128x128.png ~/.local/share/icons/hicolor/128x128/apps/com.example.gorfou.png
+cat > ~/.local/share/applications/com.example.gorfou.desktop <<EOF
+[Desktop Entry]
+Type=Application
+Name=Gorfou - DEV
+Exec=$PWD/target/debug/app-host
+Icon=com.example.gorfou
+Terminal=false
+Categories=Development;
+StartupWMClass=app-host
+NoDisplay=true
+EOF
+update-desktop-database ~/.local/share/applications
+```
+
+Then run `make run-dev`. If the icon doesn't show, log out and in again so the desktop reloads its
+entries. The entry belongs to your machine, not to the repository: nothing is committed.
+
 ## Building the app
 
 - To check that the app packages without creating installers, use `make build-system-unpacked`. It
